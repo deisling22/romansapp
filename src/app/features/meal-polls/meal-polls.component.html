@@ -63,7 +63,7 @@
         @for (result of current.results; track result.option.entryId; let i = $index) {
           <li>
             <span class="rank">{{ i + 1 }}</span>
-            <img [src]="imageUrl(result.option.imageUrl)" alt="" loading="lazy" />
+            <img [src]="imageUrl(result.option.imageUrl, result.option.name)" alt="" loading="lazy" />
             <span class="dish-copy"><strong>{{ result.option.name }}</strong><small>{{ slotLabels[result.option.mealSlot] }}</small></span>
             <span class="average">{{ result.averageRank === null ? 'Noch keine Stimme' : 'Ø ' + (result.averageRank | number:'1.2-2') }}</span>
           </li>

@@ -66,7 +66,7 @@
     <section class="dish-grid" aria-label="Gerichte im Plan">
       @for (dish of dishes; track dish) {
         <article class="dish-card" [class.cooked]="dish.cooked">
-          <img [src]="mealPlanApi.imageUrl(dish.imageUrl)" [alt]="dish.name" />
+          <img [src]="mealPlanApi.imageUrl(dish.imageUrl, dish.name)" [alt]="dish.name" loading="lazy" />
           <h2>{{ dish.name }}</h2>
           @if (!isLocal) {
             <label class="slot-select">

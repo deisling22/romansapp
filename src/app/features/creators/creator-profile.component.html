@@ -9,6 +9,9 @@
   }
 
   @if (creator) {
+    @if (creator.coverUrl) {
+      <img class="profile-cover" [src]="creator.coverUrl" alt="" />
+    }
     <header class="profile-header">
       <img [src]="creator.avatarUrl" [alt]="creator.name" />
       <div>

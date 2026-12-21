@@ -22,7 +22,7 @@
           class="creator-reel"
           [routerLink]="['/creators', creator.id]"
           [attr.aria-label]="'Profil von ' + creator.name + ' öffnen'">
-          @if (creator.reelVideoUrl) {
+          @if (creator.reelVideoUrl && index === activeIndex && !reducedMotion()) {
             <video
               class="reel-image"
               [src]="creator.reelVideoUrl"
@@ -33,10 +33,10 @@
               playsinline
               aria-hidden="true"></video>
           } @else {
-            <img class="reel-image" [src]="creator.reelImageUrl" [alt]="creator.name + ' beim Kochen'" />
+            <img class="reel-image" [src]="creator.reelImageUrl" alt="" loading="lazy" />
           }
           <span class="reel-shade" aria-hidden="true"></span>
-          <span class="reel-content">
+          <span class="reel-content" [class.current]="index === activeIndex">
             <img class="reel-avatar" [src]="creator.avatarUrl" alt="" />
             <span class="reel-copy">
               <strong>{{ creator.name }}</strong>

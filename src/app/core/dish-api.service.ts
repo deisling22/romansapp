@@ -132,7 +132,7 @@ export class DishApiService {
     return this.http.post<Ingredient>(`${this.apiUrl}/ingredients`, { name, kcalPer100, proteinPer100, unit });
   }
 
-  imageUrl(path: string): string {
-    return toAbsoluteImageUrl(path);
+  imageUrl(path: string, name?: string): string {
+    return toAbsoluteImageUrl(path, name);
   }
 }

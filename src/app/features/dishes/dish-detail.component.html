@@ -15,7 +15,7 @@
 
   @if (!loading && !errorMessage && dish) {
     @if (dish.imageUrl) {
-      <img class="dish-hero" [src]="dishApi.imageUrl(dish.imageUrl)" [alt]="dish.name" />
+      <img class="dish-hero" [src]="dishApi.imageUrl(dish.imageUrl, dish.name)" [alt]="dish.name" fetchpriority="high" />
     }
     <header class="page-header">
       <div class="share-heading">
@@ -280,7 +280,11 @@
           <button type="button" class="close-button" aria-label="Kochmodus schließen" (click)="closeCookingMode()">×</button>
         </header>
         <progress [value]="activeStepIndex + 1" [max]="dish.steps.length"></progress>
-        <p class="cooking-step">{{ dish.steps[activeStepIndex].text }}</p>
+        <p class="cooking-step" aria-live="polite">
+          @for (step of [dish.steps[activeStepIndex]]; track step) {
+            <span>{{ step.text }}</span>
+          }
+        </p>
         @if (dish.steps[activeStepIndex].timerSeconds && activeTimerStepId !== dish.steps[activeStepIndex].id) {
           <button type="button" class="timer-action" (click)="startTimer(dish.steps[activeStepIndex].id, dish.steps[activeStepIndex].timerSeconds!)">
             Timer starten ({{ dish.steps[activeStepIndex].timerSeconds }} s)

@@ -27,7 +27,7 @@
             <span class="rank">{{ i + 1 }}</span>
             <button type="button" cdkDragHandle class="drag-handle secondary" [disabled]="busy() || current.closed || submitted()"
               [attr.aria-label]="option.name + ' ziehen'">⠿</button>
-            <img [src]="imageUrl(option.imageUrl)" alt="" loading="lazy" />
+            <img [src]="imageUrl(option.imageUrl, option.name)" alt="" loading="lazy" />
             <span class="dish-copy"><strong>{{ option.name }}</strong><small>{{ slotLabels[option.mealSlot] }}</small></span>
             <span class="move-actions">
               <button type="button" class="secondary" [disabled]="i === 0 || busy() || current.closed || submitted()"

@@ -47,7 +47,7 @@
     <section class="dish-grid" aria-label="Gerichtkatalog">
       @for (dish of dishes; track dish) {
         <a class="dish-card" [routerLink]="['/dishes', dish.id]" queryParamsHandling="preserve">
-          <img [src]="dishApi.imageUrl(dish.imageUrl)" [alt]="dish.name" />
+          <img [src]="dishApi.imageUrl(dish.imageUrl, dish.name)" [alt]="dish.name" loading="lazy" decoding="async" />
           <div class="dish-copy">
             <h2>{{ dish.name }}</h2>
             <app-star-rating [average]="dish.averageRating" [count]="dish.ratingCount"></app-star-rating>

@@ -91,9 +91,7 @@ export class MealScheduleComponent implements OnChanges {
     return `${meal.dayOffset}-${meal.mealSlot}-${index}`;
   }
 
-  imageUrl(path: string): string {
-    return toAbsoluteImageUrl(path);
-  }
+  readonly imageUrl = toAbsoluteImageUrl;
 
   missingNames(meal: ScheduledMeal): string {
     return meal.missingIngredients

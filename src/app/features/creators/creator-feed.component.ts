@@ -2,6 +2,8 @@ import { ChangeDetectionStrategy, Component, OnInit } from '@angular/core';
 import { CreatorApiService } from '../../core/creator-api.service';
 import { CreatorSummary } from '../../core/models';
 import { RouterLink } from '@angular/router';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { fromEvent, map } from 'rxjs';
 
 @Component({
     selector: 'app-creator-feed',
@@ -11,6 +13,11 @@ import { RouterLink } from '@angular/router';
     imports: [RouterLink],
 })
 export class CreatorFeedComponent implements OnInit {
+  private readonly motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+  readonly reducedMotion = toSignal(
+    fromEvent<MediaQueryListEvent>(this.motionQuery, 'change').pipe(map(event => event.matches)),
+    { initialValue: this.motionQuery.matches },
+  );
   creators: CreatorSummary[] = [];
   activeIndex = 0;
   loading = true;
@@ -32,10 +39,10 @@ export class CreatorFeedComponent implements OnInit {
   }
 
   updateActiveCreator(container: HTMLElement): void {
-    this.activeIndex = Math.round(container.scrollTop / container.clientHeight);
+    this.activeIndex = Math.max(0, Math.min(this.creators.length - 1, Math.round(container.scrollTop / container.clientHeight)));
   }
 
   scrollToCreator(container: HTMLElement, index: number): void {
-    container.scrollTo({ top: container.clientHeight * index, behavior: 'smooth' });
+    container.scrollTo({ top: container.clientHeight * index, behavior: this.reducedMotion() ? 'instant' : 'smooth' });
   }
 }

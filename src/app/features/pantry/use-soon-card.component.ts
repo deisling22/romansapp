@@ -45,9 +45,7 @@ export class UseSoonCardComponent {
     return !!this.useSoon?.items.length && this.useSoon.items.every((item) => item.planned);
   }
 
-  imageUrl(path: string): string {
-    return toAbsoluteImageUrl(path);
-  }
+  readonly imageUrl = toAbsoluteImageUrl;
 
   expiryLabel(item: UseSoonItem): string {
     return expiryInfo(item.expiresOn)?.label ?? '';

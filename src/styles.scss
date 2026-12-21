@@ -114,6 +114,42 @@
   :root:root { @include stronger-contrast; }
 }
 
+@keyframes yuzu-enter {
+  from { opacity: .7; transform: translateY(4px); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .screen > .page-header, .onboarding-card > h1, .status.success, .receipt,
+  .reel-content.current, .profile-header, .cooking-step span, .dish-hero,
+  .meal-card .more-menu, .meal-card .panel, .quick-menu a {
+    animation: yuzu-enter 170ms ease-out;
+  }
+
+  .item-list details[open] > div {
+    animation: yuzu-enter 160ms ease-out;
+  }
+
+  .cooking-step span { display: block; }
+
+  .cooking-mode progress::-webkit-progress-value,
+  .cart-progress progress::-webkit-progress-value {
+    transition: width 240ms ease-out;
+  }
+
+  .cart-progress progress::-moz-progress-bar {
+    transition: transform 240ms ease-out;
+  }
+
+  .item-row.checked input[type='checkbox']::after {
+    animation: yuzu-check 210ms ease-out;
+  }
+}
+
+@keyframes yuzu-check {
+  from { transform: scale(.55); }
+  65% { transform: scale(1.15); }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

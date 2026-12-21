@@ -2,6 +2,24 @@ import { test as baseTest } from '@playwright/test';
 import { API_URL, expect, openTab, test } from './fixtures';
 
 test.describe('Hauptanwendungsfälle', () => {
+  test('Creator: lokale Bilder und reduzierte Bewegung beim Profilwechsel', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.goto('/#/creators');
+    await page.getByRole('button', { name: 'Lea Winter' }).click();
+    await expect(page.locator('.reel-feed video')).toHaveCount(1);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await expect(page.locator('.reel-feed video')).toHaveCount(0);
+    const roman = page.getByRole('link', { name: 'Profil von Giga Roman öffnen' });
+    await page.getByRole('button', { name: 'Giga Roman' }).click();
+    await expect(roman).toBeInViewport();
+    await expect(roman.locator('.reel-content')).toHaveCSS('animation-name', 'none');
+    await roman.click();
+    await expect(page.locator('.profile-header img')).toHaveAttribute('src', 'assets/creators/gigaroman.webp');
+    await page.locator('.profile-cover, .profile-header img').first().waitFor();
+    await expect(page.locator('.profile-cover')).toBeVisible();
+    await page.locator('.profile-cover, .profile-header img').evaluateAll(images => Promise.all(images.map(image => (image as HTMLImageElement).decode())));
+  });
+
   test('Darstellung bleibt auf diesem Gerät gespeichert', async ({ page }) => {
     await page.emulateMedia({ colorScheme: 'light' });
     await page.goto('/#/settings');

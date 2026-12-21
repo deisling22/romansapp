@@ -131,7 +131,7 @@
           @for (dish of recommendations!.dishes; track dish.id) {
             <div class="for-you-card">
               <a [routerLink]="['/dishes', dish.id]">
-                <img [src]="imageUrl(dish.imageUrl)" [alt]="dish.name" loading="lazy" />
+                <img [src]="imageUrl(dish.imageUrl, dish.name)" [alt]="dish.name" loading="lazy" />
                 <span>{{ dish.name }}</span>
               </a>
               <button

@@ -88,6 +88,7 @@ export interface CreatorPlan {
 }
 
 export interface CreatorDetail {
+  coverUrl?: string;
   id: number;
   name: string;
   handle: string;

@@ -24,7 +24,7 @@
           <li data-testid="use-soon-dish">
             <a class="dish" [routerLink]="['/dishes', dish.id]">
               @if (dish.imageUrl) {
-                <img [src]="imageUrl(dish.imageUrl)" alt="" loading="lazy" />
+                <img [src]="imageUrl(dish.imageUrl, dish.name)" alt="" loading="lazy" />
               }
               <span>
                 <strong>{{ dish.name }}</strong>

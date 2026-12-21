@@ -47,9 +47,7 @@ export class DashboardComponent implements OnInit {
     private readonly destroyRef: DestroyRef,
   ) {}
 
-  imageUrl(path: string): string {
-    return toAbsoluteImageUrl(path);
-  }
+  readonly imageUrl = toAbsoluteImageUrl;
 
   displayInteger(value: number): string {
     return Math.trunc(value).toString();

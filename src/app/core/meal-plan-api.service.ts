@@ -48,7 +48,7 @@ export class MealPlanApiService {
     return this.http.post<Dish>(`${this.apiUrl}/plans/${planId}/dishes`, formData);
   }
 
-  imageUrl(path: string): string {
-    return toAbsoluteImageUrl(path);
+  imageUrl(path: string, name?: string): string {
+    return toAbsoluteImageUrl(path, name);
   }
 }
