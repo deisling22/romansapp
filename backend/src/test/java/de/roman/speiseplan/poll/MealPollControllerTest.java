@@ -51,6 +51,28 @@ class MealPollControllerTest {
     @Autowired private JdbcTemplate jdbc;
     @Autowired private MealPollService service;
 
+        @Test
+        void swipeVotesCountLikesIncludingZeroAndRejectIncompleteChoices() throws Exception {
+        Fixture owner = fixture(3);
+        JsonNode poll = mapper.readTree(mvc.perform(post("/api/meal-polls?swipe=true").header("Authorization", owner.token()))
+            .andExpect(status().is2xxSuccessful()).andReturn().getResponse().getContentAsString()).path("poll");
+        String id = poll.path("id").asString();
+        List<Long> options = optionIds(poll);
+        String url = "/api/public/meal-polls/" + id + "/votes";
+        for (int count : List.of(2, 1)) {
+            mvc.perform(post(url).contentType(MediaType.APPLICATION_JSON).content(mapper.writeValueAsString(
+                Map.of("name", "Person " + count, "ranking", options, "likeCount", count))))
+                .andExpect(status().is2xxSuccessful());
+        }
+        mvc.perform(get("/api/meal-polls/" + id).header("Authorization", owner.token()))
+            .andExpect(jsonPath("$.results[0].likes").value(2)).andExpect(jsonPath("$.results[1].likes").value(1))
+            .andExpect(jsonPath("$.results[2].likes").value(0)).andExpect(jsonPath("$.votes[0].likeCount").value(2));
+        mvc.perform(post(url).contentType(MediaType.APPLICATION_JSON).content(mapper.writeValueAsString(
+            Map.of("name", "Person 2", "ranking", options, "likeCount", 0)))).andExpect(status().is2xxSuccessful());
+        mvc.perform(post(url).contentType(MediaType.APPLICATION_JSON).content(mapper.writeValueAsString(
+            Map.of("name", "Max", "ranking", options, "likeCount", 4)))).andExpect(status().isBadRequest());
+        }
+
     @Test
     void snapshotsNextTenAndSupportsAnonymousCompleteRankingsWithNameReplacementAndExactAverages() throws Exception {
         Fixture owner = fixture(12);

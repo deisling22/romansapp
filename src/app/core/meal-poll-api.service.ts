@@ -13,6 +13,7 @@ export interface PollOption {
 }
 
 export interface PublicMealPoll {
+  swipe?: boolean;
   id: string;
   createdAt: string;
   expiresAt: string;
@@ -23,8 +24,8 @@ export interface PublicMealPoll {
 export interface ManagedMealPoll {
   poll: PublicMealPoll;
   voteCount: number;
-  results: { option: PollOption; averageRank: number | null }[];
-  votes: { name: string; ranking: number[] }[];
+  results: { option: PollOption; averageRank: number | null; likes?: number }[];
+  votes: { name: string; ranking: number[]; likeCount?: number }[];
 }
 
 @Injectable({ providedIn: 'root' })
@@ -38,8 +39,8 @@ export class MealPollApiService {
     return this.http.get<ManagedMealPoll[]>(this.url, { withCredentials: true });
   }
 
-  create(): Observable<ManagedMealPoll> {
-    return this.http.post<ManagedMealPoll>(this.url, {}, { withCredentials: true });
+  create(swipe = false): Observable<ManagedMealPoll> {
+    return this.http.post<ManagedMealPoll>(swipe ? `${this.url}?swipe=true` : this.url, {}, { withCredentials: true });
   }
 
   manage(id: string): Observable<ManagedMealPoll> {
@@ -62,7 +63,7 @@ export class MealPollApiService {
     return this.http.get<PublicMealPoll>(`${this.publicUrl}/${encodeURIComponent(id)}`);
   }
 
-  vote(id: string, name: string, ranking: number[]): Observable<void> {
-    return this.http.post<void>(`${this.publicUrl}/${encodeURIComponent(id)}/votes`, { name, ranking });
+  vote(id: string, name: string, ranking: number[], likeCount?: number): Observable<void> {
+    return this.http.post<void>(`${this.publicUrl}/${encodeURIComponent(id)}/votes`, { name, ranking, likeCount });
   }
 }

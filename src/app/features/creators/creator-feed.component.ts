@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, OnInit } from '@angular/core';
 import { CreatorApiService } from '../../core/creator-api.service';
+import { DishMatchComponent } from '../../shared/dish-match.component';
 import { CreatorSummary } from '../../core/models';
 import { RouterLink } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -10,7 +11,7 @@ import { fromEvent, map } from 'rxjs';
     templateUrl: './creator-feed.component.html',
     styleUrls: ['./creators.scss'],
     changeDetection: ChangeDetectionStrategy.Eager,
-    imports: [RouterLink],
+    imports: [RouterLink, DishMatchComponent],
 })
 export class CreatorFeedComponent implements OnInit {
   private readonly motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');

@@ -53,6 +53,16 @@ export class RecipeSyncService {
     return db.dishes.where('planClientId').equals(planClientId).sortBy('updatedAt');
   }
 
+  async saveMatches(name: string, matches: NonNullable<LocalMealPlan['matches']>): Promise<string> {
+    if (!matches.length || !name.trim()) throw new Error('Leere Auswahl');
+    const clientId = crypto.randomUUID();
+    await (await openOfflineDatabase()).mealPlans.add({
+      clientId, name: name.trim(), updatedAt: Date.now(),
+      matches: matches.map(({ id, name, imageUrl }) => ({ id, name, imageUrl })),
+    });
+    return clientId;
+  }
+
   async createPlan(name: string): Promise<LocalMealPlan> {
     const plan: LocalMealPlan = {
       clientId: crypto.randomUUID(),
@@ -99,7 +109,7 @@ export class RecipeSyncService {
     this.syncing = true;
     try {
       const plans = await (await openOfflineDatabase()).mealPlans.toArray();
-      const requestPlans = await Promise.all(plans.map(async (plan) => {
+      const requestPlans = await Promise.all(plans.filter(plan => !plan.matches).map(async (plan) => {
         const dishes = await this.listDishes(plan.clientId);
         return {
           clientId: plan.clientId,

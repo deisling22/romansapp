@@ -41,12 +41,12 @@ public class MealPollService {
     }
 
     @Transactional
-    public ManagedPoll create(String owner) {
+    public ManagedPoll create(String owner, boolean swipe) {
         List<MealPollOption> options = schedule.nextPollEntries().stream().map(MealPollOption::new).toList();
         if (options.size() < 2) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Für eine Abfrage werden mindestens zwei nächste Gerichte benötigt.");
         }
-        return managed(polls.save(new MealPoll(owner, HouseholdContext.currentId(), options, Instant.now())));
+        return managed(polls.save(new MealPoll(owner, HouseholdContext.currentId(), options, Instant.now(), swipe)));
     }
 
     @Transactional(readOnly = true)
@@ -72,7 +72,9 @@ public class MealPollService {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Diese Abfrage wurde bereits beendet.");
         }
         List<Long> allowed = poll.getOptions().stream().map(MealPollOption::getEntryId).toList();
-        if (request.ranking().size() != allowed.size()
+        if (poll.isSwipe() != (request.likeCount() != null)
+            || (request.likeCount() != null && request.likeCount() > allowed.size())
+            || request.ranking().size() != allowed.size()
                 || !new HashSet<>(request.ranking()).equals(new HashSet<>(allowed))) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Bitte ordne jedes Gericht genau einmal ein.");
         }
@@ -85,7 +87,7 @@ public class MealPollService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Bitte verwende einen kürzeren Namen.");
         }
         MealPollVote vote = votes.findByPollIdAndNameKey(id, key).orElseGet(() -> new MealPollVote(poll, key));
-        vote.update(name, request.ranking());
+        vote.update(name, request.ranking(), request.likeCount());
         votes.save(vote);
     }
 
@@ -107,6 +109,9 @@ public class MealPollService {
         ManagedPoll result = managed(poll);
         if (result.voteCount() == 0 || count < 1 || count > result.results().size()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Bitte wähle eine gültige Anzahl aus einer Abfrage mit Stimmen.");
+        }
+        if (poll.isSwipe() && result.results().get(count - 1).likes() == 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Gerichte ohne Zustimmung können nicht übernommen werden.");
         }
         List<Long> activePlanIds = schedule.activePlans().stream().map(plan -> plan.getId()).toList();
         List<PlanEntry> selected = new ArrayList<>();
@@ -154,7 +159,7 @@ public class MealPollService {
 
     private PublicPoll publicDto(MealPoll poll) {
         return new PublicPoll(poll.getId(), poll.getCreatedAt(), poll.getExpiresAt(), poll.isClosed(),
-                poll.getOptions().stream().map(Option::from).toList());
+                poll.getOptions().stream().map(Option::from).toList(), poll.isSwipe());
     }
 
     private ManagedPoll managed(MealPoll poll) {
@@ -163,16 +168,19 @@ public class MealPollService {
         for (MealPollVote vote : submitted) {
             List<Long> ranking = vote.getRanking();
             for (int i = 0; i < ranking.size(); i++) {
-                sums.merge(ranking.get(i), (long) i + 1, Long::sum);
+                long score = poll.isSwipe() ? (i < vote.getLikeCount() ? 1L : 0L) : i + 1L;
+                sums.merge(ranking.get(i), score, Long::sum);
             }
         }
         List<Result> results = poll.getOptions().stream()
                 .map(option -> new Result(Option.from(option),
-                        submitted.isEmpty() ? null : (double) sums.get(option.getEntryId()) / submitted.size()))
+                        submitted.isEmpty() || poll.isSwipe() ? null : (double) sums.get(option.getEntryId()) / submitted.size(),
+                        poll.isSwipe() ? sums.getOrDefault(option.getEntryId(), 0L) : null))
                 // Stable sorting preserves the original schedule order for exact ties.
-                .sorted(Comparator.comparing(Result::averageRank, Comparator.nullsLast(Comparator.naturalOrder())))
+                .sorted(poll.isSwipe() ? Comparator.comparing(Result::likes).reversed()
+                    : Comparator.comparing(Result::averageRank, Comparator.nullsLast(Comparator.naturalOrder())))
                 .toList();
         return new ManagedPoll(publicDto(poll), submitted.size(), results,
-                submitted.stream().map(vote -> new VoteResult(vote.getVoterName(), vote.getRanking())).toList());
+                submitted.stream().map(vote -> new VoteResult(vote.getVoterName(), vote.getRanking(), vote.getLikeCount())).toList());
     }
 }

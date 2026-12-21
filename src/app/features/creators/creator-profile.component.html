@@ -35,6 +35,9 @@
         }
       </div>
     </header>
+    @if (creator.plans.length) {
+      <app-dish-match [creator]="creator" [title]="creator.name" label="Gerichte-Match · Alle Pläne" />
+    }
 
     @if (shareMessage) {
       <p class="share-success" role="status">{{ shareMessage }}</p>

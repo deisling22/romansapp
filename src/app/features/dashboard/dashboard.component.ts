@@ -5,6 +5,7 @@ import { DashboardData, DishCatalogEntry, Home, Recommendations, Schedule, UseSo
 import { toAbsoluteImageUrl } from '../../core/image-url';
 import { OnboardingService } from '../../core/onboarding.service';
 import { RecommendationApiService } from '../../core/recommendation-api.service';
+import { DishMatchComponent } from '../../shared/dish-match.component';
 import { ShoppingListOutboxService } from '../../core/shopping-list-outbox.service';
 import { SnapshotCacheService } from '../../core/snapshot-cache.service';
 import { UseSoonCardComponent } from '../pantry/use-soon-card.component';
@@ -21,7 +22,7 @@ const RECOMMENDATIONS_SNAPSHOT = 'recommendations';
     templateUrl: './dashboard.component.html',
     styleUrls: ['./dashboard.component.scss'],
     changeDetection: ChangeDetectionStrategy.Eager,
-    imports: [MealScheduleComponent, WeekNutritionComponent, UseSoonCardComponent, RouterLink, DecimalPipe]
+    imports: [MealScheduleComponent, WeekNutritionComponent, UseSoonCardComponent, RouterLink, DecimalPipe, DishMatchComponent]
 })
 export class DashboardComponent implements OnInit {
   dashboard: DashboardData | null = null;

@@ -27,6 +27,8 @@ public class MealPollVote {
     private String nameKey;
     @Column(nullable = false, length = 220)
     private String ranking;
+    @Column(name = "like_count")
+    private Integer likeCount;
 
     protected MealPollVote() {
     }
@@ -36,12 +38,14 @@ public class MealPollVote {
         this.nameKey = nameKey;
     }
 
-    public void update(String name, List<Long> entries) {
+    public void update(String name, List<Long> entries, Integer likeCount) {
+        this.likeCount = likeCount;
         voterName = name;
         ranking = entries.stream().map(String::valueOf).collect(Collectors.joining(","));
     }
 
     public String getVoterName() { return voterName; }
+    public Integer getLikeCount() { return likeCount; }
     public List<Long> getRanking() {
         return Arrays.stream(ranking.split(",")).map(Long::valueOf).toList();
     }

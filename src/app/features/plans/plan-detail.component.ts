@@ -10,12 +10,14 @@ import { GamificationService } from '../../core/gamification.service';
 import { ScheduleApiService } from '../../core/schedule-api.service';
 import { FormsModule } from '@angular/forms';
 
+import { DishMatchComponent } from '../../shared/dish-match.component';
+
 @Component({
     selector: 'app-plan-detail',
     templateUrl: './plan-detail.component.html',
     styleUrls: ['./plans.scss'],
     changeDetection: ChangeDetectionStrategy.Eager,
-    imports: [RouterLink, FormsModule]
+    imports: [RouterLink, FormsModule, DishMatchComponent]
 })
 export class PlanDetailComponent implements OnInit, OnDestroy {
   dishes: Dish[] = [];
@@ -28,6 +30,7 @@ export class PlanDetailComponent implements OnInit, OnDestroy {
   shareMessage = '';
   localClientId = '';
   localPlanName = '';
+  isMatchList = false;
   plan: MealPlan | null = null;
   savingSettings = false;
   costEur: number | null = null;
@@ -151,6 +154,12 @@ export class PlanDetailComponent implements OnInit, OnDestroy {
       return;
     }
     this.localPlanName = plan.name;
+    this.isMatchList = !!plan.matches;
+    if (plan.matches) {
+      this.dishes = plan.matches.map((dish, sortOrder) => ({ ...dish, sortOrder, planEntryId: 0, cooked: false }));
+      this.loading = false;
+      return;
+    }
     this.dishes = localDishes.map((dish, index) => {
       const imageUrl = dish.image ? URL.createObjectURL(dish.image) : dish.imageUrl ?? '';
       if (dish.image) {

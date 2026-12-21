@@ -34,6 +34,58 @@ test.beforeEach(async ({ page }) => {
   await page.route('**/api/public/meal-polls/public-poll-id', (route) => route.fulfill({ json: poll }));
 });
 
+test('Gerichte-Match: namentlich abstimmen und alle Gerichte ablehnen', async ({ page }) => {
+  const ballots: unknown[] = [];
+  await page.route('**/api/public/meal-polls/public-poll-id', route => route.fulfill({ json: { ...poll, swipe: true } }));
+  await page.route('**/api/public/meal-polls/public-poll-id/votes', async route => {
+    ballots.push(route.request().postDataJSON());
+    await route.fulfill({ status: 204 });
+  });
+  await page.goto('/#/vote/public-poll-id');
+  const start = page.getByText('Gerichte-Match starten');
+  await expect(start).toBeDisabled();
+  await page.getByLabel('Dein Name').fill('Anna');
+  await start.click();
+  const reject = page.getByRole('button', { name: /Nein/ });
+  await reject.click();
+  await page.getByRole('button', { name: /Mag ich/ }).click();
+  await expect(page.getByText('Stimme absenden')).toHaveCount(0);
+  await reject.click();
+  await page.getByText('Stimme absenden').click();
+  await page.getByText('Meine Stimme ändern').click();
+  await start.click();
+  for (const option of poll.options) {
+    await expect(page.locator('dialog h2')).toHaveText(option.name);
+    await reject.click();
+  }
+  await page.getByText('Stimme absenden').click();
+  await expect(page.getByText(/Danke, Anna/)).toBeVisible();
+  expect(ballots).toEqual([
+    { name: 'Anna', ranking: [2, 1, 3], likeCount: 1 },
+    { name: 'Anna', ranking: [1, 2, 3], likeCount: 0 },
+  ]);
+});
+
+test('Gerichte-Match: Zustimmung pro Gericht und Person', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('speiseplan_onboarding_completed', 'true'));
+  await page.route('**/api/auth/me', route => route.fulfill({ json: { name: 'Roman', email: 'roman@example.com' } }));
+  const current = managed();
+  current.poll.swipe = true;
+  current.results = current.results.map(({ option }, index) => ({ option, averageRank: null, likes: 2 - index }));
+  current.votes = [{ name: 'Anna', ranking: [2, 3, 1], likeCount: 2 }, { name: 'Ben', ranking: [2, 1, 3], likeCount: 1 }];
+  await page.route('**/api/meal-polls?swipe=true', route => route.fulfill({ json: current }));
+  await page.goto('/#/meal-polls');
+  await page.getByText('Gerichte-Match erstellen').click();
+  const rows = page.locator('.results li');
+  await expect(rows.first()).toContainText('Alle mögen es');
+  await expect(rows.nth(1)).toContainText('1 von 2');
+  await expect(rows.last()).toContainText('Keine Matches');
+  await expect(page.locator('fieldset option')).toHaveCount(2);
+  await page.getByText('Ben', { exact: true }).click();
+  await expect(page.locator('details[open]')).toContainText('Mag ich: Suppe');
+  await expect(page.locator('details[open]')).toContainText('Nein: Salat');
+});
+
 test('public voting needs no login, hides onboarding, and allows named ranking correction', async ({ page }) => {
   const ballots: unknown[] = [];
   await page.route('**/api/public/meal-polls/public-poll-id/votes', async (route) => {

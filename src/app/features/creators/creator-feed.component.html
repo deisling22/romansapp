@@ -2,6 +2,7 @@
   <header class="feed-header">
     <a routerLink="/" aria-label="Zur Übersicht">‹</a>
     <h1>Creator</h1>
+    @if (creators.length) { <app-dish-match [creators]="creators" /> }
   </header>
 
   @if (loading) {

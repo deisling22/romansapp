@@ -9,9 +9,11 @@ import { MEAL_SLOT_LABELS } from '../../core/models';
 import { toAbsoluteImageUrl } from '../../core/image-url';
 import { pollError } from './poll-errors';
 
+import { DishMatchComponent } from '../../shared/dish-match.component';
+
 @Component({
   selector: 'app-meal-poll-vote',
-  imports: [DatePipe, FormsModule, RouterLink, DragDropModule],
+  imports: [DatePipe, FormsModule, RouterLink, DragDropModule, DishMatchComponent],
   templateUrl: './meal-poll-vote.component.html',
   styleUrl: './meal-polls.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

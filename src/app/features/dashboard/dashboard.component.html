@@ -127,6 +127,9 @@
       <section class="for-you-block" aria-labelledby="for-you-dishes-title">
         <p class="eyebrow">Für dich</p>
         <h2 id="for-you-dishes-title">Gerichte, die dir gefallen könnten</h2>
+        @defer (on viewport) {
+          <app-dish-match [dishes]="recommendations!.dishes" />
+        } @placeholder { <div style="height:68px"></div> }
         <div class="for-you-strip">
           @for (dish of recommendations!.dishes; track dish.id) {
             <div class="for-you-card">

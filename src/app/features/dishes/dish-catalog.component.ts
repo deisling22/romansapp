@@ -8,6 +8,7 @@ import { SnapshotCacheService } from '../../core/snapshot-cache.service';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { StarRatingComponent } from '../../shared/star-rating.component';
+import { DishMatchComponent } from '../../shared/dish-match.component';
 
 const CATALOG_SNAPSHOT = 'dishes';
 
@@ -16,7 +17,7 @@ const CATALOG_SNAPSHOT = 'dishes';
     templateUrl: './dish-catalog.component.html',
     styleUrls: ['./dish-catalog.component.scss'],
     changeDetection: ChangeDetectionStrategy.Eager,
-    imports: [FormsModule, RouterLink, StarRatingComponent]
+    imports: [FormsModule, RouterLink, StarRatingComponent, DishMatchComponent]
 })
 export class DishCatalogComponent implements OnInit {
   dishes: DishCatalogEntry[] = [];

@@ -63,11 +63,14 @@
   }
 
   @if (!loading && !errorMessage) {
+    @if (dishes.length && (!isLocal || isMatchList)) {
+      <app-dish-match [dishes]="dishes" [title]="localPlanName || plan?.name || ''" />
+    }
     <section class="dish-grid" aria-label="Gerichte im Plan">
       @for (dish of dishes; track dish) {
         <article class="dish-card" [class.cooked]="dish.cooked">
           <img [src]="mealPlanApi.imageUrl(dish.imageUrl, dish.name)" [alt]="dish.name" loading="lazy" />
-          <h2>{{ dish.name }}</h2>
+          <h2>@if (isMatchList) { <a [routerLink]="['/dishes', dish.id]">{{ dish.name }}</a> } @else { {{ dish.name }} }</h2>
           @if (!isLocal) {
             <label class="slot-select">
               <select
@@ -96,9 +99,13 @@
   }
 
   <div class="plan-footer">
+    @if (isMatchList) {
+      <a class="primary-action" routerLink="/plans">Meine Pläne</a>
+    } @else {
     <a class="primary-action" [routerLink]="isLocal
         ? ['/local-plans', localClientId, 'dishes', 'new']
         : ['/plans', planId, 'dishes', 'new']">Neues Gericht anlegen</a>
+    }
     @if (!isLocal) {
       <a class="secondary-action" routerLink="/dishes" [queryParams]="{ plan: planId }">Aus Gerichten wählen</a>
       <button

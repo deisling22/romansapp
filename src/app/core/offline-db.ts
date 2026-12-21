@@ -14,6 +14,7 @@ export interface QueuedCheckout {
 }
 
 export interface LocalMealPlan {
+  matches?: { id: number; name: string; imageUrl: string }[];
   clientId: string;
   serverId?: number;
   name: string;

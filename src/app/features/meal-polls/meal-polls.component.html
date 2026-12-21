@@ -2,7 +2,7 @@
   <header class="page-header">
     <p class="eyebrow">Gemeinsam planen</p>
     <h1>Familienabfrage</h1>
-    <p>Die nächsten 10 unterschiedlichen Gerichte aus deinem ewigen Speiseplan. Deine Familie sortiert ihre Favoriten nach oben – ganz ohne Anmeldung.</p>
+    <p>Deine Familie erstellt eine Rangliste oder stimmt beim Gerichte-Match für jedes Gericht mit Ja oder Nein. Beides geht ohne Anmeldung.</p>
   </header>
   @if (planHint()) {
     <aside class="card" aria-label="Voraussetzungen für eine Familienabfrage" role="status">
@@ -19,6 +19,7 @@
     <p class="hint">Bei weniger als 10 Gerichten werden alle verfügbaren angeboten (mindestens 2). Jede Abfrage wird mit allen Stimmen nach 5 Tagen gelöscht, auch wenn sie bereits beendet ist.</p>
     <div class="actions">
       <button type="button" [disabled]="loading() || busy()" (click)="create()">Neue Abfrage erstellen</button>
+      <button type="button" [disabled]="loading() || busy()" (click)="create(true)">Gerichte-Match erstellen</button>
       <button type="button" class="secondary" [disabled]="loading() || busy()" (click)="load()">Ergebnisse aktualisieren</button>
     </div>
   </section>
@@ -32,7 +33,7 @@
       @for (poll of polls(); track poll.poll.id) {
         <button type="button" class="secondary" [attr.aria-pressed]="selected()?.poll?.id === poll.poll.id"
           [disabled]="busy() || loading()" (click)="select(poll)">
-          <span>{{ poll.poll.createdAt | date:'dd.MM. HH:mm' }} · {{ poll.voteCount }} Stimmen</span>
+          <span>{{ poll.poll.swipe ? 'Match' : 'Rangliste' }} · {{ poll.poll.createdAt | date:'dd.MM. HH:mm' }} · {{ poll.voteCount }} Stimmen</span>
           <span class="poll-state">{{ poll.poll.closed ? 'Beendet' : 'Offen' }}</span>
         </button>
       }
@@ -58,22 +59,35 @@
 
     <section class="card" aria-labelledby="results-title">
       <h2 id="results-title">Ergebnisse · {{ current.voteCount }} Stimmen</h2>
-      <p class="hint">Mittelwert der Platzierungen aller abgegebenen Stimmen: je kleiner, desto beliebter. Bei gleichem Mittelwert entscheidet die ursprüngliche Reihenfolge im Plan.</p>
+      @if (!current.poll.swipe) {
+        <p class="hint">Mittelwert der Platzierungen aller abgegebenen Stimmen: je kleiner, desto beliebter. Bei gleichem Mittelwert entscheidet die ursprüngliche Reihenfolge im Plan.</p>
+      }
       <ol class="ranking results">
         @for (result of current.results; track result.option.entryId; let i = $index) {
           <li>
             <span class="rank">{{ i + 1 }}</span>
             <img [src]="imageUrl(result.option.imageUrl, result.option.name)" alt="" loading="lazy" />
             <span class="dish-copy"><strong>{{ result.option.name }}</strong><small>{{ slotLabels[result.option.mealSlot] }}</small></span>
-            <span class="average">{{ result.averageRank === null ? 'Noch keine Stimme' : 'Ø ' + (result.averageRank | number:'1.2-2') }}</span>
+            @if (current.poll.swipe) {
+              <span class="average">
+                @if (!current.voteCount) { Noch keine Stimme } @else {
+                  {{ result.likes }} von {{ current.voteCount }}
+                  @if (result.likes === current.voteCount) { <br>Alle mögen es }
+                  @if (result.likes === 0) { <br>Keine Matches }
+                }
+              </span>
+            } @else {
+              <span class="average">{{ result.averageRank === null ? 'Noch keine Stimme' : 'Ø ' + (result.averageRank | number:'1.2-2') }}</span>
+            }
           </li>
         }
       </ol>
+      @if (available(current); as limit) {
       <fieldset [disabled]="busy() || loading() || !current.voteCount">
         <legend>Favoriten als Nächstes kochen</legend>
         <label>Wie viele Top-Gerichte?
           <select [(ngModel)]="count" aria-label="Anzahl Top-Gerichte">
-            @for (option of current.poll.options; track option.entryId; let i = $index) {
+            @for (option of current.poll.options.slice(0, limit); track option.entryId; let i = $index) {
               <option [ngValue]="i + 1">Top {{ i + 1 }}</option>
             }
           </select>
@@ -81,17 +95,26 @@
         <p class="hint">Die ausgewählten Gerichte werden innerhalb von Frühstück, Mittag- bzw. Abendessen vorgezogen. Der restliche Plan bleibt erhalten. Eine vorherige Top-Auswahl wird ersetzt. Die Übernahme beendet zugleich die Abfrage.</p>
         <button type="button" (click)="change('apply')">Top {{ count }} als Nächstes ansetzen</button>
       </fieldset>
+      }
       <a routerLink="/">Zum aktuellen Speiseplan</a>
     </section>
 
     <section class="card" aria-labelledby="votes-title">
-      <h2 id="votes-title">Abgegebene Ranglisten</h2>
+      <h2 id="votes-title">{{ current.poll.swipe ? 'Auswahl pro Person' : 'Abgegebene Ranglisten' }}</h2>
       @for (vote of current.votes; track vote.name) {
         <details>
           <summary>{{ vote.name }}</summary>
+          @if (current.poll.swipe) {
+            <ul>
+              @for (id of vote.ranking; track id; let index = $index) {
+                <li><strong>{{ index < (vote.likeCount ?? 0) ? 'Mag ich' : 'Nein' }}:</strong> {{ optionName(current, id) }}</li>
+              }
+            </ul>
+          } @else {
           <ol>
             @for (id of vote.ranking; track id) { <li>{{ optionName(current, id) }}</li> }
           </ol>
+          }
         </details>
       } @empty { <p>Noch niemand hat abgestimmt.</p> }
       <div class="actions">

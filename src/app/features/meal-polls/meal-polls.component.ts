@@ -92,11 +92,15 @@ export class MealPollsComponent implements OnInit {
 
   select(poll: ManagedMealPoll | null): void {
     this.selected.set(poll);
-    this.count = Math.min(3, poll?.poll.options.length ?? 3);
+    this.count = poll ? Math.min(3, this.available(poll)) : 3;
     this.message.set('');
   }
 
-  async create(): Promise<void> {
+  available(current: ManagedMealPoll): number {
+    return current.poll.swipe ? current.results.filter(result => result.likes).length : current.poll.options.length;
+  }
+
+  async create(swipe = false): Promise<void> {
     if (this.busy() || this.loading()) {
       return;
     }
@@ -104,7 +108,7 @@ export class MealPollsComponent implements OnInit {
     this.error.set('');
     this.message.set('');
     try {
-      const created = await firstValueFrom(this.api.create());
+      const created = await firstValueFrom(swipe ? this.api.create(true) : this.api.create());
       this.polls.update((polls) => [created, ...polls]);
       this.select(created);
       this.message.set('Abfrage erstellt. Teile jetzt den Abstimmungslink mit deiner Familie.');
@@ -123,7 +127,8 @@ export class MealPollsComponent implements OnInit {
   }
 
   whatsappUrl(id: string): string {
-    return `https://wa.me/?text=${encodeURIComponent(`Was wollen wir essen? Ordne die Gerichte nach deinem Geschmack und stimme mit deinem Namen ab: ${this.voteUrl(id)}`)}`;
+    const prompt = this.selected()?.poll.swipe ? 'Welche Gerichte magst du?' : 'Ordne die Gerichte nach deinem Geschmack und stimme mit deinem Namen ab:';
+    return `https://wa.me/?text=${encodeURIComponent(`Was wollen wir essen? ${prompt} ${this.voteUrl(id)}`)}`;
   }
 
   async share(id: string, copyOnly = false): Promise<void> {
@@ -134,7 +139,8 @@ export class MealPollsComponent implements OnInit {
         await navigator.clipboard.writeText(this.voteUrl(id));
         this.message.set('Abstimmungslink kopiert.');
       } else {
-        const result = await this.shareService.share('Familienabfrage', 'Was wollen wir essen? Stimme mit deiner Rangliste ab.', this.voteUrl(id));
+        const prompt = this.selected()?.poll.swipe ? 'Welche Gerichte magst du?' : 'Was wollen wir essen? Stimme mit deiner Rangliste ab.';
+        const result = await this.shareService.share('Familienabfrage', prompt, this.voteUrl(id));
         if (result !== 'cancelled') {
           this.message.set(result === 'copied' ? 'Abstimmungslink kopiert.' : 'Abstimmungslink geteilt.');
         }
@@ -150,7 +156,7 @@ export class MealPollsComponent implements OnInit {
     if (!current || this.busy() || this.loading()) {
       return;
     }
-    if (action === 'apply' && (!Number.isInteger(this.count) || this.count < 1 || this.count > current.poll.options.length)) {
+    if (action === 'apply' && (!Number.isInteger(this.count) || this.count < 1 || this.count > this.available(current))) {
       this.error.set('Bitte wähle eine gültige Anzahl an Top-Gerichten.');
       return;
     }

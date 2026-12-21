@@ -30,6 +30,8 @@ public class MealPoll {
     private Instant expiresAt;
     @Column(nullable = false)
     private boolean closed;
+    @Column(nullable = false)
+    private boolean swipe;
     @ElementCollection
     @CollectionTable(name = "meal_poll_option", joinColumns = @JoinColumn(name = "poll_id"))
     @OrderColumn(name = "option_index")
@@ -38,7 +40,8 @@ public class MealPoll {
     protected MealPoll() {
     }
 
-    public MealPoll(String ownerEmail, long householdId, List<MealPollOption> options, Instant now) {
+    public MealPoll(String ownerEmail, long householdId, List<MealPollOption> options, Instant now, boolean swipe) {
+        this.swipe = swipe;
         this.ownerEmail = ownerEmail;
         this.householdId = householdId;
         this.options.addAll(options);
@@ -52,6 +55,7 @@ public class MealPoll {
     public Instant getCreatedAt() { return createdAt; }
     public Instant getExpiresAt() { return expiresAt; }
     public boolean isClosed() { return closed; }
+    public boolean isSwipe() { return swipe; }
     public void close() { closed = true; }
     public List<MealPollOption> getOptions() { return options; }
 }

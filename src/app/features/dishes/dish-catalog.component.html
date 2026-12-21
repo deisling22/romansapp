@@ -44,6 +44,7 @@
   }
 
   @if (!loading && !errorMessage) {
+    @if (dishes.length && !targetPlanId) { <app-dish-match [dishes]="dishes" /> }
     <section class="dish-grid" aria-label="Gerichtkatalog">
       @for (dish of dishes; track dish) {
         <a class="dish-card" [routerLink]="['/dishes', dish.id]" queryParamsHandling="preserve">

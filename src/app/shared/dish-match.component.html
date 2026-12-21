@@ -1,0 +1,44 @@
+<button type="button" class="launch" [disabled]="loading || saving || !!poll && !voter.trim()" (click)="start()">{{ label }}</button>
+<dialog #dialog aria-label="Gerichte-Match" (cancel)="saving && $event.preventDefault()" (close)="resetDrag()">
+  <div class="deck" (keydown.arrowleft)="choose(false)" (keydown.arrowright)="choose(true)">
+    <header>
+      <button type="button" aria-label="Match schließen" [disabled]="saving" (click)="dialog.close()">×</button>
+      <strong>{{ poll ? voter : 'Gerichte-Match' }}</strong>
+      <button type="button" aria-label="Letzte Wahl rückgängig" [disabled]="saving || !decisions.length" (click)="undo()">↶</button>
+    </header>
+    @if (loading) { <p role="status">Gerichte werden geladen …</p> }
+    @else if (review) {
+      <section class="review">
+        <h2>{{ liked.length }} von {{ decisions.length }} gefallen dir</h2>
+        @if (!poll && liked.length) { <label>Planname<input [(ngModel)]="name" maxlength="160" /></label> }
+        @if (error) { <p role="alert">{{ error }}</p> }
+        @if (poll || liked.length) {
+          <button type="button" class="save" [disabled]="saving || (!poll && !name.trim())" (click)="save()">
+            {{ saving ? 'Wird gespeichert …' : poll ? 'Stimme absenden' : 'Plan lokal speichern' }}
+          </button>
+        }
+        @if (decisions.length < cards.length) {
+          <button type="button" [disabled]="saving" (click)="review = false">Weiter auswählen</button>
+        } @else {
+          <button type="button" [disabled]="saving" (click)="decisions = []; review = false; error = ''">Neu auswählen</button>
+        }
+        @for (card of cards.slice(0, decisions.length); track card.id; let index = $index) {
+          <p class="answer"><span>{{ card.name }}</span><strong>{{ decisions[index] ? 'Mag ich' : 'Nein' }}</strong></p>
+        }
+      </section>
+    } @else if (cards[decisions.length]; as card) {
+      <div class="counter">{{ decisions.length + 1 }} von {{ cards.length }} · {{ liked.length }} gefallen dir</div>
+      <article (pointerdown)="begin($event)" (pointermove)="move($event)" (pointerup)="end($event)" (pointercancel)="resetDrag()"
+        [style.transform]="'translateX(' + offset + 'px) rotate(' + offset / 25 + 'deg)'">
+        @if (card.imageUrl) { <img [src]="image(card.imageUrl, card.name)" alt="" draggable="false" /> }
+        @if (offset) { <b [class.yes]="offset > 0" [style.opacity]="Math.min(1, Math.abs(offset) / 65)">{{ offset > 0 ? 'Mag ich' : 'Nein' }}</b> }
+        <div class="caption" aria-live="polite"><h2>{{ card.name }}</h2>@if (card.prepMinutes) { {{ card.prepMinutes }} Min. }</div>
+      </article>
+      <footer>
+        <button type="button" (click)="choose(false)">← Nein</button>
+        <button type="button" class="yes" (click)="choose(true)">Mag ich →</button>
+      </footer>
+      @if (!poll) { <button type="button" [disabled]="!liked.length" (click)="review = true">Auswahl abschließen</button> }
+    } @else { <p role="status">{{ error || 'Keine Gerichte zur Auswahl.' }}</p> }
+  </div>
+</dialog>

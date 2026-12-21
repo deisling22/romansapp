@@ -1,8 +1,12 @@
 <main class="screen public-poll">
   <header class="page-header">
     <p class="eyebrow">Was wollen wir essen?</p>
+    @if (poll()?.swipe) {
+      <h1>Gerichte-Match</h1>
+    } @else if (!loading()) {
     <h1>Deine Wunschreihenfolge</h1>
     <p>Schiebe dein Lieblingsgericht auf Platz 1. Danach kommen die Gerichte, auf die du als Nächstes Lust hast.</p>
+    }
   </header>
   @if (loading()) { <p class="status" role="status">Abfrage wird geladen …</p> }
   @if (error()) {
@@ -16,9 +20,18 @@
       @if (current.closed) {
         <p class="status" role="status">Diese Abfrage ist beendet. Die Gerichte kannst du noch ansehen, aber nicht mehr abstimmen.</p>
       } @else if (submitted()) {
-        <p class="status success" role="status">Danke, {{ name }}! Deine Rangliste wurde gespeichert.</p>
+        <p class="status success" role="status">Danke, {{ name }}! Deine {{ current.swipe ? 'Auswahl' : 'Rangliste' }} wurde gespeichert.</p>
         <button type="button" class="secondary" (click)="submitted.set(false)">Meine Stimme ändern</button>
       }
+      @if (current.swipe) {
+        @if (current.closed) {
+          <ul>@for (option of current.options; track option.entryId) { <li>{{ option.name }}</li> }</ul>
+        } @else if (!submitted()) {
+          <label>Dein Name<input id="voter-name" [(ngModel)]="name" maxlength="80" autocomplete="given-name" required /></label>
+          <p class="hint">Nur der Ersteller sieht deinen Namen und welche Gerichte du magst oder ablehnst. Ohne Identitätsprüfung ersetzt eine neue Stimme unter demselben Namen die bisherige.</p>
+          <app-dish-match [poll]="current" [voter]="name" label="Gerichte-Match starten" (submitted)="submitted.set(true)" />
+        }
+      } @else {
       <p class="hint" id="sort-help">Am Griff ziehen (am Handy kurz gedrückt halten) oder mit den Pfeiltasten-Schaltflächen verschieben.</p>
       <ol class="ranking" cdkDropList [cdkDropListData]="options()" (cdkDropListDropped)="drop($event)"
         [cdkDropListDisabled]="busy() || current.closed || submitted()" aria-describedby="sort-help" aria-label="Deine Rangliste">
@@ -46,6 +59,7 @@
           <p class="hint">Keine Anmeldung nötig. Dein Name und deine Rangliste sind für den Ersteller sichtbar. Pro Name zählt eine Stimme: Erneutes Absenden unter demselben Namen ersetzt die vorherige Stimme (Groß-/Kleinschreibung egal). Es gibt keine Identitätsprüfung.</p>
           <button type="submit" [disabled]="busy() || !name.trim()">{{ busy() ? 'Wird gesendet …' : 'Rangliste absenden' }}</button>
         </form>
+      }
       }
     </section>
   }

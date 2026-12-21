@@ -6,12 +6,14 @@ import { MealPlanApiService } from '../../core/meal-plan-api.service';
 import { CreatorDetail, CreatorPlan, Dish } from '../../core/models';
 import { ShareService } from '../../core/share.service';
 
+import { DishMatchComponent } from '../../shared/dish-match.component';
+
 @Component({
     selector: 'app-creator-plan',
     templateUrl: './creator-plan.component.html',
     styleUrls: ['./creators.scss'],
     changeDetection: ChangeDetectionStrategy.Eager,
-    imports: [RouterLink],
+    imports: [RouterLink, DishMatchComponent],
 })
 export class CreatorPlanComponent implements OnInit {
   creator: CreatorDetail | null = null;

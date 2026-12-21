@@ -7,12 +7,14 @@ import { ShareService } from '../../core/share.service';
 import { AuthService } from '../../core/auth.service';
 import { NotificationService } from '../../core/notification.service';
 
+import { DishMatchComponent } from '../../shared/dish-match.component';
+
 @Component({
     selector: 'app-creator-profile',
     templateUrl: './creator-profile.component.html',
     styleUrls: ['./creators.scss'],
     changeDetection: ChangeDetectionStrategy.Eager,
-    imports: [RouterLink],
+    imports: [RouterLink, DishMatchComponent],
 })
 export class CreatorProfileComponent implements OnInit {
   creator: CreatorDetail | null = null;
