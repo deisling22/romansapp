@@ -6,7 +6,7 @@
         <span class="refreshing" role="status">Wird aktualisiert ...</span>
       }
     </div>
-    <a routerLink="/plans" class="plans-link">Pläne</a>
+    <a routerLink="/plans" class="plans-link">Meine Pläne</a>
   </div>
 
   @if (loading) {
@@ -31,22 +31,24 @@
   @for (day of focusDays; track day.dayOffset) {
     @if (day.meals.length) {
       <div class="schedule-day">
-        <h3>{{ dayLabel(day) }} <small>{{ day.date | date: 'dd.MM.' }}</small></h3>
+        @if (day.dayOffset) {
+          <h3>{{ dayLabel(day) }} <small>{{ day.date | date: 'dd.MM.' }}</small></h3>
+        }
         @for (meal of day.meals; track $index) {
           @let key = mealKey(meal, $index);
-          <article class="meal-card" [class.done]="meal.status !== 'PLANNED'">
+          <article class="meal-card" [class.featured]="meal.nextToCook" [class.done]="meal.status !== 'PLANNED'">
             <div class="meal-row">
-              <img [src]="imageUrl(meal.imageUrl)" [alt]="meal.dishName" />
+              @if (meal.imageUrl) {
+                <img [src]="imageUrl(meal.imageUrl)" alt="" [attr.fetchpriority]="meal.nextToCook ? 'high' : 'auto'" />
+              }
               <div class="meal-copy">
                 <span class="slot">{{ slotLabels[meal.mealSlot] }}</span>
                 <a class="dish-name" [routerLink]="['/dishes', meal.dishId]">{{ meal.dishName }}</a>
                 <span class="meta">
-                  @if (meal.planName) {
-                    {{ meal.planName }}
-                  }
                   @if (meal.prepMinutes) {
-                    · {{ meal.prepMinutes }} Min.
+                    <span>{{ meal.prepMinutes }} Min.</span>
                   }
+                  <span>{{ meal.portions | number:'1.0-2' }} {{ meal.portions === 1 ? 'Portion' : 'Portionen' }}</span>
                 </span>
               </div>
               @switch (meal.status) {
@@ -84,12 +86,14 @@
                 <p class="hint">Doppelte Menge – Reste gibt es am nächsten Tag zum Mittagessen.</p>
               }
               <div class="meal-actions">
-                <a class="primary" [routerLink]="['/dishes', meal.dishId]" [queryParams]="{ cook: 1 }">Jetzt kochen</a>
                 @if (meal.ingredientStatus === 'MISSING') {
-                  <button type="button" [disabled]="busyKey !== null" (click)="addMissing(meal, key)">
-                    Fehlende auf Liste
+                  <button class="primary" type="button" [disabled]="busyKey !== null" (click)="addMissing(meal, key)">
+                    Fehlende Zutaten auf die Liste
                   </button>
+                } @else if (meal.ingredientStatus === 'ON_LIST') {
+                  <a class="primary" routerLink="/shopping-list">Zum Einkauf</a>
                 }
+                <a [class.primary]="meal.ingredientStatus !== 'MISSING' && meal.ingredientStatus !== 'ON_LIST'" [routerLink]="['/dishes', meal.dishId]" [queryParams]="{ cook: 1 }">Jetzt kochen</a>
                 <button
                   type="button"
                   class="more"

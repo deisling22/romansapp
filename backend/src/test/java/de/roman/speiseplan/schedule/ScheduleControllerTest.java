@@ -75,6 +75,11 @@ class ScheduleControllerTest {
 
         mockMvc.perform(patch("/api/plan-entries/{id}/cook", entryIds.get(0))).andExpect(status().isOk());
         assertThat(plannedDishNames("DINNER")).startsWith("Rotation-A", "Rotation-B", "Rotation-C");
+        List<JsonNode> afterCooking = meals(7);
+        JsonNode next = afterCooking.stream()
+                .filter(meal -> "PLANNED".equals(meal.get("status").stringValue()))
+                .findFirst().orElseThrow();
+        assertThat(afterCooking).filteredOn(meal -> meal.path("nextToCook").asBoolean()).containsExactly(next);
 
         long replacement = createDish(createPlan("Ersatz-Quelle"), "Rotation-Ersatz");
         mockMvc.perform(put("/api/plan-entries/{id}/dish", entryIds.get(2))

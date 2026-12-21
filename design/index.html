@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="de">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ewiger Speiseplan · Designstudie</title>
+<script src="icons.js"></script>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eef0ef;color:#182922;font:16px/1.38 -apple-system,BlinkMacSystemFont,'Helvetica Neue',sans-serif}button,input{font:inherit;color:inherit}button{border:0;background:none;cursor:pointer;min-height:44px;padding:0 10px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:8px}button:focus-visible{outline:3px solid #408bff;outline-offset:-3px}button:disabled{opacity:.48;cursor:default}svg{width:20px;height:20px;flex:none;stroke-width:1.8}h1,h2,h3,p{margin:0}small{font-size:14px;color:var(--muted,#52645d)}.row,header,nav,.bar,.controls{display:flex;align-items:center;gap:10px}.between,header,.bar{justify-content:space-between}.wrap{max-width:1280px;margin:auto;padding:0 20px 48px}header{padding:24px 0;border-bottom:1px solid #cdd5d1;flex-wrap:wrap}header b{font-size:21px}header svg{color:#1a7a43;width:26px;height:26px}.controls{padding:16px 0;flex-wrap:wrap}.segments{background:#dfe4e1;padding:3px;display:flex;border-radius:12px}.segments button{font-size:14px;border-radius:9px;padding:0 16px;flex:1;white-space:nowrap}.segments [aria-pressed=true]{background:white;box-shadow:0 1px 4px #13271a20}.tool{width:44px;padding:0;flex:none}.push{margin-left:auto}#board{display:grid;grid-template-columns:repeat(3,minmax(0,393px));gap:clamp(12px,2%,26px);justify-content:center}.caption{display:flex;gap:10px;align-items:center;margin-bottom:10px}.letter{display:grid;place-items:center;width:30px;height:30px;background:#233a30;color:white;border-radius:50%;font-size:15px}.caption strong{font-size:17px}.caption small{display:block;font-size:13px}.phone{--green:#1a7a43;--muted:#58635f;--paper:#fff;--soft:#f2f4f6;--line:#dfe4e2;position:relative;height:852px;border-radius:36px;box-shadow:0 12px 30px #1d362610,0 0 0 1px #20362b19;overflow:hidden;background:var(--paper);display:flex;flex-direction:column;color:#171f1b;font-size:17px}.phone.b{--paper:#fffcf6;--green:#9b351e;--soft:#f6ecdf;--line:#dfd5c6;--muted:#765745;color:#352016}.phone.c{--paper:#f6f9f5;--green:#135b48;--soft:#e0efe6;--muted:#446258;--line:#cfdfd4;color:#103f34}.status{padding:12px 24px 6px;font-size:14px;font-weight:700;gap:5px}.status svg{width:17px;height:17px;stroke-width:2.5}.status svg:last-child{width:23px;height:23px}.scroll{overflow:auto;scrollbar-width:none;flex:1;padding:8px 20px 18px;min-height:0}.phone h1{font-size:34px;line-height:1.08}.phone h2{font-size:24px;line-height:1.13}.phone h3{font-size:19px}.b h1,.b h2,.b h3,.b .serif{font-family:Georgia,serif;font-weight:normal}.b h1{font-size:39px}.b h2{font-size:32px}.b h3{font-size:23px}.kicker{font-size:13px;font-weight:650;color:var(--green);display:flex;align-items:center;gap:6px}.b .kicker{text-transform:uppercase;font-size:12px}.photo{display:block;object-fit:cover;width:100%;height:198px;border-radius:16px;margin:16px 0}.b .photo{width:calc(100% + 40px);margin:14px -20px 18px;height:290px;border-radius:0}.c .photo{height:166px;border-radius:22px}.meta{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:15px;margin:12px 0}.meta svg,.kicker svg{width:17px;height:17px}.meta svg+span{margin-right:10px}.primary{background:var(--green);color:white;min-height:52px;border-radius:14px;width:100%;font-size:17px}.b .primary{border-radius:2px}.c .primary{border-radius:30px}.link{color:var(--green);padding:0}.notice{display:flex;align-items:center;gap:8px;font-size:15px;margin:14px 0;color:var(--green);font-weight:600}.next{margin-top:24px}.meal{padding:11px 0;border-bottom:1px solid var(--line);display:flex;gap:12px;align-items:center}.meal img{width:56px;height:56px;border-radius:10px;object-fit:cover;object-position:50% 70%}.meal b{display:block;font-size:16px}.b .meal img{border-radius:0}.c .meal img{border-radius:50%}.c .meal{border:0}.c .next{padding-left:14px;border-left:2px solid #a5c8b8}.c .lead{background:#dcefe2;padding:20px;margin:14px 0;border-radius:22px}.lead p{margin:10px 0 16px}.bar{border-top:1px solid var(--line);padding:6px 18px 15px;background:var(--paper);gap:0}.bar button{min-width:64px;flex-direction:column;font-size:12px;gap:3px;color:var(--muted);min-height:52px}.bar button[aria-pressed=true],.fav{color:var(--green)}.bar button[aria-pressed=true] svg{stroke-width:2.6}.fav svg{fill:currentColor}.homeLine{height:5px;width:114px;position:absolute;bottom:6px;border-radius:4px;background:currentColor;left:calc(50% - 57px)}.detail .photo{margin-top:8px;height:212px}.b .detail .photo{height:252px}.c .detail .photo{height:138px}.detail h2{margin:20px 0 6px}.detail .row.between{margin:0 -10px}.dock{padding:12px 20px 18px;background:var(--paper);border-top:1px solid var(--line)}.item{display:flex;width:100%;text-align:left;gap:12px;padding:12px 0;min-height:53px;align-items:center;justify-content:flex-start;font-weight:500;border-bottom:1px solid var(--line);overflow-wrap:anywhere}.item small{margin-left:auto;white-space:nowrap}.circle{display:grid;place-items:center;border:1.6px solid #86938d;border-radius:50%;width:26px;height:26px;flex:none}.done .circle{background:var(--green);border-color:var(--green);color:white}.done .name{text-decoration:line-through;color:var(--muted)}.group{margin-top:22px}.group .kicker{margin-bottom:4px}.b .group .kicker{font:21px Georgia,serif;text-transform:none}.c .item{min-height:60px}.track{height:6px;background:var(--line);border-radius:8px;overflow:hidden;margin:12px 0}.track div{background:var(--green);height:100%}.inline{margin:16px 0;display:flex;background:var(--soft);border-radius:12px;align-items:center;padding-left:14px}.inline input{border:0;background:none;min-width:0;width:100%;height:48px}.inline button{color:var(--green)}.b .inline{border-radius:0}.summary{margin:20px 0 8px}.note{padding:12px 0;font-size:14px;color:var(--muted)}.decision{margin:32px 0 0;padding:22px 0;border-top:1px solid #cdd5d1}.decision p{max-width:78ch;margin-top:8px}.mobile{display:none}.single #board{grid-template-columns:minmax(0,393px)}.single .mobile{display:flex}.single .phone{height:min(852px,calc(100dvh - 210px));min-height:510px}button:active{opacity:.7}
+@media(max-width:1120px){#board{grid-template-columns:minmax(0,393px)}.mobile{display:flex}.wide{display:none}.wrap{max-width:840px}}
+@media(max-width:650px){.wrap{padding:0 10px 24px}header{padding:10px 0}header b{font-size:17px}header .segments{width:100%}.segments button{padding:0 8px}.controls{gap:6px;padding:8px 0}.controls .segments:first-child{width:100%}.controls small{font-size:12px}.phone,.single .phone{height:calc(100dvh - 8px);min-height:560px;max-height:852px;border-radius:20px}.caption{margin:4px 0 10px}.status{display:none}.scroll{padding-top:18px}.homeLine{display:none}.bar{padding-bottom:max(8px,env(safe-area-inset-bottom))}.phone h1{font-size:31px}.b h1{font-size:34px}}
+#journey{padding:30px 0;max-width:1100px;margin:auto}#journey h1{font:normal 38px/1.1 Georgia,serif}#journey h2{margin:32px 0 12px}#journey p{max-width:78ch;margin:10px 0}.flow{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:18px 0;color:#145e3b}.flow b{background:white;border-radius:8px;padding:12px 16px}.flow svg{width:16px}details{border-top:1px solid #cbd4cf}summary{cursor:pointer;padding:16px 0;font-weight:650}summary small{display:block;margin:4px 0 0 19px;font-weight:400}.steps,.ratings{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;padding-bottom:18px}.steps section,.ratings section{padding:18px;background:white;border-radius:8px}.steps h3{color:#166740;font-size:17px}.steps p,.ratings p{font-size:15px}.steps small{display:block;font-weight:600;margin-top:12px}.steps strong{display:block;margin-top:12px;color:#166740}.ratings h3{font-size:17px}.ratings p{line-height:1.55}.sources{margin-top:32px;color:#52645d;font-size:14px}.sources a{color:inherit}
+@media(max-width:760px){.steps,.ratings{grid-template-columns:1fr}.flow{gap:6px}.flow b{padding:8px}.wrap{padding-inline:0}header,.controls,.caption,.decision,#journey{padding-inline:12px}.phone{border-radius:0}.controls small{max-width:128px}.scroll{padding-top:max(16px,env(safe-area-inset-top))}}
+.palette header nav,.palette .decision{display:none}
+.palette header::after{content:'03 / Yuzu Alltag';font-weight:600;color:#53635c;font-size:14px}
+.palette{--base:#faed8f;--ink:#0f261f;--page:#fffef8}
+.palette .letter{background:var(--progress);color:white}
+.palette .mobile button{padding-inline:10px;gap:6px}
+.palette .mobile button::before{content:'';width:12px;height:12px;background:var(--progress);border-radius:50%}
+.palette .phone{--paper:var(--page);--green:var(--ink);--muted:#47594f;--line:#e0e5de;--soft:#f3f4ec;color:var(--ink)}
+.palette .primary{background:var(--base);color:var(--ink);border-radius:14px}
+.palette .b .primary{border-radius:4px}
+.palette .bar{padding-inline:28px}
+.palette .bar button[aria-pressed=true]{box-shadow:inset 0 3px var(--base)}
+.palette .summary{margin:16px 0 18px;font-size:16px;font-variant-numeric:tabular-nums}
+.palette .track{height:9px;background:var(--base);margin:10px 0 0}
+.palette .track div{background:var(--progress);border-radius:inherit}
+.palette .a .summary{background:var(--base);margin:14px 0;padding:14px 16px;border-radius:14px}
+.palette .a .track{background:#e6d97e;height:8px}
+.palette .group{margin-top:16px}
+.palette .group .kicker{font-size:15px;color:var(--muted);font-weight:600}
+.palette .b .group .kicker{font-size:20px;font-weight:400}
+.palette .item{min-height:50px;padding:10px 0}
+.palette .circle{border-color:#69796f;width:24px;height:24px}
+.palette .done .circle{border-color:var(--ink)}
+.palette .done .circle svg{width:17px}
+.palette .item small{font-size:15px}
+.palette .dock{border:0;padding:8px 20px 12px}
+.palette .inline{background:none;border-bottom:1px solid var(--line);padding:0;border-radius:0;margin:10px 0}
+.palette .c .next{padding:0;border:0}
+.palette .c .primary{border-radius:26px}
+.palette .c .item{border-bottom:0;min-height:46px}
+.palette .c .meal img{border-radius:8px}
+.palette .c .summary{margin:10px 0}
+.palette .c .track{height:6px}
+.palette .c .meta{margin:6px 0}
+.palette .next{margin-top:26px}
+.palette .meal{padding:12px 0}
+.palette .meal:last-child{border:0}
+.palette .detail .photo{height:148px;margin-block:10px 16px}
+.palette .b .detail .photo{height:205px}
+.palette .detail h1{font-size:27px}
+.palette .b .detail h1{font-size:31px}
+.palette .detail h2{font-size:21px}
+.palette .detail .notice{font-size:15px;margin:8px 0}
+.palette .detail .note{font-size:17px;line-height:1.5}
+.palette .a .photo:not(.detail .photo){height:225px}
+.palette .dish-link{width:100%;display:block;padding:0;text-align:left;margin:0}
+.palette .dish-link h2{display:flex;align-items:center;gap:8px;justify-content:space-between}
+.palette .dish-link .meta{font-weight:400}
+.palette .c .dish-link{display:grid;grid-template-columns:1fr 96px;align-items:center;gap:14px;margin:22px 0 12px}
+.palette .c .dish-link .photo{width:96px;height:108px;margin:0;border-radius:12px;grid-column:2;grid-row:1}
+.palette .c .dish-link h2{font-size:21px}
+.palette .c .dish-link .meta{font-size:14px}
+.palette .c .dish-link .meta svg{display:none}
+.palette .c .dish-link .meta span::after{content:' ·'}
+.palette .shopping-link{margin:8px 0 0;display:flex;justify-content:space-between;text-align:left;padding:12px 16px;font-size:16px}
+.palette .shopping-link span{font-weight:400;font-size:14px;display:block;margin-top:2px}
+.palette .c .shopping-link{background:none;border-radius:0;box-shadow:inset 0 -3px var(--base);padding-inline:0}
+.palette .a .next h3,.palette .c .next h3{font-size:17px}
+.palette .phone h1{overflow-wrap:anywhere}
+.palette footer{line-height:1.8;padding:0 12px}
+.palette input::placeholder{color:var(--muted)}
+.palette article{min-width:0}
+.palette .caption strong{font-size:16px}
+@media(min-width:1121px){
+  .palette:not(.single) .wrap{max-width:1690px}
+  .palette:not(.single) #board{grid-template-columns:repeat(2,minmax(0,393px));row-gap:28px}
+}
+@media(min-width:1440px){
+  .palette:not(.single) #board{grid-template-columns:repeat(4,minmax(0,393px))}
+}
+@media(max-width:440px){.palette .controls small{display:none}.palette .controls .mobile{flex:1}}
+@media(max-width:390px){.palette header::after{font-size:12px}}
+</style>
+<div class="wrap">
+<header><div class="row"><i data-lucide="leaf"></i><b>Ewiger Speiseplan</b></div><nav class="segments"><button aria-pressed="true" data-do="study">Entwürfe</button><button aria-pressed="false" data-do="journey">User Journey</button></nav></header>
+<main id="study"><div class="controls" id="controls"></div><div id="board"></div>
+<section class="decision"><h2>Empfehlung: A mit Elementen aus B und C</h2><p>Die Listen aus A bleiben beim Einkaufen schnell lesbar. Das größere Rezeptfoto aus B macht Lust aufs Essen. Aus C würde ich die eine passende Aktion übernehmen: Erst fehlende Zutaten besorgen, dann kochen.</p></section></main>
+<main id="journey" hidden>
+<h1>Was gibt’s heute?</h1>
+<p>Montag, 17:30 Uhr. Zwei Personen, zwei Einkäufe pro Woche. Für die Pasta fehlen Tomaten und Parmesan. Der Haushalt soll nur noch entscheiden, ob er einkauft oder das Gericht wechselt.</p>
+<div class="flow"><b>Entdecken</b> → <b>Planen</b> → <b>Einkaufen</b> → <b>Bevorraten</b> → <b>Kochen</b> → <b>Reste nutzen</b></div>
+<h2>Was im mobilen Test auffiel</h2>
+<p><b>Heute:</b> Badge, roter Text und Meldung wiederholen dieselbe Warnung. Eine einzige Statuszeile soll sagen, was fehlt und ob es schon auf der Liste steht.</p>
+<p><b>Rezept:</b> Im Test blieb die große Fotofläche leer. Ohne Bild sollte der Titel direkt nach oben rücken. Im Kochmodus konkurrierte das Dialogfenster mit der dahinter sichtbaren Navigation. Hier lohnt sich ein eigener Vollbildmodus.</p>
+<p><b>Einkauf und Vorrat:</b> Die Warengruppen erleichtern die Orientierung. Die vielen Mengen-, Datums- und Löschfelder im Vorrat erschweren dagegen den Überblick. Erst die Menge zeigen, Bearbeitung per Antippen öffnen.</p>
+<h2>Vier Hauptbereiche</h2>
+<div class="flow"><b>Heute</b><b>Gerichte</b><b>Einkauf</b><b>Vorrat</b></div>
+<p>Start, Rezeptsuche, Supermarkt und Küchenbestand sind eigene Nutzungssituationen. Die wiederkehrenden Pläne brauchen seltener Pflege: „Meine Pläne“ bleibt direkt bei der Vorschau auf Heute, der Plan öffnet sich mit einem Tipp. Falls Haushalte täglich umplanen, ist ein fünfter Tab „Pläne“ sinnvoll.</p>
+<p>Scannen und Importieren gehören zum jeweiligen Ziel. Kosten, Nährwerte und Profil bleiben unter Heute erreichbar. Im Board schaltet die untere Leiste nur zwischen den drei untersuchten Ansichten um. Sie ist noch nicht die endgültige App-Navigation.</p>
+<h2>Neun Wege durch den Alltag</h2>
+<p>Die Gefühle und Hürden sind Designannahmen, keine Ergebnisse von Nutzerinterviews. Die Pfeile zeigen den jeweils nächsten Schritt.</p>
+<div id="paths"></div>
+<h2>Entscheidungshilfe</h2>
+<div class="ratings">
+<section><h3>A · Native Simplicity</h3><p><b>Bedienung:</b> Kurze Wege, bekannte Listen. <b>Identität:</b> Vertraut, aber wenig eigenständig.</p><p><b>Emotion:</b> Ruhig. <b>Alltag:</b> Beide Folgetage sind sofort sichtbar. Beim Einkauf am schnellsten zu überblicken.</p></section>
+<section><h3>B · Editorial Food</h3><p><b>Bedienung:</b> Große Titel und Fotos kosten Platz. <b>Identität:</b> Markant durch Serifenschrift und Tomatenrot.</p><p><b>Emotion:</b> Das Essen wirkt besonders einladend. <b>Alltag:</b> Stark beim Stöbern, mehr Scrollen bei langen Rezepten.</p></section>
+<section><h3>C · Intelligent Everyday</h3><p><b>Bedienung:</b> Der nächste Schritt ist direkt erreichbar. <b>Identität:</b> Persönliche Tagesansprache und wechselnde Priorität.</p><p><b>Emotion:</b> Entlastend, solange der Bestand stimmt. <b>Alltag:</b> Ein falscher Hinweis könnte das Gericht verdrängen.</p></section>
+</div>
+<p><b>Empfehlung:</b> A als Basis, das Foto aus B auf der Rezeptseite und die kontextbezogene Aktion aus C direkt unter dem Gericht. So beantwortet die App zuerst „Was gibt’s?“ und dann „Was fehlt?“.</p>
+<p><b>Für später:</b> Push-Erinnerungen, Händlerübergabe und Creator-Vergütung sind Ausbauideen. Empfehlungen, gemeinsames Abstimmen und Import sind bereits Teil des Produkts.</p>
+<footer class="sources">Fotos: Unsplash · <a href="https://images.unsplash.com/photo-1621996346565-e3dbc646d9a9">Pasta</a> · <a href="https://images.unsplash.com/photo-1467003909585-2f8a72700288">Lachs</a> · <a href="https://images.unsplash.com/photo-1512621776951-a57141f2eefd">Bowl</a> · <a href="LUCIDE-LICENSE">Lucide</a></footer>
+</main>
+</div>
+<script>
+const palette=location.hash==='#farben';
+const variants=[
+  ['Schiefergrün','#0F261F'],
+  ['Petrol','#087769'],
+  ['Indigo','#3648A3'],
+  ['Bernstein','#98520B']
+];
+if(palette){
+  document.body.classList.add('palette');
+  document.title='Ewiger Speiseplan · Farbstudie';
+  document.querySelector('#study').insertAdjacentHTML('beforeend',`<footer class="sources">Yuzu Alltag · Neapelgelb und Schiefergrün nach Sanzō Wada, <a href="https://www.seigensha.com/books/978-4-86152-247-5/">A Dictionary of Color Combinations</a>, Nr. 166. Vier eigene Varianten für den Einkaufsfortschritt.</footer>`);
+}
+const concepts=palette?variants:[['Native Simplicity','Tagesplan zuerst'],['Editorial Food','Das Gericht im Mittelpunkt'],['Intelligent Everyday','Die nächste Entscheidung']];
+const titles=['Heute','Rezept','Einkauf'];
+const ingredients=[['Penne','200 g'],['Kirschtomaten','300 g'],['Sahne','100 ml'],['Parmesan','40 g'],['Olivenöl','1 EL']];
+const initial=[['Kirschtomaten','300 g','Obst & Gemüse'],['Zitronen','2 Stück','Obst & Gemüse'],['Zucchini','1 Stück','Obst & Gemüse'],['Parmesan','1 × 100 g','Kühlregal'],['Lachsfilet','300 g','Kühlregal'],['Kichererbsen','1 Dose','Vorrat']];
+const letters='ABCD'.slice(0,concepts.length).split('');
+document.querySelector('header').insertAdjacentHTML('beforeend','<div class="row"><a href="yuzu.html">Yuzu Alltag</a><a href="board.html">Designboard</a></div>');
+let items,cart,stock,favorite,screen=palette?2:0,selected=palette?3:0,focusMode=false,fromList=false;
+function reset(){items=initial.slice();cart=new Set([1,5]);stock=new Set();favorite=false;fromList=false}
+reset();
+const narrow=matchMedia('(max-width:1120px)');
+const icon=name=>`<i data-lucide="${name}"></i>`;
+const tool=(action,name,text)=>`<button class="tool" title="${text}" aria-label="${text}" data-do="${action}">${icon(name)}</button>`;
+const action=(target,text,name='arrow-right')=>`<button class="primary" data-do="${target}">${text}${icon(name)}</button>`;
+const segments=(list,value,type,style='')=>`<div class="segments ${style}">${list.map((label,index)=>`<button aria-pressed="${index===value}" data-do="${type}:${index}">${label}</button>`).join('')}</div>`;
+const photo='<img class="photo" src="pasta.jpg" alt="Penne in cremiger Tomatensauce mit Parmesan">';
+const dish='Cremige Pasta mit Ofentomaten';
+const meta=`<div class="meta">${icon('clock')}<span>20 Min.</span>${icon('users')}2 Personen</div>`;
+const missing=()=>[0,3].filter(index=>!stock.has(index));
+const availability=()=>missing().length?`${missing().length} ${missing().length===1?'Zutat fehlt':'Zutaten fehlen'}`:'Alle Zutaten da';
+const statusText=()=>`<div class="notice">${icon(missing().length?'shopping-basket':'circle-check')}${availability()}${missing().length?' · auf der Liste':''}</div>`;
+const next=`<div class="next"><h3>Als Nächstes</h3>${[['lachs','Morgen','Lachs mit Zitronenkartoffeln'],['bowl','Mittwoch','Kichererbsen-Bowl']].map(([file,day,title])=>`<div class="meal"><img src="${file}.jpg" alt=""><div><small>${day}</small><b>${title}</b></div></div>`).join('')}</div>`;
+function today(index){
+  if(palette){
+    const needed=missing().map(key=>initial[key][0]);
+    const meal=`<button class="dish-link" data-do="screen:1">${photo}<div><h2>${dish}${index===2?'':icon('chevron-right')}</h2>${meta}</div></button>`;
+    const nextAction=needed.length?`<button class="primary shopping-link" data-do="screen:2"><div>${availability()}<span>${needed.join(' und ')}</span></div>${icon('shopping-basket')}</button>`:action('screen:1','Alles da · Zum Rezept','chef-hat');
+    return `<div class="row between"><h1>Heute</h1><small>Mo, 21. Dez.</small></div>${meal}${nextAction}${next}`;
+  }
+  const title=`<h2>${dish}</h2>${meta}`;
+  const recipe=action('screen:1','Rezept ansehen','book-open');
+  const link='<button class="link" data-do="screen:1">Zum Rezept '+icon('chevron-right')+'</button>';
+  const buy=action('screen:2','Zur Einkaufsliste','shopping-basket');
+  if(index===0)return `<small>Montag, 21. Dezember</small><h1>Heute</h1>${photo}<div class="kicker">Abendessen</div>${title}${statusText()}${recipe}${next}`;
+  if(index===1)return `<div class="row between"><h1>Heute</h1><small>Mo, 21. Dez.</small></div>${photo}<div class="kicker">Zum Abendessen</div>${title}${statusText()}${recipe}${next}`;
+  return `<div class="kicker">${icon('sun')} Montag, 21. Dezember</div><h1>Guten Abend</h1><div class="lead"><h2>${availability()}</h2><p>${missing().length?missing().map(key=>initial[key][0]).join(' und ')+' '+(missing().length===1?'steht':'stehen')+' schon auf deiner Liste.':'Heute kannst du direkt loslegen.'}</p>${missing().length?buy:recipe}</div>${photo}${title}${missing().length?link:''}${next}`;
+}
+function detail(index){
+  const rows=ingredients.map(([label,qty])=>`<div class="item">${icon(missing().some(key=>initial[key][0]===label)?'shopping-basket':'check')}${label}<small>${qty}</small></div>`).join('');
+  const head=`<div class="row between">${tool('screen:0','chevron-left','Zurück zu Heute')}<b>Rezept</b><span class="${favorite?'fav':''}">${tool('favorite','heart',favorite?'Favorit entfernen':'Als Favorit speichern')}</span></div>`;
+  const title=`<h1>${dish}</h1>${meta}`;
+  const intro=palette&&index===2?title:index===2?title+photo:photo+title;
+  return `${head}${intro}${statusText()}<h2>Zutaten</h2>${rows}<h2>Zubereitung</h2><p class="note">1. Tomaten halbieren, mit Öl vermengen und bei 220 °C im vorgeheizten Ofen 15 Minuten rösten.</p><p class="note">2. Währenddessen Penne in Salzwasser bissfest kochen. Etwas Kochwasser aufheben.</p><p class="note">3. Tomaten mit Sahne und Parmesan verrühren. Penne untermischen und mit Kochwasser abschmecken.</p>`;
+}
+function shopping(index){
+  const count=cart.size,total=items.length,left=total-count;
+  const progress=`<div class="summary"><div class="row between"><b>${count} von ${total} im Wagen</b>${palette?'':icon('shopping-cart')}</div><div class="track" role="progressbar" aria-label="Artikel im Wagen" aria-valuenow="${count}" aria-valuemin="0" aria-valuemax="${total}"><div style="width:${total?count/total*100:0}%"></div></div></div>`;
+  const form=`<form class="inline"><input aria-label="Artikel ergänzen" placeholder="z. B. 2 Zwiebeln" maxlength="55" required><button class="tool" title="Hinzufügen" aria-label="Hinzufügen">${icon('plus')}</button></form>`;
+  const groups=[...new Set(items.map(entry=>entry[2]))];
+  const list=groups.map(group=>`<section class="group"><div class="kicker">${group}</div>${items.map(([label,qty,category],key)=>group!==category?'':`<button class="item ${cart.has(key)?'done':''}" aria-pressed="${cart.has(key)}" data-do="toggle:${key}"><span class="circle">${cart.has(key)?icon('check'):''}</span><span class="name">${label}</span><small>${qty}</small></button>`).join('')}</section>`).join('');
+  const heading=palette?'<h1>Einkauf</h1>':`<div class="kicker">${index===1?'Marktliste · 21. Dezember':'Für die nächsten 3 Tage'}</div><h1>${index===2?(left?`Noch ${left} Artikel`:total?'Alles im Wagen':'Einkauf erledigt'):index===1?'Einkaufen':'Einkaufsliste'}</h1>`;
+  return `${heading}${fromList?'<p class="notice">'+icon('circle-check')+'Einkauf im Vorrat gespeichert</p>':''}${total?progress:'<p class="note">Die Liste ist leer.</p>'}${index!==2?form:''}${list}${index===2?form:''}`;
+}
+function render(keep=false){
+  const positions=Array.from(document.querySelectorAll('.scroll'),pane=>pane.scrollTop);
+  document.body.classList.toggle('single',focusMode);
+  document.querySelector('#controls').innerHTML=segments(titles,screen,'screen')+segments(letters,selected,'choose','mobile')+'<small class="push">2 Personen · 2 Einkäufe pro Woche</small>'+tool('reset','rotate-ccw','Beispieldaten zurücksetzen');
+  if(palette) document.querySelectorAll('#controls .mobile button').forEach((button,index)=>{
+    const [name,color]=variants[index];
+    button.style.setProperty('--progress',color);
+    button.setAttribute('aria-label',`${letters[index]} · ${name}`);
+    button.title=name;
+  });
+  document.querySelector('#board').innerHTML=concepts.map(([name,description],index)=>{
+    if((focusMode||narrow.matches)&&selected!==index)return '';
+    const letter=letters[index];
+    const colors=palette?`--progress:${description}`:'';
+    const layout=palette?(screen===2?2:0):index;
+    const dock=screen===1?(missing().length?action('screen:2','Zur Einkaufsliste','shopping-basket'):action('steps','Zur Zubereitung','chef-hat')):screen===2&&items.length?`<button class="primary" data-do="checkout" ${cart.size?'':'disabled'}>Einkauf abschließen · ${cart.size}</button>`:'';
+    return `<article style="${colors}"><div class="caption"><b class="letter">${letter}</b><div><strong>${name}</strong><small>${description}</small></div><span class="push wide">${tool('focus:'+index,focusMode?'minimize-2':'maximize-2',focusMode?'Vergleichen':'Einzelansicht')}</span></div><section class="phone ${'abc'[layout]}" aria-label="${name}"><div class="status row">17:30<span class="push"></span>${icon('chart-no-axes-column')}${icon('wifi')}${icon('battery-full')}</div><div class="scroll ${screen===1?'detail':''}">${[today,detail,shopping][screen](layout)}</div>${dock?`<div class="dock">${dock}</div>`:''}<nav class="bar" aria-label="${letter} Ansichten">${titles.map((title,key)=>`<button data-do="screen:${key}" aria-pressed="${screen===key}">${icon(['sun','book-open','shopping-basket'][key])}${title}</button>`).join('')}</nav><div class="homeLine"></div></section></article>`;
+  }).join('');
+  window.icons();
+  if(keep)document.querySelectorAll('.scroll').forEach((pane,index)=>pane.scrollTop=positions[index]||0);
+}
+document.addEventListener('click',event=>{
+  const button=event.target.closest('[data-do]');if(!button)return;
+  const [command,raw]=button.dataset.do.split(':');const key=Number(raw);
+  switch(command){
+    case 'study':case 'journey':
+      document.querySelectorAll('main').forEach(main=>main.hidden=main.id!==command);
+      document.querySelectorAll('header button').forEach(tab=>tab.setAttribute('aria-pressed',tab===button));return;
+    case 'choose':selected=key;break;
+    case 'focus':selected=key;focusMode=!focusMode;break;
+    case 'screen':screen=key;fromList=false;break;
+    case 'reset':reset();break;
+    case 'favorite':favorite=!favorite;break;
+    case 'steps':document.querySelectorAll('.scroll').forEach(pane=>pane.scrollTop=pane.scrollHeight);return;
+    case 'toggle':cart.has(key)?cart.delete(key):cart.add(key);fromList=false;break;
+    case 'checkout':
+      cart.forEach(position=>{const original=initial.indexOf(items[position]);if(original>=0)stock.add(original)});
+      items=items.filter((entry,position)=>!cart.has(position));cart.clear();fromList=true;break;
+  }
+  render(['toggle','favorite'].includes(command));
+});
+document.addEventListener('submit',event=>{
+  event.preventDefault();const label=event.target.querySelector('input').value.trim();if(!label)return;
+  const safe=document.createElement('span');safe.textContent=label;items.unshift([safe.innerHTML,'','Ergänzt']);cart=new Set([...cart].map(key=>key+1));fromList=false;render();
+});
+const journeys=[
+  ['Einrichten','Beim ersten Öffnen in unter einer Minute einen Plan erhalten.',
+    ['Haushalt','Neugierig, aber ungeduldig. Kein Konto anlegen.','Personenzahl und Einkäufe pro Woche','2 und 2 wählen','Mengen vorbereiten','Geschmack'],
+    ['Geschmack','Unsicher, wie eng die Auswahl wird.','Beispiele und überspringbare Vorlieben','Mediterran wählen','Passende Pläne zeigen','Startplan'],
+    ['Startplan','Vorfreude statt leerer Startseite.','Drei Gerichte je Plan als Vorschau','Plan übernehmen','Heute direkt füllen','Einkauf vorbereiten']],
+  ['Heute entscheiden','Nach Feierabend in drei Sekunden Gericht, Zeit und Verfügbarkeit erfassen.',
+    ['Überblick','Müde, keine Lust auf Auswahl.','Pasta · 20 Min. · 2 Personen','Gericht öffnen','Bestand mit Mengen abgleichen','Fehlendes prüfen'],
+    ['Abgleich','Sorge vor doppelten Einkäufen.','Tomaten und Parmesan fehlen','Fehlendes auf Liste setzen','Bereits Gelistetes erkennen','Einkauf öffnen'],
+    ['Alternative','Keine Zeit für den Laden.','Verfügbare Alternativen','Tauschen wählen','Neues Gericht für heute zeigen','Kochen']],
+  ['Rotierend planen','Am Wochenende die nächsten Mahlzeiten organisieren, ohne ständig neu zu planen.',
+    ['Auswahl','Unentschlossen bei zu vielen Optionen.','Aktive und gespeicherte Pläne','Plan kopieren oder anlegen','Eigene Rotation anlegen','Gerichte auswählen'],
+    ['Reihenfolge','Flexibilität statt Kalenderpflicht.','Nächste Gerichte und Wiederholungen','Ersetzen oder verschieben','Vorschau neu ordnen','Zeitraum wählen'],
+    ['Bedarf','Unsicher über Mengen.','Personen, Tage und Vorrat','Für drei Tage ergänzen','Fehlmengen bündeln','Einkaufen']],
+  ['Einkaufen','Im Supermarkt einhändig einkaufen und erst an der Kasse buchen.',
+    ['Im Gang','In Eile, schlechter Empfang.','Warengruppe, Menge und Packung','Zeile antippen','Im Wagen markieren, offline vormerken','Nächster Artikel'],
+    ['Korrektur','Übersehenes schnell ergänzen.','Offene Artikel und Fortschritt','Ergänzen oder erneut antippen','Wagen aktualisieren, Bestand bleibt gleich','Kasse'],
+    ['Kasse','Sicherheit über die tatsächliche Menge.','100 g Parmesan gekauft, 40 g benötigt','Einkauf abschließen','Nur den Wagen als ganze Packungen buchen','Rezept ist verfügbar']],
+  ['Kochen','In der Küche mit nassen Händen den Überblick behalten.',
+    ['Start','Hungrig, wenig Platz.','Portionen und Zutaten','Jetzt kochen','Vollbild ohne Tab-Leiste öffnen','Erster Schritt'],
+    ['Zubereitung','Ablenkung durch parallele Arbeit.','Aktuelle Menge, Zeit und Fortschritt','Timer starten, weiter oder zurück','Timer beim Wechsel erhalten','Letzter Schritt'],
+    ['Abschluss','Zufrieden, keine doppelte Buchung.','Verbrauchte Portionen','Fertig – gekocht','40 g Parmesan abziehen, 60 g bleiben','Heute als gekocht anzeigen']],
+  ['Lebensmittel retten','Vor dem nächsten Einkauf Reste sinnvoll nutzen.',
+    ['Sichten','Unsicher, was zuerst weg muss.','Zucchini und Sahne bald fällig','Menge oder Datum prüfen','Dringlichkeit aktualisieren','Idee ansehen'],
+    ['Vorschlag','Erleichtert, aber eine Zutat fehlt.','Zucchini-Pasta verbraucht beides','Heute einplanen','Rotation anpassen','Fehlendes ergänzen'],
+    ['Korrigieren','Keine Schuldgefühle bei Verlust.','Tatsächlicher Rest','Aufgebraucht oder weggeworfen wählen','Bestand berichtigen','Neue Vorschläge']],
+  ['Entdecken','Abends nach Abwechslung für den eigenen Plan suchen.',
+    ['Stöbern','Neugierig, schnell überfordert.','Persönliche Empfehlungen, Creator und Pläne','Suchen oder filtern','Treffer mit Fotos und Dauer anzeigen','Rezept öffnen'],
+    ['Abwägen','Unsicher, ob das Gericht passt.','Zutaten, Video, Bewertungen und Vorrat','Favorisieren','Rezept merken','Kochen oder planen'],
+    ['Übernehmen','Motiviert, keinen Umweg machen.','Passende eigene Pläne','Zum Plan hinzufügen','Platz in der Rotation zeigen','Plan ansehen']],
+  ['Gemeinsam entscheiden','Im Haushalt eine gemeinsame Auswahl treffen.',
+    ['Einladen','Organisation soll kurz bleiben.','Gerichte und Frist','Angemeldet Abstimmung teilen','Öffentlichen Link erzeugen','Familie einladen'],
+    ['Abstimmen','Keine Lust auf Registrierung.','Fotos und eigene Reihenfolge','Ohne Konto sortieren und senden','Stimme bestätigen, bei Fehler Auswahl erhalten','Ergebnis abwarten'],
+    ['Übernehmen','Klarheit über den Favoriten.','Rangfolge und Anzahl','Top 3 übernehmen','Gewinner einplanen','Einkauf vorbereiten']],
+  ['Importieren','Ein Kochbuchfoto, einen Link oder einen Einkauf übernehmen.',
+    ['Quelle','Neugierig, aber unsicher über die Erkennung.','Foto, URL, Zutatenkamera, Beleg, PDF, Text oder manuell','Quelle wählen','Vorschau erstellen','Ergebnis prüfen'],
+    ['Prüfung','Misstrauisch bei falschen Einheiten.','Erkannte Zeilen und Mengen','Korrigieren und auswählen','Änderungen nur im Entwurf halten','Ziel bestätigen'],
+    ['Bestätigung','Kontrolle über persönliche Daten.','Zielplan oder Vorrat und Auswahl','Übernehmen','Erst jetzt speichern, bei Fehler Eingaben bewahren','Ergebnis öffnen']]
+];
+document.querySelector('#paths').innerHTML=journeys.map(([title,goal,...steps],index)=>`<details ${index===1?'open':''}><summary>0${index+1} · ${title}<small>${goal}</small></summary><div class="steps">${steps.map(([phase,emotion,info,task,response,nextStep])=>`<section><h3>${phase}</h3><p>${emotion}</p><small>Benötigt</small>${info}<small>Aktion</small>${task}<small>Reaktion der App</small>${response}<strong>→ ${nextStep}</strong></section>`).join('')}</div></details>`).join('');
+narrow.addEventListener('change',()=>render());render();
+</script>
+</html>

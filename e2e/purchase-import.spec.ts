@@ -58,10 +58,11 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await page.setViewportSize({ width, height: 852 });
       await page.goto('/#/purchase-import');
       const parse = page.getByRole('button', { name: 'Artikel aus Text erkennen' });
-      await expect(parse).toHaveCSS('min-height', '50px');
-      await expect(parse).toHaveCSS('border-radius', '999px');
+      await expect(parse).toHaveCSS('min-height', '52px');
+      await expect(parse).toHaveCSS('border-radius', '14px');
+      await expect(parse).toHaveCSS('background-color', 'rgb(250, 237, 143)');
       const camera = page.locator('.file-button').first();
-      await expect(camera).toHaveCSS('border-radius', '999px');
+      await expect(camera).toHaveCSS('border-radius', '14px');
       await expect(camera).toHaveCSS('color', await parse.evaluate((button) => getComputedStyle(button).color));
       await page.getByLabel('Einkaufstext (ein Artikel pro Zeile)').fill('500 g Tomaten\n2 Zwiebeln');
       await parse.click();
@@ -70,7 +71,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
         await expect(field).toBeVisible();
         await expect(field).toHaveCSS('min-height', '44px');
       }
-      await expect(page.getByRole('button', { name: 'In den Vorrat übernehmen' })).toHaveCSS('min-height', '50px');
+      await expect(page.getByRole('button', { name: 'In den Vorrat übernehmen' })).toHaveCSS('min-height', '52px');
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     }
   });

@@ -87,8 +87,8 @@ for (const colorScheme of ['light', 'dark'] as const) {
         expect(bounds?.height).toBeGreaterThanOrEqual(44);
       }
       const send = page.getByRole('button', { name: 'Rangliste absenden' });
-      await expect(send).toHaveCSS('min-height', '50px');
-      await expect(send).toHaveCSS('border-radius', '999px');
+      await expect(send).toHaveCSS('min-height', '52px');
+      await expect(send).toHaveCSS('border-radius', '14px');
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     }
   });
@@ -154,8 +154,8 @@ test('creator can create, share the public link, see results and apply a variabl
   const whatsapp = await page.getByRole('link', { name: 'Per WhatsApp teilen' }).getAttribute('href');
   expect(decodeURIComponent(whatsapp ?? '')).toContain('#/vote/public-poll-id');
   await expect(page.getByRole('heading', { name: 'Ergebnisse · 2 Stimmen' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Neue Abfrage erstellen' })).toHaveCSS('border-radius', '999px');
-  await expect(page.getByRole('button', { name: 'Neue Abfrage erstellen' })).toHaveCSS('min-height', '50px');
+  await expect(page.getByRole('button', { name: 'Neue Abfrage erstellen' })).toHaveCSS('border-radius', '14px');
+  await expect(page.getByRole('button', { name: 'Neue Abfrage erstellen' })).toHaveCSS('min-height', '52px');
   await expect(page.getByRole('button', { name: 'Abfrage löschen', exact: true })).toHaveCSS(
     'background-color',
     await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--red-soft').trim()),

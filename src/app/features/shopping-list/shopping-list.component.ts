@@ -1,7 +1,7 @@
 import { Component, OnDestroy, OnInit, ChangeDetectionStrategy, NgZone } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ShoppingListApiService } from '../../core/shopping-list-api.service';
-import { ShoppingListItem } from '../../core/models';
+import { PantryItem, ShoppingListItem } from '../../core/models';
 import { ConnectivityService } from '../../core/connectivity.service';
 import { ShoppingListOutboxService } from '../../core/shopping-list-outbox.service';
 import { GamificationService } from '../../core/gamification.service';
@@ -55,6 +55,9 @@ export class ShoppingListComponent implements OnInit, OnDestroy {
   groups: ShoppingListGroup[] = [];
   /** Ticked items: they are in the cart until the purchase is completed. */
   cartItems: ShoppingListItem[] = [];
+  removed: ShoppingListItem | null = null;
+  private removalTimer?: ReturnType<typeof setTimeout>;
+  private readonly deletingIds = new Set<number>();
 
   private allItems: ShoppingListItem[] = [];
   private nextTemporaryId = -1;
@@ -117,6 +120,7 @@ export class ShoppingListComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.commitRemoval();
     clearInterval(this.refreshTimer);
     document.removeEventListener('visibilitychange', this.onVisibilityChange);
     for (const [itemId, pending] of this.pendingToggles) {
@@ -159,6 +163,7 @@ export class ShoppingListComponent implements OnInit, OnDestroy {
   }
 
   addQuickItem(): void {
+    if (this.removed || this.deletingIds.size) return;
     const parsed = parseQuickAdd(this.quickAddText);
     if (!parsed) {
       return;
@@ -200,6 +205,9 @@ export class ShoppingListComponent implements OnInit, OnDestroy {
     });
   }
 
+  shoppingDays?: number;
+  receipt: PantryItem[] = [];
+
   generateUpcoming(): void {
     if (this.generating) {
       return;
@@ -208,7 +216,7 @@ export class ShoppingListComponent implements OnInit, OnDestroy {
     this.errorMessage = '';
     this.successMessage = '';
     const before = this.listSignature(this.items);
-    this.scheduleApi.generateUpcomingShoppingList().subscribe({
+    this.scheduleApi.generateUpcomingShoppingList(this.shoppingDays).subscribe({
       next: (items) => {
         this.applyServerItems(items);
         this.generating = false;
@@ -246,19 +254,45 @@ export class ShoppingListComponent implements OnInit, OnDestroy {
   }
 
   remove(item: ShoppingListItem): void {
-    if (item.id < 0) {
+    if (item.id < 0 || this.generating || this.clearing) {
       return;
     }
-    const previous = this.items;
-    this.cancelPendingToggle(item.id);
+    this.commitRemoval();
+    this.removed = item;
     this.items = this.items.filter((entry) => entry.id !== item.id);
     this.errorMessage = '';
-    this.successMessage = `${item.ingredientName} wurde entfernt.`;
+    this.successMessage = '';
+    this.removalTimer = setTimeout(() => this.commitRemoval(), 5000);
+  }
+
+  get removalPending(): boolean {
+    return !!this.removed || this.deletingIds.size > 0;
+  }
+
+  undoRemoval(): void {
+    if (!this.removed) return;
+    clearTimeout(this.removalTimer);
+    this.items = [...this.items, this.removed];
+    this.removed = null;
+    this.saveSnapshot();
+  }
+
+  private commitRemoval(): void {
+    const item = this.removed;
+    if (!item) return;
+    clearTimeout(this.removalTimer);
+    this.removed = null;
+    this.cancelPendingToggle(item.id);
+    this.deletingIds.add(item.id);
     this.shoppingListApi.deleteItem(item.id).subscribe({
-      next: () => this.saveSnapshot(),
+      next: () => {
+        this.deletingIds.delete(item.id);
+        this.saveSnapshot();
+      },
       error: () => {
-        this.items = previous;
-        this.successMessage = '';
+        this.deletingIds.delete(item.id);
+        this.items = [...this.items, item];
+        this.saveSnapshot();
         this.errorMessage = `${item.ingredientName} konnte nicht entfernt werden.`;
       },
     });
@@ -305,19 +339,24 @@ export class ShoppingListComponent implements OnInit, OnDestroy {
     this.items = this.items.filter((item) => !itemIds.includes(item.id));
     this.saveSnapshot();
     this.errorMessage = '';
-    const booked = `${purchased.length} ${purchased.length === 1 ? 'Artikel wurde' : 'Artikel wurden'}`;
+    this.receipt = [];
 
     if (!this.connectivity.isOnline) {
       void this.outbox.queueCheckout(itemIds);
-      this.successMessage = `Offline gespeichert – ${booked} in den Vorratsschrank gebucht, sobald du wieder online bist.`;
+      this.successMessage = `Offline gespeichert: ${purchased.length} Artikel für den Vorrat vorgemerkt.`;
       return;
     }
     this.checkingOut = true;
-    this.successMessage = `${booked} in den Vorratsschrank gebucht.`;
+    this.successMessage = 'Einkauf wird gebucht ...';
     this.shoppingListApi.checkout(itemIds).subscribe({
-      next: () => {
+      next: (receipt) => {
+        this.receipt = receipt;
+        this.successMessage = receipt.length
+          ? `${receipt.length} ${receipt.length === 1 ? 'Artikel wurde' : 'Artikel wurden'} in den Vorratsschrank gebucht.`
+          : 'Keine neuen Artikel gebucht.';
         this.checkingOut = false;
         itemIds.forEach((itemId) => this.checkedOutIds.delete(itemId));
+        if (!receipt.length) return;
         this.outbox.notifyBooked();
         void this.gamification.record('COMPLETE_SHOPPING', this.planId ? String(this.planId) : undefined);
       },
@@ -348,7 +387,8 @@ export class ShoppingListComponent implements OnInit, OnDestroy {
 
   private applyServerItems(items: ShoppingListItem[]): void {
     const placeholders = this.items.filter((item) => item.id < 0);
-    this.items = [...items.filter((item) => !this.checkedOutIds.has(item.id)), ...placeholders];
+    this.items = [...items.filter((item) => !this.checkedOutIds.has(item.id)
+      && !this.deletingIds.has(item.id) && item.id !== this.removed?.id), ...placeholders];
     this.saveSnapshot();
   }
 
@@ -363,7 +403,7 @@ export class ShoppingListComponent implements OnInit, OnDestroy {
   };
 
   private refreshInBackground(): void {
-    const busy = this.loading || this.generating || this.checkingOut || this.clearing
+    const busy = this.loading || this.generating || this.checkingOut || this.clearing || this.removalPending
       || this.pendingToggles.size > 0 || this.items.some((item) => item.id < 0);
     if (busy || document.visibilityState !== 'visible' || !navigator.onLine) {
       return;

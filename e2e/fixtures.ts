@@ -42,7 +42,7 @@ export const test = base.extend<Fixtures>({
 
 export { expect };
 
-export type TabName = 'Heute' | 'Pläne' | 'Gerichte' | 'Einkauf' | 'Vorrat';
+export type TabName = 'Heute' | 'Gerichte' | 'Einkauf' | 'Vorrat';
 
 export function tabLink(page: Page, name: TabName) {
   return page.getByRole('navigation', { name: 'Hauptnavigation' }).getByRole('link', { name, exact: true });

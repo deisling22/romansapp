@@ -43,10 +43,10 @@
   justify-content: center;
   gap: 6px;
   box-sizing: border-box;
-  min-height: 50px;
-  padding: 0 20px;
+  min-height: 52px;
+  padding: 10px 14px;
   border: 0;
-  border-radius: var(--radius-pill);
+  border-radius: 14px;
   cursor: pointer;
   font: var(--text-headline);
   text-align: center;
@@ -65,8 +65,8 @@
 
 @mixin button-filled {
   @include button-base;
-  background: var(--tint);
-  color: var(--on-tint);
+  background: var(--yuzu);
+  color: var(--ink);
 }
 
 @mixin button-tinted {
@@ -88,7 +88,7 @@
 }
 
 @mixin button-small {
-  min-height: 36px;
+  min-height: 44px;
   padding: 0 14px;
   font: var(--text-subhead-strong);
 }

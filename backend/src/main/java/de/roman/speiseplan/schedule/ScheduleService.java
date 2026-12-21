@@ -116,12 +116,15 @@ public class ScheduleService {
     @Transactional(readOnly = true)
     public ScheduleDto toDto(Schedule schedule) {
         int windowDays = shoppingWindowDays(profileService.getProfile());
+        ScheduledMeal next = schedule.meals().stream()
+            .filter(meal -> meal.status() == MealStatus.PLANNED)
+            .findFirst().orElse(null);
         List<ScheduleDayDto> dayDtos = new ArrayList<>();
         for (int offset = 0; offset < schedule.days(); offset++) {
             int currentOffset = offset;
             List<ScheduledMealDto> meals = schedule.meals().stream()
                     .filter(meal -> meal.dayOffset() == currentOffset)
-                    .map(ScheduleService::toDto)
+                    .map(meal -> toDto(meal, meal == next))
                     .toList();
             dayDtos.add(new ScheduleDayDto(offset, schedule.startDate().plusDays(offset), meals));
         }
@@ -367,7 +370,7 @@ public class ScheduleService {
         return value < EPSILON ? 0 : value;
     }
 
-    private static ScheduledMealDto toDto(ScheduledMeal meal) {
+    private static ScheduledMealDto toDto(ScheduledMeal meal, boolean nextToCook) {
         Dish dish = meal.dish();
         String ingredientStatus = null;
         if (meal.status() == MealStatus.PLANNED) {
@@ -385,6 +388,7 @@ public class ScheduleService {
                 meal.dayOffset(),
                 meal.slot().name(),
                 meal.status().name(),
+                nextToCook,
                 meal.planEntryId(),
                 meal.plan() == null ? null : meal.plan().getId(),
                 meal.plan() == null ? null : meal.plan().getName(),

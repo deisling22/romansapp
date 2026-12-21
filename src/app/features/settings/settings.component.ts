@@ -7,6 +7,7 @@ import { StapleItem } from '../../core/models';
 import { DecimalPipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { HouseholdSectionComponent } from './household-section.component';
+import { setAppearance, Theme } from '../../core/appearance';
 
 @Component({
     selector: 'app-settings',
@@ -16,6 +17,10 @@ import { HouseholdSectionComponent } from './household-section.component';
     imports: [FormsModule, ReactiveFormsModule, DecimalPipe, RouterLink, HouseholdSectionComponent]
 })
 export class SettingsComponent implements OnInit {
+  theme = (document.documentElement.dataset['theme'] ?? 'system') as Theme;
+  contrast = document.documentElement.hasAttribute('data-contrast');
+  readonly setAppearance = setAppearance;
+
   readonly form = this.formBuilder.nonNullable.group({
     defaultPortionSize: [1, [Validators.required, Validators.min(1)]],
     bodyWeightKg: this.formBuilder.control<number | null>(null),

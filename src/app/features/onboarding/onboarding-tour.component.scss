@@ -10,22 +10,20 @@
   z-index: 40;
   display: grid;
   place-items: center;
-  background: rgba(0, 0, 0, 0.45);
-  padding: 20px;
+  background: var(--bg);
+  padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+  grid-template-rows: minmax(0, 1fr);
 }
 
 .onboarding-card {
   position: relative;
   box-sizing: border-box;
   display: grid;
-  gap: 14px;
-  width: min(100%, 420px);
-  max-height: calc(100vh - 40px);
+  gap: 20px;
+  width: min(100%, 520px);
+  max-height: 100%;
   overflow: auto;
-  border-radius: 32px;
-  background: var(--surface);
-  box-shadow: var(--shadow-float);
-  padding: 20px 20px 20px;
+  padding: 20px;
 }
 
 .skip-link {
@@ -116,8 +114,8 @@ p {
 }
 
 .segments button.selected {
-  background: var(--tint);
-  color: var(--on-tint);
+  background: var(--yuzu);
+  color: var(--ink);
 }
 
 .chips {
@@ -139,8 +137,8 @@ p {
 }
 
 .chips button.selected {
-  background: var(--tint);
-  color: var(--on-tint);
+  background: var(--yuzu);
+  color: var(--ink);
 }
 
 .plan-options {

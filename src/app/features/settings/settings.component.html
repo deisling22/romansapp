@@ -2,8 +2,17 @@
   <header class="page-header">
     <p class="eyebrow">Dein Profil</p>
     <h1>Einstellungen</h1>
-    <p>Diese Angaben werden für dein Kalorien- und Proteinziel verwendet.</p>
   </header>
+
+  <section class="appearance" aria-label="Darstellung">
+    <label for="theme">Darstellung</label>
+    <select id="theme" [(ngModel)]="theme" (ngModelChange)="setAppearance($event, contrast)">
+      <option value="system">System</option>
+      <option value="light">Hell</option>
+      <option value="dark">Dunkel</option>
+    </select>
+    <label><input type="checkbox" [(ngModel)]="contrast" (ngModelChange)="setAppearance(theme, $event)" /> Kontrast erhöhen</label>
+  </section>
 
   @if (loading) {
     <p class="status">Profil wird geladen ...</p>

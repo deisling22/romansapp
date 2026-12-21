@@ -68,7 +68,7 @@ test.describe('Ladezeiten und Layout', () => {
 
   test('Tab-Leiste hat ausreichend große Touch-Ziele', async ({ page }) => {
     await page.goto('/');
-    for (const name of ['Heute', 'Pläne', 'Gerichte', 'Einkauf', 'Vorrat'] as const) {
+    for (const name of ['Heute', 'Gerichte', 'Einkauf', 'Vorrat'] as const) {
       const box = await tabLink(page, name).boundingBox();
       expect(box, name).not.toBeNull();
       expect(box!.height, `${name} Höhe`).toBeGreaterThanOrEqual(44);
@@ -91,7 +91,7 @@ test.describe('Reaktionsfähigkeit bei schnellem Klicken', () => {
       }).observe({ type: 'event', buffered: true, durationThreshold: 16 } as PerformanceObserverInit);
     });
 
-    const tabs = ['Pläne', 'Gerichte', 'Einkauf', 'Vorrat', 'Heute'] as const;
+    const tabs = ['Gerichte', 'Einkauf', 'Vorrat', 'Heute'] as const;
     for (let round = 0; round < 5; round++) {
       for (const tab of tabs) {
         await openTab(page, tab);
@@ -128,9 +128,12 @@ test.describe('Reaktionsfähigkeit bei schnellem Klicken', () => {
 
   test('Einkaufsliste ergänzen mehrfach angetippt erzeugt eine Anfrage', async ({ page, apiRequests }) => {
     await page.goto('/#/shopping-list');
-    const button = page.getByRole('button', { name: 'Für die nächsten Tage ergänzen' });
+    await page.getByLabel('Einkaufszeitraum').selectOption({ label: '5 Tage' });
+    const button = page.getByRole('button', { name: 'Aus Plan ergänzen' });
+    const generation = page.waitForRequest(/\/schedule\/shopping-list\?days=5$/);
     await expect(button).toBeEnabled();
     await hammer(page, button, 10);
+    await generation;
     await expect(button).toBeEnabled();
     expect(countRequests(apiRequests, 'POST', /\/schedule\/shopping-list/)).toBe(1);
   });

@@ -1,5 +1,12 @@
 @use '../../../styles/ios';
 
+.appearance {
+  display: grid;
+  gap: 8px;
+  margin: 0 4px 24px;
+  label:last-child { display: flex; align-items: center; gap: 10px; min-height: 44px; }
+}
+
 :host {
   display: block;
 }

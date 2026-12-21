@@ -45,7 +45,10 @@ describe('DishDetailComponent nutrition display', () => {
       fixture.detectChanges();
 
       const element: HTMLElement = fixture.nativeElement;
-      const labels = Array.from(element.querySelectorAll('.meta-row span'), (span) => span.textContent?.trim());
+      const nutrition = element.querySelector('details.nutrition') as HTMLDetailsElement;
+      nutrition.querySelector('summary')!.click();
+      expect(nutrition.open).toBeTrue();
+      const labels = Array.from(nutrition.querySelectorAll('span'), (span) => span.textContent?.trim());
       expect(labels).toContain(`${expectedCalories} kcal / Portion`);
       expect(labels).toContain(`${expectedProtein} g Protein / Portion`);
       expect(dish.caloriesPerServing).toBe(calories);

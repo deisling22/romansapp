@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { DatePipe } from '@angular/common';
+import { DatePipe, DecimalPipe } from '@angular/common';
 import { PantryApiService } from '../../core/pantry-api.service';
 import { PantryItem, PantryRemovalReason, UseSoon } from '../../core/models';
 import { parseQuickAdd } from '../../core/quick-add';
@@ -20,6 +20,7 @@ const SNAPSHOT_KEY = 'pantry';
     imports: [
         FormsModule,
         DatePipe,
+        DecimalPipe,
         UseSoonCardComponent,
     ],
 })

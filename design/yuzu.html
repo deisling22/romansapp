@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="de">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Yuzu Alltag · Bernstein</title>
+<script src="icons.js"></script>
+<script src="haushalt.js"></script>
+<style>
+*{box-sizing:border-box}body{margin:0;font:1.0625rem/1.42 -apple-system,BlinkMacSystemFont,'Helvetica Neue',sans-serif;background:#e6ebe6;color:var(--ink);--ink:#0f261f;--paper:#fffef8;--sub:#506159;--line:#dce3da;--soft:#f1f3ea;--yellow:#faed8f;--amber:#98520b;--on:#0f261f;--error:#982c22}
+body.dark{color-scheme:dark;background:#101512;--ink:#f7f8eb;--paper:#17251f;--sub:#b6cabb;--line:#3b4d43;--soft:#26392f;--amber:#ffb962;--error:#ffada5}
+body.contrast{--sub:var(--ink);--line:var(--ink)}
+button,input,textarea,select{font:inherit;color:inherit;min-height:46px;min-width:0}button{cursor:pointer;background:none;border:0;display:inline-flex;justify-content:center;align-items:center;gap:8px;text-align:left;padding:0 6px;font-weight:600;overflow-wrap:anywhere}button:active{opacity:.7}button:disabled{opacity:.45;cursor:default}button:focus-visible,input:focus-visible{outline:3px solid var(--amber);outline-offset:-3px}
+svg{width:21px;height:21px;flex:none;stroke-width:1.8}h1,h2,h3,p{margin:0;overflow-wrap:anywhere}h1{font-size:2.125rem;line-height:1.1}h2{font-size:1.5rem;line-height:1.18}h3{font-size:1.12rem;margin:24px 0 6px}p{margin:10px 0}small,.sub,label{font-size:.93rem;color:var(--sub)}small{display:block;font-weight:400}strong,b,span{overflow-wrap:anywhere}a{color:inherit}
+#app{margin:auto;background:var(--paper);max-width:470px;display:flex;flex-direction:column;height:100dvh;overflow:hidden;position:relative}main{flex:1;overflow:auto;scrollbar-width:none;padding:max(18px,env(safe-area-inset-top)) 20px 20px}header,.row,nav,.split,.line{display:flex;align-items:center;gap:10px}header,.split,nav{justify-content:space-between}header{margin-bottom:12px}header h1{font-size:1.55rem}header .tool{margin-inline:-10px}.tool{width:46px;flex:none}.grow{flex:1;min-width:0}.line{width:100%;justify-content:space-between;min-height:54px;padding:9px 0;border-bottom:1px solid var(--line);text-align:left}.line:last-child{border:0}.line span,.row>div{min-width:0}.line small{font-size:.88rem}.link{color:var(--amber);padding:0;font-size:.95rem}.full{display:flex;width:100%;justify-content:center}.primary,.secondary{display:flex;width:100%;border-radius:14px;min-height:52px;padding:12px 14px;text-align:center;background:var(--yellow);color:var(--on)}.secondary{background:var(--soft);color:var(--ink)}.stack{display:grid;gap:10px;margin-top:16px}.dock{padding:10px 20px max(12px,env(safe-area-inset-bottom));background:var(--paper)}nav{border-top:1px solid var(--line);padding:5px 14px max(9px,env(safe-area-inset-bottom));gap:0}nav button{font-size:.78rem;flex:1;flex-direction:column;gap:3px;padding:7px 0;color:var(--sub)}nav .active{color:var(--ink);box-shadow:inset 0 3px var(--yellow)}.photo,.thumb{width:100%;height:222px;display:block;object-fit:cover;border-radius:16px;margin:12px 0}.thumb{width:58px;height:58px;border-radius:10px;flex:none;margin:0}.hero{display:block;padding:0;width:100%}.hero h2{font-size:1.55rem}.meta{display:flex;align-items:center;gap:7px;margin:10px 0 16px;color:var(--sub);font-size:.95rem;font-weight:400}.meta svg{width:17px}.meta svg+svg,.meta span+svg{margin-left:10px}.primary small{color:var(--on)}.primary.split{text-align:left;justify-content:space-between}.primary.split svg{width:24px;height:24px}.tip{color:var(--amber);font-weight:600}.notice{padding:10px 14px;background:var(--soft);border-radius:8px;font-size:.95rem;margin:10px 0}.error{color:var(--error)}.check{width:24px;height:24px;border:1.5px solid var(--sub);border-radius:50%;flex:none;display:grid;place-items:center}.done .check{background:var(--ink);color:var(--paper)}.done .grow{text-decoration:line-through;color:var(--sub)}.cart .line{border:0;min-height:47px;font-weight:500}.cart h3{color:var(--sub);font-size:.95rem;margin:17px 0 2px}.cart .tool{width:44px;color:var(--sub)}.track{height:7px;border-radius:8px;overflow:hidden;background:var(--yellow);margin:9px 0 18px}.track div{height:100%;background:#98520b;border-radius:inherit}.sticky{position:sticky;top:0;z-index:1;background:var(--paper);padding:5px 0 1px}.chips{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.chips button{background:var(--soft);padding:8px 15px;border-radius:24px;font-size:.95rem}.chips .active,.activeChoice{background:var(--yellow);color:var(--on)}label{display:block;margin:14px 0 6px;font-weight:600}input,select,textarea{width:100%;background:var(--soft);border:1px solid transparent;border-radius:10px;padding:10px;font-size:1rem}input[type=checkbox]{width:24px;min-height:24px;accent-color:var(--amber);flex:none}input::placeholder,textarea::placeholder{color:var(--sub)}textarea{min-height:104px;resize:vertical}form .primary{margin-top:18px}.intro{padding-top:26px}.intro h1{margin:18px 0}.step h1{font-size:2.1rem;margin:24px 0}.step p{font-size:1.4rem;line-height:1.5}.clock{font-variant-numeric:tabular-nums;font-size:1.6rem}.clock button{font-size:1rem}.big{font-size:2rem;font-weight:700}.imageSmall{height:155px}.empty{padding:32px 0}.empty svg{width:38px;height:38px;color:var(--amber)}.empty p{color:var(--sub)}.offline{font-size:.85rem;text-align:center;background:var(--soft);padding:6px}.onlyBoard{display:none}
+@media(min-width:600px){#app{max-width:393px;height:min(852px,calc(100dvh - 50px));margin:25px auto;border-radius:32px;box-shadow:0 12px 40px #142d201a}.onlyBoard{display:block;position:fixed;top:14px;left:16px;font-size:14px;color:var(--ink)}}
+@media(prefers-reduced-motion:no-preference){main{animation:enter .16s ease-out}@keyframes enter{from{opacity:.7;transform:translateY(3px)}}}
+@media(prefers-contrast:more){body{--sub:var(--ink);--line:var(--ink)}}
+</style>
+<a class="onlyBoard" href="board.html">Designboard</a><div id="app"></div>
+<script>
+const app=document.querySelector('#app');
+const params=new URLSearchParams(location.search);
+const preview=Number(params.get('screen'));
+const key='yuzu-bernstein-v1';
+let storageError=false;
+try{if(!preview&&localStorage.getItem(key))home=JSON.parse(localStorage.getItem(key))}catch{storageError=true}
+const safe=value=>String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+const icon=name=>`<i data-lucide="${name}"></i>`;
+const dateText=value=>new Date(value+'T12:00').toLocaleDateString('de-DE',{weekday:'short',day:'numeric',month:'short'});
+const money=value=>value.toLocaleString('de-DE',{style:'currency',currency:'EUR'});
+const recipes=home.recipes;
+const ids=()=>recipes.map((recipe,index)=>index);
+const current=()=>plan().ids[0];
+const cooked=()=>home.log.filter(entry=>entry.date===day());
+const soon=()=>Object.keys(home.pantry).filter(name=>home.pantry[name]>0&&home.expires[name]&&home.expires[name]<=day(3));
+const path=[];
+let screen=home.started?'today':'start',dish=0,step=0,product='',message='',dock='',actions=[],timers={},lastBought=[];
+const tabs=[['today','sun','Heute'],['browse','book-open','Gerichte'],['cart','shopping-basket','Einkauf'],['stock','refrigerator','Vorrat']];
+const views={};
+function save(){
+  if(preview||params.has('vote'))return;
+  try{localStorage.setItem(key,JSON.stringify(home));storageError=false}catch{storageError=true}
+}
+function go(target,notice='',root=false){
+  if(root)path.length=0;
+  else if(target!==screen)path.push({screen,dish,product,scroll:app.querySelector('main')?.scrollTop||0});
+  screen=target;message=notice;render();
+}
+function back(){
+  const previous=path.pop();
+  if(!previous)return go('today','',true);
+  ({screen,dish,product}=previous);render(previous.scroll);
+}
+function bind(handler){return actions.push(handler)-1}
+function button(text,handler,style='link',attrs=''){
+  return `<button type="button" class="${style}" data-click="${bind(typeof handler==='string'?()=>go(handler):handler)}" ${attrs}>${text}</button>`;
+}
+const primary=(label,handler,disabled=false)=>button(label,handler,'primary',disabled?'disabled':'');
+const tool=(symbol,label,handler)=>button(icon(symbol),handler,'tool',`aria-label="${label}" title="${label}"`);
+const heading=(title,extra='')=>`<header>${tool('chevron-left','Zurück',back)}<h1 class="grow">${title}</h1>${extra}</header>`;
+const row=(label,handler,hint='')=>button(`<span class="grow">${label}${hint?`<small>${hint}</small>`:''}</span>${icon('chevron-right')}`,handler,'line');
+const form=(content,handler)=>`<form data-submit="${bind(handler)}">${content}<div role="alert" class="error"></div></form>`;
+const submit=label=>`<button class="primary">${label}</button>`;
+const field=(label,name,value='',attrs='')=>`<label>${label}<input name="${name}" value="${safe(value)}" ${attrs}></label>`;
+const select=(label,name,choices,selected)=>`<label>${label}<select name="${name}">${choices.map(([value,text])=>`<option value="${safe(value)}" ${value==selected?'selected':''}>${safe(text)}</option>`).join('')}</select></label>`;
+const empty=(title,text)=>`<div class="empty">${icon('leaf')}<h2>${title}</h2><p>${text}</p></div>`;
+const meter=(count,total)=>`<div class="track" role="progressbar" aria-label="Fortschritt" aria-valuenow="${count}" aria-valuemin="0" aria-valuemax="${total}"><div style="width:${100*count/total}%"></div></div>`;
+const photo=(id,style='photo')=>recipes[id].image?`<img class="${style}" src="${safe(recipes[id].image)}.jpg" alt="">`:'';
+const meta=id=>`<div class="meta">${icon('clock')}<span>${recipes[id].time} Min.</span>${icon('users')}${home.people} ${home.people===1?'Person':'Personen'}</div>`;
+function showDish(id){dish=id;go('recipe')}
+function meal(id,hint='',handler=()=>showDish(id)){
+  return button(`${photo(id,'thumb')}<span class="grow"><small>${safe(hint||recipes[id].tag+' · '+recipes[id].time+' Min.')}</small>${safe(recipes[id].name)}</span>${icon('chevron-right')}`,handler,'line');
+}
+function redraw(){render(app.querySelector('main').scrollTop)}
+function render(scroll=0){
+  actions=[];dock='';
+  document.body.classList.toggle('dark',home.theme==='dark'||home.theme==='auto'&&matchMedia('(prefers-color-scheme:dark)').matches);
+  document.body.classList.toggle('contrast',home.contrast);
+  const body=views[screen]();
+  const full=['start','taste','starter','cook','finished','vote'].includes(screen);
+  const nav=full?'':`<nav>${tabs.map(([target,symbol,label])=>button(icon(symbol)+label,()=>go(target,'',true),screen===target?'active':'')).join('')}</nav>`;
+  save();
+  app.innerHTML=`<div class="offline" ${navigator.onLine?'hidden':''}>Offline · Lokaler Stand</div><main>${storageError?'<p class="error">Speicher nicht verfügbar. Änderungen gelten nur für diesen Tab.</p>':''}${message?`<div role="status" class="notice">${safe(message)}</div>`:''}${body}</main>${dock?`<div class="dock">${dock}</div>`:''}${nav}`;
+  message='';window.icons();app.querySelector('main').scrollTop=scroll;
+}
+for(const event of ['online','offline'])window.addEventListener(event,()=>app.querySelector('.offline').hidden=navigator.onLine);
+app.onclick=event=>{const target=event.target.closest('[data-click]');if(target)actions[target.dataset.click]()};
+app.onsubmit=event=>{
+  event.preventDefault();const target=event.target;
+  const error=actions[target.dataset.submit](new FormData(target));
+  if(typeof error==='string')target.querySelector('[role=alert]').textContent=error;
+};
+function countControl(label,prop,max){
+  return `<div class="line"><span class="grow">${label}</span>${tool('minus',label+' weniger',()=>{home[prop]=Math.max(1,home[prop]-1);redraw()})}<b>${home[prop]}</b>${tool('plus',label+' mehr',()=>{home[prop]=Math.min(max,home[prop]+1);redraw()})}</div>`;
+}
+function toggle(list,value){if(list.includes(value))list.splice(list.indexOf(value),1);else list.push(value);redraw()}
+const preferences=()=>`<div class="chips">${['Vegetarisch','Vegan','Fisch','Unter 20 Min.'].map(tag=>button(tag,()=>toggle(home.tastes,tag),home.tastes.includes(tag)?'active':'',`aria-pressed="${home.tastes.includes(tag)}"`)).join('')}</div>`;
+views.start=()=>{
+  dock=primary('Weiter','taste');
+  return `${photo(0)}<div class="intro"><small>Yuzu Alltag · 1 von 3</small><h1>Für wen kochst du?</h1>${countControl('Personen','people',12)}${countControl('Einkäufe pro Woche','trips',7)}</div>`;
+};
+views.taste=()=>{
+  dock=primary('Startplan wählen','starter');
+  return heading('2 von 3')+photo(2)+'<h1>Was magst du?</h1>'+preferences()+button('Überspringen',()=>{home.tastes=[];go('starter')});
+};
+views.starter=()=>heading('3 von 3')+'<h1>Dein erster Plan</h1>'+home.plans.slice(0,2).map((item,index)=>`<h3>${item.name}</h3>${item.ids.map(id=>`<div class="row">${photo(id,'thumb')}<span>${safe(recipes[id].name)}</span></div>`).join('')}${primary('Plan übernehmen',()=>{home.started=true;home.active=index;go('today','',true)})}`).join('');
+function neededAction(id){
+  const needs=missing([id]);
+  if(!needs.length)return primary('Jetzt kochen',()=>beginCook(id));
+  const listed=needs.every(([name,qty])=>home.list.some(item=>item.name===name&&item.qty>=qty));
+  return button(`<span>${listed?'Zur Einkaufsliste':`${needs.length} ${needs.length===1?'Zutat':'Zutaten'} auf die Liste`}<small>${needs.map(([name])=>safe(name)).join(', ')}</small></span>${icon('shopping-basket')}`,()=>{shopFor([id]);go('cart')},'primary split');
+}
+views.today=()=>{
+  const id=current(),log=cooked();
+  const hero=button(`${photo(id)}<div class="split"><h2>${safe(recipes[id].name)}</h2>${icon('chevron-right')}</div>${meta(id)}`,'recipe','hero');
+  dish=id;
+  return `<div class="split"><h1>Heute</h1><small>${dateText(day())}</small>${tool('users','Profil','profile')}</div>
+    ${log.length?`<p class="notice">Gekocht · ${log.map(entry=>safe(recipes[entry.id].name)).join(', ')}</p><small>Als Nächstes</small>`:''}
+    ${hero}${neededAction(id)}<div class="split">${button('Wochenübersicht','week')}${button('Ändern',()=>changeSlot(0))}</div>
+    <div class="split"><h2>Danach</h2>${button('Meine Pläne','plans')}</div>${plan().ids.slice(1,3).map((item,index)=>meal(item,dateText(day(index+1+(log.length?1:0))))).join('')}
+    ${soon().length?row('Bald verbrauchen','rescue',soon().map(safe).join(' · ')):''}${row('Gemeinsam entscheiden','poll')}
+    ${home.nutrition?row('Nährwerte','nutrition',`${sumLog(log,'kcal')} kcal heute pro Person`):''}${home.costs?row('Ausgaben','costs'):''}`;
+};
+function beginCook(id){dish=id;step=0;timers={};go('cook')}
+views.recipe=()=>{
+  const recipe=recipes[dish],needed=missing([dish]),liked=home.favorites.includes(dish);
+  dock=neededAction(dish);
+  return heading('Rezept',tool('heart',liked?'Favorit entfernen':'Favorisieren',()=>toggle(home.favorites,dish)))+`${photo(dish,'photo imageSmall')}<h2>${safe(recipe.name)}</h2>${meta(dish)}${liked?'<small>In Favoriten</small>':''}
+    ${button('Zum Plan hinzufügen','pickPlan')}<h3>Zutaten</h3>${Object.keys(recipe.needs).map(name=>`<div class="line">${icon(needed.some(([item])=>name===item)?'shopping-basket':'check')}<span class="grow">${safe(name)}</span><small>${safe(amount(name,required(dish,name)))}</small></div>`).join('')}
+    <h3>Zubereitung</h3>${recipe.steps.map(([title,text],index)=>`<p><b>${index+1}. ${safe(title)}</b><br>${safe(text)}</p>`).join('')}
+    ${needed.length?button('Trotzdem kochen',()=>beginCook(dish)):''}${row('Als gekocht markieren','confirmCook','Zutaten vom Vorrat abziehen')}${dish<cookbook.length?row('Mias Küche','creator'):''}<h3>Deine Bewertung</h3><div class="chips">${[1,2,3,4,5].map(score=>button(score+' ★',()=>{home.ratings[dish]=score;redraw()},home.ratings[dish]===score?'active':'')).join('')}</div>`;
+};
+function finishCook(){cook(dish);timers={};go('finished','',true)}
+views.confirmCook=()=>{
+  dock=primary('Als gekocht markieren',finishCook);
+  return heading('Verbrauch prüfen')+`<h2>${safe(recipes[dish].name)}</h2>`+Object.keys(recipes[dish].needs).map(name=>`<div class="line">${safe(name)}<b>${safe(amount(name,Math.min(home.pantry[name]||0,required(dish,name))))}</b></div>`).join('')+'<small>Nur vorhandene Mengen werden abgezogen.</small>';
+};
+function timerText(index){
+  const remaining=Math.max(0,Math.ceil((timers[index]-Date.now())/1000));
+  return remaining?`${Math.floor(remaining/60)}:${String(remaining%60).padStart(2,'0')}`:'Fertig';
+}
+setInterval(()=>app.querySelectorAll('[data-clock]').forEach(node=>node.textContent=timerText(node.dataset.clock)),500);
+views.cook=()=>{
+  const steps=recipes[dish].steps,[title,text,seconds,...names]=steps[step];
+  dock=`<div class="row">${step?tool('arrow-left','Vorheriger Schritt',()=>{step--;render()}):''}${step===steps.length-1?primary('Fertig – gekocht',finishCook):primary('Weiter',()=>{step++;render()})}</div>`;
+  return heading(`Schritt ${step+1} von ${steps.length}`)+meter(step+1,steps.length)+`<div class="step"><h1>${safe(title)}</h1>${names.map(name=>`<div class="line">${safe(name)}<b>${safe(amount(name,required(dish,name)))}</b></div>`).join('')}<p>${safe(text)}</p></div>
+  ${seconds&&!timers[step]?button(icon('clock')+`Timer · ${seconds/60} Min.`,()=>{timers[step]=Date.now()+seconds*1000;redraw()},'secondary'):''}
+  ${Object.keys(timers).map(index=>`<div class="line clock"><small>Schritt ${+index+1}</small><b role="timer" data-clock="${index}">${timerText(index)}</b>${button('Stoppen',()=>{delete timers[index];redraw()})}</div>`).join('')}`;
+};
+views.finished=()=>{dock=primary('Zurück zu Heute',()=>go('today','',true));return `${photo(dish)}<h1>Guten Appetit!</h1><p>${safe(recipes[dish].name)} · Gekocht für ${home.people}</p>${row('Vorrat aktualisiert','stock')}`};
+function parseLine(line){
+  const match=line.trim().match(/^(?:(\d+(?:[.,]\d+)?)\s*(?:(kg|g|ml|l|Stück|Dose)\s+)?)?(.+)$/i);
+  if(!match)return;
+  const [,value,measure,raw]=match;
+  const name=[...Object.keys(goods),...Object.keys(home.custom)].find(item=>item.toLowerCase()===raw.trim().toLowerCase())||raw.trim();
+  if(!name||name in Object.prototype)return;
+  const size=measure?.toLowerCase(),qty=Number((value||'1').replace(',','.'))*(['kg','l'].includes(size)?1000:1);
+  const type=({kg:'g',l:'ml',dose:'Dose',stück:'Stück'})[size]||size||unit(name);
+  if(!(qty>0&&Number.isFinite(qty))||((goods[name]||home.custom[name])&&unit(name)!==type))return;
+  return {name,qty,type};
+}
+function quick(stock=false){
+  return form(`<div class="row"><input aria-label="Artikel" placeholder="z. B. 2 Zwiebeln" name="line" required maxlength="60"><button class="tool" aria-label="Hinzufügen">${icon('plus')}</button></div>`,data=>{
+    const item=parseLine(data.get('line'));if(!item)return 'Menge und Einheit prüfen.';
+    const {name,qty,type}=item;home.custom[name]=type;
+    if(stock)home.pantry[name]=(home.pantry[name]||0)+qty;else addItem(name,qty,true);redraw();
+  });
+}
+let removed=null;
+function removeItem(item){
+  const index=home.list.indexOf(item);removed={item,index};home.list.splice(index,1);redraw();
+}
+function undoRemove(){
+  home.list.splice(removed.index,0,removed.item);removed=null;redraw();
+}
+views.cart=()=>{
+  const count=home.list.filter(item=>item.checked).length,total=home.list.length;
+  const group=item=>goods[item.name]?.[1]||'Weitere';
+  if(removed&&home.list.some(item=>item.name===removed.item.name))removed=null;
+  if(removed)dock=`<div class="split"><small>${safe(removed.item.name)} entfernt</small>${button('Rückgängig',undoRemove)}</div>`;
+  if(total)dock+=primary(`Einkauf abschließen · ${count}`,()=>{removed=null;lastBought=home.list.filter(item=>item.checked);checkout();go('receipt','',true)},!count);
+  return `<div class="cart"><div class="sticky"><div class="split"><h1>Einkauf</h1>${button('Import','import')}</div>${total?`<b>${count} von ${total} im Wagen</b>${meter(count,total)}`:''}</div>
+  ${!total?empty('Die Liste ist leer','Ergänze einen Artikel oder wähle Gerichte aus deinem Plan.')+button('Aus dem Plan wählen','week'):''}
+  ${[...new Set(home.list.map(group))].map(category=>`<h3>${category}</h3>`+home.list.filter(item=>group(item)===category).map(item=>`<div class="row">${button(`<span class="check">${item.checked?icon('check'):''}</span><span class="grow">${safe(item.name)}</span><small>${safe(amount(item.name,pack(item)))}</small>`,()=>{item.checked=!item.checked;redraw()},'line grow '+(item.checked?'done':''),`aria-pressed="${item.checked}"`)}${tool('minus','Artikel entfernen',()=>removeItem(item))}</div>${item.qty!==pack(item)?`<small>Benötigt: ${safe(amount(item.name,item.qty))}</small>`:''}`).join('')).join('')}${quick()}</div>`;
+};
+views.receipt=()=>{dock=primary('Zurück zu Heute',()=>go('today','',true));return `<h1>Einkauf erledigt</h1><p>Neu im Vorrat</p>${lastBought.map(item=>`<div class="line">${safe(item.name)}<b>${safe(amount(item.name,pack(item)))}</b></div>`).join('')}${row('Vorrat ansehen','stock')}${home.costs?row('Betrag erfassen','costs'):''}`};
+let slot=0,planIndex=0,filter='Alle',query='',days=3;
+function sumLog(entries,metric){return entries.reduce((total,entry)=>total+(recipes[entry.id][metric]||0),0)}
+function changeSlot(index){slot=index;go('swap')}
+function cycle(count){return Array.from({length:count},(_,index)=>plan().ids[index%plan().ids.length])}
+views.week=()=>{
+  dock=primary(`Einkauf für ${days} ${days===1?'Tag':'Tage'}`,()=>{shopFor(cycle(days));go('cart')});
+  return heading('Deine Woche')+row(safe(plan().name),'plans','Aktiver Plan · fortlaufend')+cycle(7).map((id,index)=>meal(id,dateText(day(index+(cooked().length?1:0))),()=>changeSlot(index%plan().ids.length))).join('')+`<h3>Einkaufszeitraum</h3><div class="chips">${[1,3,5,7].map(value=>button(value+(value===1?' Tag':' Tage'),()=>{days=value;redraw()},days===value?'active':'')).join('')}</div>`;
+};
+views.swap=()=>{
+  const list=plan().ids;
+  return heading('Plan ändern')+`<small>Ändert die wiederkehrende Reihenfolge</small><h2>${safe(recipes[list[slot]].name)}</h2>`+button('Ans Ende verschieben',()=>{list.push(...list.splice(slot,1));back()},'secondary')+'<h3>Tauschen mit</h3>'+list.map((id,index)=>index===slot?'':meal(id,'',()=>{[list[slot],list[index]]=[list[index],list[slot]];back()})).join('')+'<h3>Ersetzen durch</h3>'+ids().filter(id=>!list.includes(id)).map(id=>meal(id,'',()=>{list[slot]=id;back()})).join('');
+};
+function openPlan(index){planIndex=index;go('plan')}
+views.plans=()=>heading('Meine Pläne')+home.plans.map((item,index)=>row(safe(item.name),()=>openPlan(index),`${index===home.active?'Aktiv · ':''}${item.ids.length} Gerichte`)).join('')+form(field('Neuer Plan','name','','required maxlength="45"')+submit('Plan erstellen'),data=>{
+  const name=data.get('name').trim();if(!name)return 'Name fehlt.';
+  home.plans.push({name,ids:[]});openPlan(home.plans.length-1);
+})+row('Essensabstimmung','poll');
+views.plan=()=>{
+  const item=home.plans[planIndex];
+  dock=primary('Aus Gerichten wählen','pickDish');
+  return heading('Speiseplan')+`<h2>${safe(item.name)}</h2>`+(item.ids.length?item.ids.map(id=>meal(id)).join(''):empty('Noch keine Gerichte','Wähle dein erstes Rezept.'))+`<div class="stack">${planIndex===home.active?button('Woche bearbeiten','week','secondary'):primary('Plan aktivieren',()=>{home.active=planIndex;go('today','Plan aktiviert',true)},!item.ids.length)}${button('Plan kopieren',()=>{home.plans.push({name:item.name+' · Kopie',ids:item.ids.slice()});planIndex=home.plans.length-1;render()},'secondary')}</div>`;
+};
+views.pickDish=()=>heading('Gericht wählen')+ids().map(id=>home.plans[planIndex].ids.includes(id)?`<p class="sub">${icon('check')} ${safe(recipes[id].name)}</p>`:meal(id,'',()=>{home.plans[planIndex].ids.push(id);back()})).join('')+button('Neues Gericht','newDish');
+views.pickPlan=()=>heading('Zum Plan hinzufügen')+home.plans.map(item=>item.ids.includes(dish)?`<p>${icon('check')} ${safe(item.name)}</p>`:row(safe(item.name),()=>{item.ids.push(dish);message='Gericht hinzugefügt';back()})).join('')+button('Pläne verwalten','plans');
+function matches(id,tag){return tag==='Alle'||tag==='Favoriten'&&home.favorites.includes(id)||tag===recipes[id].tag||tag==='Unter 20 Min.'&&recipes[id].time<20}
+function results(){
+  const rank=id=>home.tastes.some(tag=>matches(id,tag))?1:0;
+  return ids().filter(id=>matches(id,filter)&&recipes[id].name.toLowerCase().includes(query.toLowerCase())).sort((first,second)=>rank(second)-rank(first)).map(id=>meal(id)).join('')||empty('Keine Treffer','Probiere einen anderen Namen oder Filter.');
+}
+views.browse=()=>`<div class="split"><h1>Gerichte</h1>${tool('plus','Gericht erstellen','newDish')}</div><div class="row"><input type="search" id="search" aria-label="Gerichte suchen" placeholder="Gericht suchen" value="${safe(query)}">${button('Filter','search')}</div><h3>${filter==='Alle'?'Für dich':filter}</h3><div id="results">${results()}</div>${row('Mias Küche','creator','Creator · Schnelle Alltagsküche')}${row('Scannen & importieren','import')}${row('Meine Pläne','plans')}`;
+views.search=()=>heading('Suche & Filter')+`<input type="search" id="search" aria-label="Gerichte suchen" placeholder="Gericht suchen" value="${safe(query)}"><div class="chips">${['Alle','Vegetarisch','Vegan','Fisch','Unter 20 Min.','Favoriten'].map(tag=>button(tag,()=>{filter=tag;render()},tag===filter?'active':'')).join('')}</div><div id="results">${results()}</div>`;
+app.oninput=event=>{
+  if(event.target.id!=='search')return;
+  query=event.target.value;
+  document.querySelector('#results').innerHTML=results();window.icons();
+};
+views.creator=()=>heading('Creator')+photo(2)+`<h2>Mias Küche</h2><p>Frische Küche in unter 30 Minuten.</p>${button(home.follow?'Abonniert':'Folgen',()=>{home.follow=!home.follow;redraw()},'secondary')}${meal(0)}${meal(2)}${row('Grüne Woche',()=>openPlan(1))}<video controls muted playsinline preload="none" poster="pasta.jpg" width="100%" src="../src/assets/videos/creator-kitchen-3s.mp4"></video>`;
+views.stock=()=>{
+  const names=Object.keys(home.pantry).filter(name=>home.pantry[name]>0).sort((first,second)=>(home.expires[first]||'9999').localeCompare(home.expires[second]||'9999'));
+  return `<div class="split"><h1>Vorrat</h1>${button('Import','import')}</div>${quick(true)}${soon().length?row('Bald verbrauchen','rescue',soon().map(safe).join(' · ')):''}${names.map(name=>row(safe(name),()=>{product=name;go('edit')},safe(amount(name,home.pantry[name]))+(home.expires[name]?' · '+dateText(home.expires[name]):''))).join('')||empty('Noch leer','Ergänze einen Artikel oder schließe deinen Einkauf ab.')}`;
+};
+views.edit=()=>heading('Produkt bearbeiten')+`<h2>${safe(product)}</h2>`+form(field('Menge in '+safe(unit(product)),'qty',home.pantry[product],'type="number" min="0.01" step="any" required')+field('Haltbar bis','expiry',home.expires[product]||'','type="date"')+submit('Speichern'),data=>{
+  home.pantry[product]=Number(data.get('qty'));home.expires[product]=data.get('expiry');back();
+})+`<div class="stack">${['Aufgebraucht','Weggeworfen'].map((label,index)=>button(label,()=>{if(index)home.discarded.push({product,qty:home.pantry[product],date:day()});delete home.pantry[product];delete home.expires[product];back()},'secondary')).join('')}</div>`;
+views.rescue=()=>{
+  const used=id=>soon().filter(name=>recipes[id].needs[name]);
+  return heading('Bald verbrauchen')+soon().map(name=>row(safe(name),()=>{product=name;go('edit')},dateText(home.expires[name]))).join('')+'<h3>Passende Gerichte</h3>'+(ids().filter(id=>used(id).length).sort((first,second)=>used(second).length-used(first).length).map(id=>meal(id,used(id).join(' + ')+` · ${missing([id]).length} fehlen`)+`<div class="split">${button('Heute einplanen',()=>{plan().ids=[id,...plan().ids.filter(value=>value!==id)];go('today','Gericht vorgezogen',true)})}${missing([id]).length?button('Auf die Liste',()=>{shopFor([id]);go('cart')}):''}</div>`).join('')||empty('Keine Vorschläge','Für diese Zutaten ist noch kein Rezept gespeichert.'));
+};
+views.profile=()=>heading('Mein Profil')+countControl('Personen','people',12)+countControl('Einkäufe pro Woche','trips',7)+preferences()+form(field('Name','name',home.name,'required maxlength="35"')+select('Darstellung','theme',[['auto','System'],['light','Hell'],['dark','Dunkel']],home.theme)+[['contrast','Hoher Kontrast'],['nutrition','Nährwerte'],['costs','Kosten']].map(([name,label])=>`<label class="line">${label}<input type="checkbox" name="${name}" ${home[name]?'checked':''}></label>`).join('')+submit('Speichern'),data=>{
+  home.name=data.get('name');home.theme=data.get('theme');for(const prop of ['contrast','nutrition','costs'])home[prop]=data.has(prop);back();
+})+`<p><a href="board.html">Alle Entwürfe</a></p>`+button('Beispieldaten zurücksetzen',()=>{if(confirm('Lokale Beispieldaten zurücksetzen?')){localStorage.removeItem(key);location.reload()}});
+views.nutrition=()=>heading('Nährwerte')+`<small>Heute · pro Person</small><div class="big">${sumLog(cooked(),'kcal')} kcal</div><p>${sumLog(cooked(),'protein')} g Eiweiß</p><h3>Letzte sieben Tage</h3>`+Array.from({length:7},(_,index)=>{
+  const entries=home.log.filter(entry=>entry.date===day(-index));return `<div class="line">${dateText(day(-index))}<small>${entries.length?sumLog(entries,'kcal')+' kcal · '+sumLog(entries,'protein')+' g Eiweiß':'Keine Einträge'}</small></div>`;
+}).join('')+'<small>Beispielwerte. Eigene Rezepte ohne Angaben sind nicht eingerechnet.</small>';
+views.costs=()=>heading('Ausgaben')+`<small>Erfasste Einkäufe</small><div class="big">${money(home.expenses.reduce((sum,item)=>item.amount+sum,0))}</div>`+home.expenses.map(item=>`<div class="line"><span>${safe(item.name)}<small>${dateText(item.date)}</small></span><b>${money(item.amount)}</b></div>`).join('')+form(field('Geschäft','shop','','required maxlength="40"')+field('Betrag in Euro','amount','','inputmode="decimal" required')+submit('Beleg erfassen'),data=>{
+  const value=Number(data.get('amount').replace(',','.'));if(!Number.isFinite(value)||value<=0)return 'Bitte einen positiven Betrag eingeben.';
+  home.expenses.unshift({name:data.get('shop'),amount:value,date:day()});render();
+});
+let ranking=[],source='',draft=[],draftName='',draftSteps='',draftTime=20;
+function startPoll(selected){
+  home.poll={ids:selected,key:Date.now().toString(36)};home.votes={};ranking=selected.slice();
+}
+function openVote(){ranking=home.poll.ids.slice();go('vote')}
+const pollUrl=()=>location.href.split('?')[0].split('#')[0]+'?vote='+home.poll.key;
+views.poll=()=>heading('Gemeinsam entscheiden')+(home.poll?`<h2>Was essen wir?</h2><p class="sub">Lokale Demo · Der Link funktioniert nur in diesem Browserprofil.</p><input readonly aria-label="Abstimmungslink" value="${safe(pollUrl())}"><div class="stack">${button('Link kopieren',async()=>{try{await navigator.clipboard.writeText(pollUrl());message='Link kopiert';redraw()}catch{app.querySelector('input').select()}},'secondary')}${primary('Abstimmen',openVote)}${row('Ergebnisse','results')}</div>`:'')+
+  form('<h3>Neue Abstimmung</h3>'+ids().map(id=>`<label class="line">${photo(id,'thumb')}<span class="grow">${safe(recipes[id].name)}</span><input type="checkbox" name="id" value="${id}" ${plan().ids.includes(id)?'checked':''}></label>`).join('')+submit(home.poll?'Abstimmung ersetzen':'Abstimmung erstellen'),data=>{
+    const selected=data.getAll('id').map(Number);if(selected.length<2)return 'Wähle mindestens zwei Gerichte.';
+    if(home.poll&&!confirm('Bisherige Stimmen ersetzen?'))return;
+    startPoll(selected);render();
+  });
+function move(index,delta){
+  const name=app.querySelector('[name=voter]').value;
+  ranking.splice(index+delta,0,ranking.splice(index,1)[0]);redraw();app.querySelector('[name=voter]').value=name;
+}
+views.vote=()=>!home.poll?empty('Link nicht mehr gültig','Bitte um einen neuen Link.'): `<h1>Was essen wir?</h1><p>Dein Favorit kommt nach oben.</p>`+form(ranking.map((id,index)=>`<div class="line"><b>${index+1}</b>${photo(id,'thumb')}<span class="grow">${safe(recipes[id].name)}</span><div>${index?tool('plus','Nach oben',()=>move(index,-1)):''}${index<ranking.length-1?tool('minus','Nach unten',()=>move(index,1)):''}</div></div>`).join('')+field('Name (optional)','voter','','maxlength="30"')+submit('Stimme abgeben'),data=>{
+  const voter=data.get('voter').trim();const voterKey=voter?'name:'+voter:'gast:'+Date.now();
+  if(!preview){
+    try{
+      const latest=JSON.parse(localStorage.getItem(key)||'null');
+      if(latest?.poll?.key!==home.poll.key)return 'Diese Abstimmung ist nicht mehr aktiv.';
+      latest.votes[voterKey]=ranking.slice();localStorage.setItem(key,JSON.stringify(latest));home.votes=latest.votes;
+    }catch{return 'Stimme nicht gespeichert. Bitte erneut versuchen.'}
+  }else home.votes[voterKey]=ranking.slice();
+  go('results','Stimme gespeichert',true);
+});
+views.results=()=>{
+  const votes=Object.values(home.votes);
+  const score=id=>votes.reduce((total,vote)=>total+vote.length-vote.indexOf(id),0);
+  const winners=home.poll.ids.slice().sort((first,second)=>score(second)-score(first));
+  const result=`<h2>${votes.length} ${votes.length===1?'Stimme':'Stimmen'}</h2>`+winners.map((id,index)=>`<div class="line">${index+1}. ${photo(id,'thumb')}<span class="grow">${safe(recipes[id].name)}</span><b>${score(id)} P.</b></div>`).join('');
+  if(params.has('vote'))return result+button('Erneut abstimmen',openVote);
+  return heading('Ergebnisse')+result+button('Weitere Stimme',openVote)+(votes.length?form(select('In den aktiven Plan übernehmen','top',winners.map((id,index)=>[index+1,`Top ${index+1}`]),Math.min(2,winners.length))+submit('Einplanen'),data=>{
+    const chosen=winners.slice(0,Number(data.get('top')));plan().ids=[...chosen,...plan().ids.filter(id=>!chosen.includes(id))];go('week','Ergebnis übernommen',true);
+  }):'');
+};
+window.addEventListener('storage',event=>{
+  if(preview||event.key!==key||screen==='vote'||!event.newValue)return;
+  const latest=JSON.parse(event.newValue);
+  if(latest.poll?.key===home.poll?.key&&JSON.stringify(latest.votes)!==JSON.stringify(home.votes)){
+    home.votes=latest.votes;if(screen==='results')redraw();
+  }
+});
+const linesToItems=text=>text.split(/\n/).map(line=>line.trim()).filter(Boolean).map(parseLine);
+function recipeFields(name='',time=20,steps=''){
+  return field('Gericht','name',name,'required maxlength="65"')+field('Zeit in Minuten','minutes',time,'type="number" min="1" max="600" required')+`<label>Zubereitung · ein Schritt pro Zeile<textarea name="steps" required>${safe(steps)}</textarea></label>`+select('Speichern in','target',home.plans.map((item,index)=>[index,item.name]),home.active);
+}
+function commitRecipe(data,items){
+  const name=data.get('name').trim(),steps=data.get('steps').split('\n').map(line=>line.trim()).filter(Boolean);
+  if(!name||!steps.length)return 'Name und Zubereitung fehlen.';
+  const needs={};
+  for(const item of items){home.custom[item.name]=item.type;needs[item.name]=(needs[item.name]||0)+item.qty}
+  dish=recipes.push({name,time:Number(data.get('minutes')),tag:'Eigenes Rezept',needs,steps:steps.map((text,index)=>[`Schritt ${index+1}`,text,0,...Object.keys(needs)])})-1;
+  home.plans[Number(data.get('target'))].ids.push(dish);go('recipe','Rezept gespeichert',true);
+}
+const validItems=items=>items.length&&items.every(item=>item&&items.every(other=>other&& (item.name!==other.name||item.type===other.type)));
+views.newDish=()=>heading('Neues Gericht')+button('Rezept importieren','import')+form(recipeFields()+`<label>Zutaten für zwei · eine pro Zeile<textarea required name="ingredients" placeholder="200 g Penne&#10;1 Zucchini"></textarea></label>`+submit('Gericht speichern'),data=>{
+  const items=linesToItems(data.get('ingredients'));if(!validItems(items))return 'Zutaten und Einheiten prüfen.';return commitRecipe(data,items);
+});
+const sources=['Rezeptfoto','Rezeptlink','Zutatenkamera','Beleg oder PDF','Einkaufstext'];
+views.import=()=>heading('Import')+sources.map((label,index)=>row(label,()=>{source=index;go('input')},index===4?'Text einfügen':'Simulierte Erkennung')).join('')+row('Manuell erstellen','newDish');
+function sampleDraft(){
+  draftName='Penne mit Spinat';draftSteps='Penne in Salzwasser kochen.\nSpinat mit Sahne erhitzen und mit den Nudeln mischen.';draftTime=18;
+  draft=source<2?['200 g Penne','100 g Spinat','100 ml Sahne']:['2 Zitronen','1 Zucchini','100 g Parmesan'];
+}
+views.input=()=>heading(sources[source])+form((source===4?'<label>Ein Artikel pro Zeile<textarea required name="text" placeholder="2 Zitronen&#10;200 g Parmesan"></textarea></label>':`<p class="notice">Demo: Die Erkennung verwendet Beispieldaten. Deine Datei oder URL wird nicht hochgeladen oder analysiert.</p>${source===1?field('Rezeptadresse','url','','type="url" placeholder="https://…"'):`<input type="file" aria-label="Datei wählen" accept="image/*${source===3?',application/pdf':''}">`}`)+submit(source===4?'Text prüfen':'Beispiel prüfen'),data=>{
+  sampleDraft();if(source===4)draft=data.get('text').split('\n').filter(line=>line.trim());if(!draft.length)return 'Bitte Artikel ergänzen.';go('review');
+});
+views.review=()=>heading('Auswahl prüfen')+form((source<2?recipeFields(draftName,draftTime,draftSteps):select('Übernehmen in','target',[['stock','Vorrat'],['list','Einkaufsliste']],'stock'))+`<h3>${source<2?'Zutaten für zwei':'Artikel'}</h3>`+draft.map((line,index)=>`<label class="row"><input type="checkbox" aria-label="Zeile ${index+1} übernehmen" name="include" value="${index}" checked><input name="line${index}" aria-label="Zeile ${index+1}" value="${safe(line)}"></label>`).join('')+submit('Auswahl übernehmen'),data=>{
+  const items=data.getAll('include').map(index=>parseLine(data.get('line'+index)));
+  if(!validItems(items))return 'Mindestens eine gültige Zeile auswählen. Bitte Mengen und Einheiten prüfen.';
+  if(source<2)return commitRecipe(data,items);
+  const stock=data.get('target')==='stock';
+  for(const {name,qty,type} of items){home.custom[name]=type;if(stock)home.pantry[name]=(home.pantry[name]||0)+qty;else addItem(name,qty,true)}
+  go(stock?'stock':'cart','Auswahl übernommen',true);
+});
+const samples=['start','taste','starter','today','today','today','week','plans','plan','swap','browse','search','recipe','pickPlan','cook','cook','finished','cart','cart','receipt','stock','rescue','edit','newDish','import','review','vote','results','creator','profile','nutrition','costs','cart','cart','loading','failure','poll'];
+views.loading=()=>'<h1>Heute</h1><p role="status">Plan wird geladen …</p>'+button('Letzten Stand öffnen','today');
+views.failure=()=>'<h1>Einkauf</h1><p class="error">Speichern nicht möglich. Deine Auswahl bleibt erhalten.</p>'+primary('Erneut versuchen','cart');
+if(preview&&samples[preview-1]){
+  screen=samples[preview-1];home.theme=params.get('theme')||'light';home.contrast=params.get('contrast')==='1';
+  home.started=preview>3;product='Zucchini';
+  if([4,6,15,16,17,18,19,20,31,34,36].includes(preview))shopFor(cycle(3));
+  if([19,34,36].includes(preview))home.list.slice(0,2).forEach(item=>item.checked=true);
+  if([4,6,15,16,17,20,31].includes(preview)){
+    lastBought=home.list.slice();home.list.forEach(item=>item.checked=true);checkout();
+  }
+  if([6,17,31].includes(preview))cook(0);
+  if(preview===16)timers[0]=Date.now()+870000;
+  if(preview===26){source=3;sampleDraft()}
+  if([27,28].includes(preview)){startPoll([0,1,2]);home.votes={Alex:[1,2,0],Mia:[1,0,2]}}
+  if(preview===34)message='Offline · Änderungen lokal gespeichert';
+}else if(params.has('vote')){
+  if(home.poll?.key!==params.get('vote')){views.vote=()=>empty('Link nicht mehr gültig','Bitte um einen neuen Link.')}
+  ranking=home.poll?.ids.slice()||[];screen='vote';
+}
+render();
+</script>
+</html>

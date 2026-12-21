@@ -100,26 +100,25 @@
 .tab-bar {
   position: fixed;
   left: 50%;
-  bottom: max(12px, env(safe-area-inset-bottom));
+  bottom: 0;
   z-index: 10;
   display: flex;
   align-items: center;
-  gap: 10px;
-  width: min(560px, calc(100vw - 24px));
+  gap: 4px;
+  box-sizing: border-box;
+  width: min(760px, 100%);
+  padding: 4px 12px max(8px, env(safe-area-inset-bottom));
+  background: var(--bar);
+  border-top: 1px solid var(--separator);
   transform: translateX(-50%);
 }
 
 .tabs {
   display: grid;
   flex: 1;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 2px;
   min-width: 0;
-  padding: 4px;
-  border: 0.5px solid var(--separator);
-  border-radius: var(--radius-pill);
-  background: var(--bar);
-  box-shadow: var(--shadow-float);
 }
 
 .tabs a {
@@ -128,17 +127,15 @@
   align-content: center;
   gap: 2px;
   min-height: 54px;
-  border-radius: var(--radius-pill);
-  color: var(--label);
+  color: var(--label-2);
   font: var(--text-caption-strong);
-  font-size: 0.6875rem;
   text-decoration: none;
   transition: background-color 0.2s ease, color 0.2s ease;
 }
 
 .tabs a.active {
-  background: var(--fill);
-  color: var(--tint-text);
+  box-shadow: inset 0 3px var(--yuzu);
+  color: var(--label);
 }
 
 .tabs svg,
@@ -159,14 +156,13 @@
 .menu-trigger {
   display: grid;
   flex: none;
-  width: 56px;
-  height: 56px;
+  width: 44px;
+  height: 44px;
   place-items: center;
   border: 0.5px solid var(--separator);
   border-radius: 50%;
-  background: var(--tint);
-  box-shadow: var(--shadow-float);
-  color: var(--on-tint);
+  background: var(--yuzu);
+  color: var(--ink);
   cursor: pointer;
   transition: transform 0.15s ease;
 }

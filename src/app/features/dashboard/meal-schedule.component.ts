@@ -7,7 +7,7 @@ import { toAbsoluteImageUrl } from '../../core/image-url';
 import { Home, MEAL_SLOT_LABELS, ReplacementSuggestion, Schedule, ScheduleDay, ScheduledMeal } from '../../core/models';
 import { NotificationService } from '../../core/notification.service';
 import { ScheduleApiService } from '../../core/schedule-api.service';
-import { DatePipe } from '@angular/common';
+import { DatePipe, DecimalPipe } from '@angular/common';
 
 const REMINDER_STORAGE_KEY = 'mealSchedule.lastReminderDate';
 
@@ -21,6 +21,7 @@ type Panel = { key: string; type: 'swap' | 'replace' };
     imports: [
         RouterLink,
         DatePipe,
+        DecimalPipe,
     ],
 })
 export class MealScheduleComponent implements OnChanges {
@@ -280,20 +281,11 @@ export class MealScheduleComponent implements OnChanges {
     if (!todayKey || localStorage.getItem(REMINDER_STORAGE_KEY) === todayKey) {
       return;
     }
-    const upcoming = schedule.days.slice(0, 2).flatMap((day) => day.meals).filter((meal) => meal.status === 'PLANNED');
     const tomorrowPrep = (schedule.days[1]?.meals ?? []).filter((meal) => meal.status === 'PLANNED' && meal.advancePrepNote);
-    const missing = upcoming.filter((meal) => meal.ingredientStatus === 'MISSING');
-    const hints: string[] = [];
-    if (tomorrowPrep.length > 0) {
-      hints.push(`Für morgen vorbereiten: ${tomorrowPrep.map((meal) => meal.advancePrepNote).join('; ')}`);
-    }
-    if (missing.length > 0) {
-      hints.push(`Für ${missing.map((meal) => meal.dishName).join(', ')} fehlen noch Zutaten.`);
-    }
-    if (hints.length === 0) {
+    if (!tomorrowPrep.length) {
       return;
     }
     localStorage.setItem(REMINDER_STORAGE_KEY, todayKey);
-    this.notifications.show(hints.join(' '), 'info', 8000);
+    this.notifications.show(`Für morgen vorbereiten: ${tomorrowPrep.map((meal) => meal.advancePrepNote).join('; ')}`, 'info', 8000);
   }
 }

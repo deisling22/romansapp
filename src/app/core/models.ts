@@ -23,6 +23,7 @@ export interface MissingIngredient {
 }
 
 export interface ScheduledMeal {
+  nextToCook?: boolean;
   dayOffset: number;
   mealSlot: MealSlot;
   status: 'COOKED' | 'PLANNED' | 'LEFTOVERS';

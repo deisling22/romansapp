@@ -3,12 +3,18 @@
     <a class="back-link" [routerLink]="['/plans', planId]">‹ Zurück zum Plan</a>
   }
   <header class="page-header">
-    <p class="eyebrow">Einkaufen</p>
     <h1>Einkaufsliste</h1>
   </header>
+  @let total = openCount + cartItems.length;
+  @if (!loading && total > 0) {
+    <div class="cart-progress">
+      <strong>{{ cartItems.length }} von {{ total }} im Wagen</strong>
+      <progress aria-label="Artikel im Wagen" [value]="cartItems.length" [max]="total"></progress>
+    </div>
+  }
 
   @if (hasPlanContext) {
-    <button type="button" class="generate" [disabled]="generating" (click)="generate()">
+    <button type="button" class="generate" [disabled]="generating || removalPending" (click)="generate()">
       {{ generating ? 'Wird erstellt ...' : 'Aus Plan neu erstellen' }}
     </button>
   } @else {
@@ -22,18 +28,26 @@
         autocomplete="off"
         autocapitalize="sentences"
         enterkeyhint="done"
-        placeholder="z. B. 2 Zwiebeln oder 500 g Hackfleisch"
+        placeholder="z. B. 2 Zwiebeln"
         (focus)="loadIngredientNames()" />
       <datalist id="ingredient-names">
         @for (name of ingredientNames; track name) {
           <option [value]="name"></option>
         }
       </datalist>
-      <button type="submit" [disabled]="!quickAddText.trim()">Hinzufügen</button>
+      <button type="submit" aria-label="Hinzufügen" [disabled]="!quickAddText.trim() || removalPending">+</button>
     </form>
-    <button type="button" class="generate" [disabled]="generating" (click)="generateUpcoming()">
-      {{ generating ? 'Wird erstellt ...' : 'Für die nächsten Tage ergänzen' }}
-    </button>
+    <div class="horizon">
+      <select aria-label="Einkaufszeitraum" [(ngModel)]="shoppingDays">
+        <option [ngValue]="undefined">Automatisch</option>
+        @for (days of [1, 3, 5, 7]; track days) {
+          <option [ngValue]="days">{{ days }} {{ days === 1 ? 'Tag' : 'Tage' }}</option>
+        }
+      </select>
+      <button type="button" class="generate" [disabled]="generating || removalPending" (click)="generateUpcoming()">
+        {{ generating ? 'Wird erstellt ...' : 'Aus Plan ergänzen' }}
+      </button>
+    </div>
   }
 
   @if ((connectivity.online$ | async) === false) {
@@ -50,6 +64,18 @@
   }
   @if (successMessage) {
     <p class="status success" role="status">{{ successMessage }}</p>
+  }
+  @if (receipt.length) {
+    <section class="receipt" aria-label="Einkaufsabschluss">
+      <div class="section-heading">
+        <h2>Neu im Vorrat</h2>
+        <button type="button" class="remove-button" aria-label="Zusammenfassung schließen" (click)="receipt = []">×</button>
+      </div>
+      @for (item of receipt; track item.id) {
+        <p>{{ item.ingredientName }} <strong>{{ item.quantity | number:'1.0-2' }} {{ item.unit }}</strong></p>
+      }
+      <a routerLink="/pantry">Zum Vorrat</a>
+    </section>
   }
 
   @if (!loading) {
@@ -114,11 +140,16 @@
     }
 
     @if (items.length > 0) {
-      <button type="button" class="clear-list" [disabled]="clearing" (click)="clearList()">Liste leeren</button>
+      <button type="button" class="clear-list" [disabled]="clearing || removalPending" (click)="clearList()">Liste leeren</button>
     }
   }
 
-  @if (cartItems.length > 0) {
+  @if (removed) {
+    <div class="checkout-bar">
+      <span role="status">{{ removed.ingredientName }} entfernt</span>
+      <button class="finish-shopping" type="button" (click)="undoRemoval()">Rückgängig</button>
+    </div>
+  } @else if (cartItems.length > 0) {
     <div class="checkout-bar">
       <button type="button" class="finish-shopping" [disabled]="checkingOut" (click)="finishShopping()">
         Einkauf abschließen · {{ cartItems.length }} Artikel

@@ -2,12 +2,26 @@ import { test as baseTest } from '@playwright/test';
 import { API_URL, expect, openTab, test } from './fixtures';
 
 test.describe('Hauptanwendungsfälle', () => {
+  test('Darstellung bleibt auf diesem Gerät gespeichert', async ({ page }) => {
+    await page.emulateMedia({ colorScheme: 'light' });
+    await page.goto('/#/settings');
+    await page.getByRole('combobox', { name: 'Darstellung' }).selectOption('dark');
+    await page.getByLabel('Kontrast erhöhen').check();
+    await page.reload();
+    await expect(page.getByLabel('Kontrast erhöhen')).toBeChecked();
+    await expect(page.locator('html')).toHaveCSS('background-color', 'rgb(23, 37, 31)');
+    await page.locator('#theme').selectOption('system');
+    await expect(page.locator('html')).toHaveCSS('background-color', 'rgb(255, 254, 248)');
+  });
+
   test('Heute-Ansicht zeigt die nächsten Gerichte', async ({ page }) => {
     await page.goto('/');
     await expect(page.getByRole('heading', { level: 1, name: 'Heute' })).toBeVisible();
     await expect(page.locator('#meal-schedule-title')).toBeVisible();
     // One primary action per meal; everything else sits behind "Mehr"
-    const firstCard = page.locator('article.meal-card:not(.done)').first();
+    const firstCard = page.locator('article.meal-card.featured');
+    await expect(firstCard).toHaveCount(1);
+    await expect(firstCard.locator('.meta')).toContainText('Portion');
     await expect(firstCard.getByRole('link', { name: 'Jetzt kochen' })).toBeVisible();
     await expect(firstCard.getByRole('button', { name: /Weitere Aktionen/ })).toBeVisible();
     await expect(firstCard.getByRole('button', { name: 'Als gekocht markieren' })).toHaveCount(0);
@@ -26,7 +40,7 @@ test.describe('Hauptanwendungsfälle', () => {
 
   test('Navigation über die Tab-Leiste', async ({ page }) => {
     await page.goto('/');
-    await openTab(page, 'Pläne');
+    await page.getByRole('link', { name: 'Meine Pläne', exact: true }).click();
     await expect(page.getByRole('heading', { level: 1, name: 'Speisepläne' })).toBeVisible();
     await openTab(page, 'Gerichte');
     await expect(page.getByRole('heading', { level: 1, name: 'Gerichte' })).toBeVisible();
@@ -119,8 +133,8 @@ test.describe('Hauptanwendungsfälle', () => {
     await page.goto('/#/shopping-list');
     await expect(page.getByRole('heading', { level: 1, name: 'Einkaufsliste' })).toBeVisible();
 
-    await page.getByRole('button', { name: 'Für die nächsten Tage ergänzen' }).click();
-    await expect(page.getByRole('button', { name: 'Für die nächsten Tage ergänzen' })).toBeEnabled();
+    await page.getByRole('button', { name: 'Aus Plan ergänzen' }).click();
+    await expect(page.getByRole('button', { name: 'Aus Plan ergänzen' })).toBeEnabled();
 
     // One field understands quantity, unit and name
     await page.locator('#quickAdd').fill(`2 l ${itemName}`);
@@ -131,6 +145,7 @@ test.describe('Hauptanwendungsfälle', () => {
     await expect(row).toContainText('2 l');
     await expect(page.getByRole('region', { name: 'Kühlregal' })).toContainText(itemName);
     await row.getByRole('checkbox').check();
+    await expect(page.getByRole('progressbar', { name: 'Artikel im Wagen' })).toHaveJSProperty('value', await page.locator('li.item-row.checked').count());
     await expect(page.locator('li.item-row.checked', { hasText: itemName })).toBeVisible();
 
     // Leaving the list must not book anything; only the explicit button does.
@@ -140,6 +155,7 @@ test.describe('Hauptanwendungsfälle', () => {
 
     await page.getByRole('button', { name: /Einkauf abschließen/ }).click();
     await expect(page.getByRole('status')).toContainText('in den Vorratsschrank gebucht');
+    await expect(page.getByRole('region', { name: 'Einkaufsabschluss' })).toContainText(itemName);
     await expect(page.locator('li.item-row', { hasText: itemName })).toHaveCount(0);
 
     await openTab(page, 'Vorrat');
@@ -165,6 +181,7 @@ test.describe('Hauptanwendungsfälle', () => {
     const row = page.locator('.item-list li', { hasText: name });
     await expect(row).toBeVisible();
     const quantity = row.getByRole('spinbutton');
+    await row.locator('summary').click();
     await expect(quantity).toHaveValue('500');
 
     const saved = page.waitForResponse((response) => /\/pantry\/\d+\/quantity$/.test(response.url()));
@@ -172,6 +189,7 @@ test.describe('Hauptanwendungsfälle', () => {
     await quantity.blur();
     expect((await saved).ok()).toBeTruthy();
     await page.reload();
+    await row.locator('summary').click();
     await expect(page.locator('.item-list li', { hasText: name }).getByRole('spinbutton')).toHaveValue('200');
 
     await page.locator('.item-list li', { hasText: name }).getByRole('button', { name: /weggeworfen/ }).click();
@@ -263,6 +281,7 @@ test.describe('Hauptanwendungsfälle', () => {
       await expect(page.getByTestId('use-soon')).toContainText(name);
       const row = page.locator('.item-list li', { hasText: name });
       await expect(row).toContainText('Läuft morgen ab');
+      await row.locator('summary').click();
       await row.locator('input[type=date]').fill(isoDate(10));
       await expect(row).toContainText('Noch 10 Tage haltbar');
       await expect(page.getByTestId('use-soon').filter({ hasText: name })).toHaveCount(0);

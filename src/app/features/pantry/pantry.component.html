@@ -1,8 +1,6 @@
 <main class="screen">
   <header class="page-header">
-    <p class="eyebrow">Lebensmittel</p>
     <h1>Vorratsschrank</h1>
-    <p class="intro">Einkäufe landen hier, beim Kochen wird der Bestand abgezogen – zuerst, was am frühesten abläuft.</p>
   </header>
 
   <form class="quick-add" (ngSubmit)="addItem()">
@@ -14,9 +12,7 @@
       autocomplete="off"
       enterkeyhint="done"
       placeholder="z. B. 6 Eier oder Reis 1 kg" />
-    <button type="submit" [disabled]="adding || !quickAddText.trim()">
-      {{ adding ? 'Wird gespeichert ...' : 'Hinzufügen' }}
-    </button>
+    <button type="submit" aria-label="Hinzufügen" [disabled]="adding || !quickAddText.trim()">+</button>
   </form>
 
   @if (loading) {
@@ -43,8 +39,16 @@
     <ul class="item-list" aria-label="Vorräte nach Ablaufdatum">
       @for (item of items; track item.id) {
         <li [class]="expiry(item)?.level ?? ''">
+          <details>
+          <summary>
+            <span>
+              <strong>{{ item.ingredientName }}</strong>
+              <small class="expiry-label">{{ expiry(item)?.label }}</small>
+            </span>
+            <span>{{ item.quantity | number:'1.0-2' }} {{ item.unit }}</span>
+          </summary>
           <div class="item-head">
-            <strong>{{ item.ingredientName }}</strong>
+            <span>Menge</span>
             <label class="quantity">
               <span class="visually-hidden">Menge von {{ item.ingredientName }}</span>
               <input
@@ -63,7 +67,7 @@
               {{ purchaseAgeLabel(item.purchasedAt) }} · {{ item.purchasedAt | date:'dd.MM.' }}
             </time>
             <label class="expiry">
-              <span class="expiry-label">{{ expiry(item)?.label ?? 'Haltbar bis' }}</span>
+              <span>Haltbar bis</span>
               <input
                 type="date"
                 [value]="item.expiresOn ?? ''"
@@ -83,6 +87,7 @@
               [attr.aria-label]="item.ingredientName + ' wurde weggeworfen'"
               (click)="remove(item, 'WASTED')">Weggeworfen</button>
           </div>
+              </details>
         </li>
       }
       @if (items.length === 0) {

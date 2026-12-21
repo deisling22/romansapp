@@ -81,6 +81,7 @@ describe('ShoppingListComponent', () => {
   }));
 
   it('books exactly the cart with one request and without late tick writes', fakeAsync(() => {
+    api.checkout.and.returnValue(of([{ ...milk, purchasedAt: '2026-01-01T10:00:00Z', expiresOn: null }]));
     component.toggle(component.items[0]);
     component.finishShopping();
     tick(60_000);
@@ -151,13 +152,29 @@ describe('ShoppingListComponent', () => {
     expect(component.items.find((item) => item.id === 7)?.quantity).toBe(2);
   });
 
-  it('removes an item at once and restores it when the server refuses', () => {
+  it('does not confirm an empty receipt', () => {
+    component.toggle(milk);
+    component.finishShopping();
+    expect(component.successMessage).toContain('Keine neuen Artikel');
+    expect(outbox.notifyBooked).not.toHaveBeenCalled();
+  });
+
+  it('undo keeps the original item without deleting it', fakeAsync(() => {
+    component.remove(milk);
+    expect(component.items).toEqual([bread]);
+    component.undoRemoval();
+    tick(5000);
+    expect(component.items).toContain(milk);
+    expect(api.deleteItem).not.toHaveBeenCalled();
+  }));
+
+  it('removes an item at once and restores it when the server refuses', fakeAsync(() => {
     api.deleteItem.and.returnValue(throwError(() => new Error('Server unavailable')));
     component.remove(milk);
-
-    expect(component.items).toEqual([milk, bread]);
+    tick(5000);
+    expect(component.items).toEqual([bread, milk]);
     expect(component.errorMessage).toContain('Milch');
-  });
+  }));
 
   it('describes the pack that ends up in the pantry', () => {
     expect(component.packHint({ ...milk, quantity: 120, unit: 'g', purchaseQuantity: 250, packSize: 250 })).toBe('1 × 250 g');

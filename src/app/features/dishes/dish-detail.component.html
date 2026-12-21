@@ -1,5 +1,10 @@
 <main class="screen">
-  <a class="back-link" routerLink="/dishes">‹ Alle Gerichte</a>
+  <div class="recipe-tools">
+    <a class="back-link" routerLink="/dishes">‹ Alle Gerichte</a>
+    @if (dish && !loading && !errorMessage) {
+      <button type="button" class="share-button" (click)="shareDish()">Teilen</button>
+    }
+  </div>
 
   @if (loading) {
     <p class="status">Gericht wird geladen ...</p>
@@ -9,7 +14,9 @@
   }
 
   @if (!loading && !errorMessage && dish) {
-    <img class="dish-hero" [src]="dishApi.imageUrl(dish.imageUrl)" [alt]="dish.name" />
+    @if (dish.imageUrl) {
+      <img class="dish-hero" [src]="dishApi.imageUrl(dish.imageUrl)" [alt]="dish.name" />
+    }
     <header class="page-header">
       <div class="share-heading">
         <h1>{{ dish.name }}</h1>
@@ -25,7 +32,6 @@
               {{ dish.favorite ? '♥ Gemerkt' : '♡ Merken' }}
             </button>
           }
-          <button type="button" class="share-button" (click)="shareDish()">Teilen</button>
         </div>
       </div>
       @if (dish.description) {
@@ -39,6 +45,9 @@
           <span>{{ dish.prepMinutes }} Min.</span>
         }
         <span>{{ dish.servings }} {{ dish.servings === 1 ? 'Portion' : 'Portionen' }}</span>
+      </div>
+      <details class="nutrition">
+        <summary>Nährwerte{{ dish.costEur != null ? ' und Kosten' : '' }}</summary>
         <span>{{ ceil(dish.caloriesPerServing) }} kcal / Portion</span>
         <span>{{ ceil(dish.proteinPerServing) }} g Protein / Portion</span>
         @if (dish.carbsGrams !== null) {
@@ -50,7 +59,7 @@
         @if (dish.costEur != null) {
           <span>{{ dish.costEur | number: '1.2-2' }} €</span>
         }
-      </div>
+      </details>
       <div class="rating-block">
         <app-star-rating [average]="dish.averageRating" [count]="dish.ratingCount"></app-star-rating>
         @if (currentUser) {
@@ -60,13 +69,6 @@
           </div>
         }
       </div>
-      @if (dish.tags.length) {
-        <div class="tags">
-          @for (tag of dish.tags; track tag) {
-            <span>{{ tag }}</span>
-          }
-        </div>
-      }
     </header>
     @if (shareMessage) {
       <p class="status share-success" role="status">{{ shareMessage }}</p>
@@ -104,6 +106,13 @@
         <p class="status success" role="status">{{ actionMessage }}</p>
       }
     </section>
+    @if (dish.tags.length) {
+      <div class="tags">
+        @for (tag of dish.tags; track tag) {
+          <span>{{ tag }}</span>
+        }
+      </div>
+    }
     @if (dish.galleryImageUrls.length) {
       <section class="gallery" aria-label="Bildergalerie">
         @for (url of dish.galleryImageUrls; track url) {

@@ -19,6 +19,7 @@ public final class ScheduleDtos {
             int dayOffset,
             String mealSlot,
             String status,
+            boolean nextToCook,
             Long planEntryId,
             Long planId,
             String planName,
