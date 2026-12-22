@@ -132,8 +132,8 @@
         } @placeholder { <div style="height:68px"></div> }
         <div class="for-you-strip">
           @for (dish of recommendations!.dishes; track dish.id) {
-            <div class="for-you-card">
-              <a [routerLink]="['/dishes', dish.id]">
+            <div class="for-you-card" [attr.data-flip]="'for-you-' + dish.id">
+              <a appGrowPhoto [routerLink]="['/dishes', dish.id]" [state]="{ preview: { name: dish.name, imageUrl: dish.imageUrl } }">
                 <img [src]="imageUrl(dish.imageUrl, dish.name)" [alt]="dish.name" loading="lazy" />
                 <span>{{ dish.name }}</span>
               </a>

@@ -7,17 +7,20 @@ import { Dish, MEAL_SLOT_LABELS, MealPlan, MealSlot } from '../../core/models';
 import { ShareService } from '../../core/share.service';
 import { RecipeSyncService } from '../../core/recipe-sync.service';
 import { GamificationService } from '../../core/gamification.service';
+import { NotificationService } from '../../core/notification.service';
 import { ScheduleApiService } from '../../core/schedule-api.service';
+import { NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 
 import { DishMatchComponent } from '../../shared/dish-match.component';
+import { GrowPhotoDirective } from '../../shared/grow-photo.directive';
 
 @Component({
     selector: 'app-plan-detail',
     templateUrl: './plan-detail.component.html',
     styleUrls: ['./plans.scss'],
     changeDetection: ChangeDetectionStrategy.Eager,
-    imports: [RouterLink, FormsModule, DishMatchComponent]
+    imports: [RouterLink, FormsModule, NgTemplateOutlet, DishMatchComponent, GrowPhotoDirective]
 })
 export class PlanDetailComponent implements OnInit, OnDestroy {
   dishes: Dish[] = [];
@@ -47,6 +50,7 @@ export class PlanDetailComponent implements OnInit, OnDestroy {
     private readonly recipeSync: RecipeSyncService,
     private readonly gamification: GamificationService,
     private readonly scheduleApi: ScheduleApiService,
+    private readonly notifications: NotificationService,
     readonly mealPlanApi: MealPlanApiService,
   ) {}
 
@@ -78,7 +82,7 @@ export class PlanDetailComponent implements OnInit, OnDestroy {
         this.savingSettings = false;
       },
       error: () => {
-        this.errorMessage = 'Die Kosten konnten nicht gespeichert werden.';
+        this.notifications.show('Die Kosten konnten nicht gespeichert werden.');
         this.savingSettings = false;
       },
     });
@@ -99,7 +103,7 @@ export class PlanDetailComponent implements OnInit, OnDestroy {
         this.savingSettings = false;
       },
       error: () => {
-        this.errorMessage = 'Die Plan-Einstellungen konnten nicht gespeichert werden.';
+        this.notifications.show('Die Plan-Einstellungen konnten nicht gespeichert werden.');
         this.savingSettings = false;
       },
     });
@@ -109,7 +113,7 @@ export class PlanDetailComponent implements OnInit, OnDestroy {
     this.scheduleApi.setMealSlot(dish.planEntryId, mealSlot).subscribe({
       next: () => (dish.mealSlot = mealSlot),
       error: () => {
-        this.errorMessage = 'Die Mahlzeit konnte nicht gespeichert werden.';
+        this.notifications.show('Die Mahlzeit konnte nicht gespeichert werden.');
       },
     });
   }
@@ -129,7 +133,7 @@ export class PlanDetailComponent implements OnInit, OnDestroy {
       void this.loadLocal();
       return;
     }
-    this.loading = true;
+    this.loading = this.dishes.length === 0;
     this.mealPlanApi.getDishes(this.planId).subscribe({
       next: (dishes) => {
         this.dishes = dishes;
@@ -189,7 +193,7 @@ export class PlanDetailComponent implements OnInit, OnDestroy {
         this.load();
       },
       error: () => {
-        this.errorMessage = 'Das Gericht konnte nicht als gekocht markiert werden.';
+        this.notifications.show('Das Gericht konnte nicht als gekocht markiert werden.');
         this.cookingDishId = null;
       },
     });
@@ -200,7 +204,6 @@ export class PlanDetailComponent implements OnInit, OnDestroy {
       return;
     }
     this.addingToCart = true;
-    this.errorMessage = '';
     this.successMessage = '';
     this.shoppingListApi.generate(this.planId).subscribe({
       next: (items) => {
@@ -213,7 +216,7 @@ export class PlanDetailComponent implements OnInit, OnDestroy {
         void this.router.navigate(['/shopping-list']);
       },
       error: () => {
-        this.errorMessage = 'Die Zutaten konnten nicht in den Warenkorb gelegt werden.';
+        this.notifications.show('Die Zutaten konnten nicht in den Warenkorb gelegt werden.');
         this.addingToCart = false;
       },
     });
@@ -230,7 +233,7 @@ export class PlanDetailComponent implements OnInit, OnDestroy {
         this.shareMessage = 'Link zum Plan kopiert.';
       }
     } catch {
-      this.errorMessage = 'Der Link konnte nicht geteilt werden.';
+      this.notifications.show('Der Link konnte nicht geteilt werden.');
     }
   }
 }

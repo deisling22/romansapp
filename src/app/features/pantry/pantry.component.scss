@@ -21,6 +21,7 @@
 .quick-add button {
   @include ios.button-filled;
   flex: none;
+  width: 52px;
   font-size: 1.5rem;
 }
 
@@ -45,21 +46,15 @@
 
 .item-list li {
   padding: 4px;
+  background: var(--surface);
 }
 
 summary {
-  display: flex;
-  align-items: center;
-  gap: 12px;
   min-height: 52px;
-  cursor: pointer;
-  &::-webkit-details-marker { display: none; }
-  &::after { content: '›'; color: var(--tint-text); font-size: 1.5rem; }
   span:first-child { flex: 1; overflow-wrap: anywhere; }
   small { display: block; color: var(--label-2); font: var(--text-footnote); }
 }
 
-details[open] summary::after { transform: rotate(90deg); }
 details > div { margin: 8px 0; }
 
 .item-list li + li {

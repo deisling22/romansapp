@@ -15,12 +15,6 @@
   @if (loadError && !schedule) {
     <p class="status error" role="alert">{{ loadError }}</p>
   }
-  @if (errorMessage) {
-    <p class="status error" role="alert">{{ errorMessage }}</p>
-  }
-  @if (successMessage) {
-    <p class="status success" role="status">{{ successMessage }}</p>
-  }
 
   @if (!loading && schedule && !hasMeals) {
     <div class="empty-plan">
@@ -33,7 +27,7 @@
     @if (day.meals.length) {
       <div class="schedule-day">
         @if (day.dayOffset) {
-          <h3>{{ dayLabel(day) }} <small>{{ day.date | date: 'dd.MM.' }}</small></h3>
+          <h3 [attr.data-flip]="'day-' + day.dayOffset">{{ dayLabel(day) }} <small>{{ day.date | date: 'dd.MM.' }}</small></h3>
         }
         @for (meal of day.meals; track mealKey(meal, $index)) {
           @let key = mealKey(meal, $index);
@@ -54,7 +48,7 @@
               }
               <div class="meal-copy">
                 <span class="slot">{{ slotLabels[meal.mealSlot] }}</span>
-                <a class="dish-name" [routerLink]="['/dishes', meal.dishId]">{{ meal.dishName }}</a>
+                <a class="dish-name" appGrowPhoto draggable="false" [routerLink]="['/dishes', meal.dishId]" [state]="{ preview: { name: meal.dishName, imageUrl: meal.imageUrl } }">{{ meal.dishName }}</a>
                 <span class="meta">
                   @if (meal.prepMinutes) {
                     <span>{{ meal.prepMinutes }} Min.</span>
@@ -104,7 +98,12 @@
                 } @else if (meal.ingredientStatus === 'ON_LIST') {
                   <a class="primary" routerLink="/shopping-list">Zum Einkauf</a>
                 }
-                <a [class.primary]="meal.ingredientStatus !== 'MISSING' && meal.ingredientStatus !== 'ON_LIST'" [routerLink]="['/dishes', meal.dishId]" [queryParams]="{ cook: 1 }">Jetzt kochen</a>
+                <a
+                  appGrowPhoto
+                  [class.primary]="meal.ingredientStatus !== 'MISSING' && meal.ingredientStatus !== 'ON_LIST'"
+                  [routerLink]="['/dishes', meal.dishId]"
+                  [queryParams]="{ cook: 1 }"
+                  [state]="{ preview: { name: meal.dishName, imageUrl: meal.imageUrl } }">Jetzt kochen</a>
                 <button
                   type="button"
                   class="more"
@@ -122,9 +121,9 @@
 
   @if (laterRows.length) {
     <div class="later-days">
-      <h3>Danach</h3>
+      <h3 data-flip="later">Danach</h3>
       @if (swipeHint && laterRows.length > 1) {
-        <p class="hint swipe-hint"><span aria-hidden="true">←</span> Wische ein Gericht ans Ende oder nach vorn <span aria-hidden="true">→</span></p>
+        <p class="hint swipe-hint" data-flip="swipe-hint"><span aria-hidden="true">←</span> Wische ein Gericht ans Ende oder nach vorn <span aria-hidden="true">→</span></p>
       }
       <ul>
         @for (row of laterRows; track row.key) {
@@ -141,7 +140,7 @@
             [swipeRightLabel]="movable ? 'Als Nächstes' : ''"
             (swipedLeft)="swipe(meal, true)"
             (swipedRight)="swipe(meal, false)">
-            <a [routerLink]="['/dishes', meal.dishId]" draggable="false">
+            <a appGrowPhoto [routerLink]="['/dishes', meal.dishId]" [state]="{ preview: { name: meal.dishName, imageUrl: meal.imageUrl } }" draggable="false">
               @if (meal.imageUrl) { <img [src]="imageUrl(meal.imageUrl, meal.dishName)" alt="" loading="lazy" draggable="false" /> }
               <span class="later-copy">
                 <span class="slot">{{ dayLabel(row.day) }}@if (severalSlots) { · {{ slotLabels[meal.mealSlot] }} }</span>
@@ -180,7 +179,7 @@
   }
 
   @if (hasMeals) {
-    <section class="next-shopping" aria-labelledby="next-shopping-title">
+    <section class="next-shopping" data-flip="next-shopping" aria-labelledby="next-shopping-title">
       <h3 id="next-shopping-title">Nächster Einkauf für</h3>
       <app-stepper
         label="Einkaufszeitraum"

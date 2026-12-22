@@ -153,6 +153,56 @@ test.describe('Hauptanwendungsfälle', () => {
     await expect(page.getByRole('status').filter({ hasText: 'ist als gekocht gespeichert' })).toBeVisible();
   });
 
+  test('Katalog: Filter und Position bleiben erhalten, ein neuer Tab beginnt oben', async ({ page }) => {
+    await page.goto('/#/dishes');
+    const filter = page.getByRole('group', { name: 'Nach Art filtern' }).getByRole('button').first();
+    const searched = page.waitForResponse((response) => /\/dishes\?.*tag=\w/.test(response.url()));
+    await filter.click();
+    await searched;
+    await page.evaluate(() => window.scrollTo(0, 1500));
+    const card = page.locator('a.dish-card').nth(12);
+    await card.scrollIntoViewIfNeeded();
+    const position = await page.evaluate(() => window.scrollY);
+    const name = await card.locator('h2').innerText();
+    await card.click();
+    await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
+
+    await page.getByRole('button', { name: 'Zurück' }).click();
+    await expect(filter).toHaveAttribute('aria-pressed', 'true');
+    await expect.poll(async () => Math.abs((await page.evaluate(() => window.scrollY)) - position)).toBeLessThan(60);
+
+    await openTab(page, 'Vorrat');
+    await expect(page.getByRole('heading', { level: 1, name: 'Vorratsschrank' })).toBeVisible();
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  });
+
+  test('Kochmodus: ein Timer läuft im nächsten Schritt und auf anderen Seiten weiter', async ({ page, request }) => {
+    const dishes: { id: number }[] = await (await request.get(`${API_URL}/dishes`)).json();
+    let dishId = 0;
+    for (const dish of dishes) {
+      const { steps } = await (await request.get(`${API_URL}/dishes/${dish.id}`)).json();
+      if (steps.length > 1 && steps[0].timerSeconds > 60) {
+        dishId = dish.id;
+        break;
+      }
+    }
+    expect(dishId, 'Gericht mit Timer im ersten Schritt').toBeGreaterThan(0);
+
+    await page.goto(`/#/dishes/${dishId}?cook=1`);
+    const cookingMode = page.getByRole('dialog');
+    await cookingMode.getByRole('button', { name: /^Timer starten/ }).click();
+    await cookingMode.getByRole('button', { name: 'Weiter' }).click();
+    await expect(cookingMode.getByRole('button', { name: /Schritt 1 läuft noch \d+:\d\d/ })).toBeVisible();
+
+    await cookingMode.getByRole('button', { name: 'Kochmodus schließen' }).click();
+    await expect(cookingMode).toHaveCount(0);
+    await openTab(page, 'Einkauf');
+    await expect(page.getByRole('heading', { level: 1, name: 'Einkaufsliste' })).toBeVisible();
+    await page.goBack();
+    await expect(page.locator('.steps').getByRole('timer')).toContainText(/\d+:\d\d/);
+  });
+
   test('Katalog-Gericht in einen Plan übernehmen', async ({ page, request }) => {
     const created = await request.post(`${API_URL}/plans`, { data: { name: `E2E-Plan-${Date.now()}` } });
     const plan = await created.json();
@@ -229,6 +279,12 @@ test.describe('Hauptanwendungsfälle', () => {
     const quantity = row.getByRole('spinbutton');
     await row.locator('summary').click();
     await expect(quantity).toHaveValue('500');
+
+    await row.getByRole('button', { name: /aufgebraucht/ }).click();
+    await expect(row).toHaveCount(0);
+    await page.getByRole('button', { name: 'Rückgängig' }).click();
+    await expect(row).toBeVisible();
+    await row.locator('summary').click();
 
     const saved = page.waitForResponse((response) => /\/pantry\/\d+\/quantity$/.test(response.url()));
     await quantity.fill('200');

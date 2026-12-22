@@ -118,18 +118,23 @@
   from { opacity: .7; transform: translateY(4px); }
 }
 
+/* Fill level of the rings on "Heute"; only a registered number can be animated. */
+@property --p {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0;
+}
+
 @media (prefers-reduced-motion: no-preference) {
-  .screen > .page-header, .status.success, .receipt,
-  .reel-content.current, .profile-header, .cooking-step span, .dish-hero,
-  .meal-card .more-menu, .meal-card .panel, .quick-menu a {
+  .status.success, .receipt,
+  .reel-content.current, .profile-header,
+  .more-menu, .panel {
     animation: yuzu-enter 170ms ease-out;
   }
 
-  .item-list details[open] > div {
-    animation: yuzu-enter 160ms ease-out;
+  details[open] > :not(summary) {
+    animation: yuzu-enter 240ms ease-out;
   }
-
-  .cooking-step span { display: block; }
 
   .cooking-mode progress::-webkit-progress-value,
   .cart-progress progress::-webkit-progress-value {
@@ -148,6 +153,30 @@
 @keyframes yuzu-check {
   from { transform: scale(.55); }
   65% { transform: scale(1.15); }
+}
+
+/* Pages fade into each other below the tab bar; the photo of a tapped dish grows into its page. */
+::view-transition {
+  pointer-events: none;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 180ms;
+}
+
+::view-transition-group(dish-photo) {
+  animation-duration: 340ms;
+  animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+::view-transition-old(dish-photo),
+::view-transition-new(dish-photo) {
+  width: 100%;
+  height: 100%;
+  overflow: clip;
+  border-radius: var(--radius-l);
+  object-fit: cover;
 }
 
 /* Labels of appSwipeActions: they sit beside the row and slide in with it. */
@@ -197,6 +226,12 @@
     transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;
   }
+
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
 }
 
 html {
@@ -220,6 +255,11 @@ a {
 /* On iOS a long press would select the label. */
 button {
   user-select: none;
+}
+
+/* Rows and photos answer to a touch like the buttons do. */
+:where(a, summary, .more-menu button):active {
+  opacity: 0.6;
 }
 
 :focus-visible {
@@ -268,7 +308,11 @@ button {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
   color: var(--tint-text);
+  cursor: pointer;
   font: var(--text-body);
   text-decoration: none;
 }
@@ -387,6 +431,39 @@ progress::-webkit-progress-value {
 progress::-moz-progress-bar {
   border-radius: var(--radius-pill);
   background: var(--tint);
+}
+
+/* Aufklappbare Bereiche: ueberall Text links, Pfeil rechts. */
+details,
+.more-menu,
+.panel {
+  scroll-margin-block: 12px calc(var(--tab-bar-space) + 8px);
+}
+
+summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  cursor: pointer;
+  list-style: none;
+}
+
+summary::-webkit-details-marker {
+  display: none;
+}
+
+summary::after {
+  margin-left: auto;
+  color: var(--label-3);
+  font-size: 1.5rem;
+  line-height: 1;
+  content: '›';
+  transition: transform 0.24s ease;
+}
+
+details[open] > summary::after {
+  transform: rotate(90deg);
 }
 
 .visually-hidden {

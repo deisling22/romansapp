@@ -213,7 +213,7 @@ test('creator can create, share the public link, see results and apply a variabl
     await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--red-soft').trim()),
   );
   await expect(page.locator('.results li').first()).toContainText('Suppe');
-  await expect(page.locator('.results li').first()).toContainText('1.50');
+  await expect(page.locator('.results li').first()).toContainText('1,50');
   await page.getByText('Anna', { exact: true }).click();
   await expect(page.locator('details[open] ol li').first()).toHaveText('Suppe');
   await page.getByRole('combobox', { name: 'Anzahl Top-Gerichte' }).selectOption({ label: 'Top 2' });

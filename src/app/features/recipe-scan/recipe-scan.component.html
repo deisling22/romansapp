@@ -1,5 +1,7 @@
 <main class="scan-screen">
-  <a class="scan-back" [routerLink]="backLink">‹ Zurück zum Plan</a>
+  @if (hasRoutePlanId) {
+    <a class="scan-back" [routerLink]="['/plans', planId]">‹ Zurück zum Plan</a>
+  }
   <header class="scan-header">
     <p class="scan-eyebrow">Lokal auf deinem Gerät</p>
     <h1>Rezept scannen</h1>
@@ -54,12 +56,13 @@
     </form>
 
     <label class="checkbox-label" for="highAccuracy">
+      Bessere Texterkennung nutzen (genauer, aber langsamer)
       <input
         id="highAccuracy"
         type="checkbox"
+        class="switch"
         [checked]="highAccuracy"
         (change)="onHighAccuracyToggle($any($event.target).checked)" />
-      Bessere Texterkennung nutzen (genauer, aber langsamer)
     </label>
     @if (highAccuracy && !highAccuracyDownloaded) {
       <p class="privacy-note download-hint">
@@ -70,12 +73,13 @@
     }
 
     <label class="checkbox-label" for="manualCrop">
+      Vor der Erkennung manuell zuschneiden (z. B. bei zweispaltigen Rezepten)
       <input
         id="manualCrop"
         type="checkbox"
+        class="switch"
         [checked]="cropEnabled"
         (change)="onCropToggle($any($event.target).checked)" />
-      Vor der Erkennung manuell zuschneiden (z. B. bei zweispaltigen Rezepten)
     </label>
   </section>
 

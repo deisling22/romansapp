@@ -4,11 +4,10 @@
   display: block;
 }
 
-.filter-row {
+.filters {
   display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
-  gap: 8px;
-  margin-bottom: 20px;
+  gap: 12px;
+  margin-bottom: 16px;
 }
 
 .search-field {
@@ -19,15 +18,41 @@
   padding-left: 36px;
 }
 
-.tag-field {
-  background-image: none;
-  padding-left: 14px;
+.tag-filter {
+  display: flex;
+  gap: 8px;
+  margin: 0 -16px;
+  padding: 0 16px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.tag-filter button {
+  flex: none;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--fill);
+  color: var(--label);
+  cursor: pointer;
+  font: var(--text-subhead-strong);
+  text-transform: capitalize;
+  transition: background-color 0.15s ease, transform 0.15s ease;
+}
+
+.tag-filter button:active {
+  transform: scale(0.95);
+}
+
+.tag-filter button[aria-pressed='true'] {
+  background: var(--yuzu);
+  color: var(--ink);
 }
 
 .favorite-filter {
   @include ios.card;
   display: flex;
-  grid-column: 1 / -1;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
@@ -72,6 +97,7 @@
 
 .dish-copy {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 4px;
   padding: 10px 12px 12px;
 }
@@ -80,21 +106,11 @@
   margin: 0;
   color: var(--label);
   font: var(--text-headline);
+  @include ios.hyphenate-long-words;
 }
 
 .dish-copy p {
   margin: 0;
   color: var(--label-2);
   font: var(--text-footnote);
-}
-
-.tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-}
-
-.tags span {
-  @include ios.chip;
-  padding: 2px 8px;
 }

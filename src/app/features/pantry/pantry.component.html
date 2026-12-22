@@ -38,7 +38,12 @@
     }
     <ul class="item-list" aria-label="Vorräte nach Ablaufdatum">
       @for (item of items; track item.id) {
-        <li [class]="expiry(item)?.level ?? ''">
+        <li
+          [class]="expiry(item)?.level ?? ''"
+          [attr.data-flip]="item.id"
+          appSwipeActions
+          swipeLeftLabel="Aufgebraucht"
+          (swipedLeft)="remove(item, 'USED')">
           <details>
           <summary>
             <span>
@@ -91,7 +96,7 @@
         </li>
       }
       @if (items.length === 0) {
-        <li class="status empty">Noch keine Lebensmittel im Vorrat.</li>
+        <li class="status empty">Noch nichts im Vorrat. Nach einem abgeschlossenen Einkauf füllt er sich von selbst.</li>
       }
     </ul>
   }

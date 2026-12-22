@@ -1,6 +1,4 @@
-import {
-  ChangeDetectionStrategy, Component, ElementRef, EventEmitter, Injector, Input, OnChanges, Output, SimpleChanges, afterNextRender,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, EventEmitter, Input, OnChanges, Output, SimpleChanges } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { EMPTY, Observable, Subject, catchError, concatMap, defer, finalize, tap } from 'rxjs';
 import { DashboardApiService } from '../../core/dashboard-api.service';
@@ -10,7 +8,8 @@ import { EntryPosition, Home, MEAL_SLOT_LABELS, ReplacementSuggestion, Schedule,
 import { NotificationService } from '../../core/notification.service';
 import { OnboardingService } from '../../core/onboarding.service';
 import { ScheduleApiService } from '../../core/schedule-api.service';
-import { recordFlip } from '../../shared/motion';
+import { GrowPhotoDirective } from '../../shared/grow-photo.directive';
+import { injectGlide, injectReveal } from '../../shared/motion';
 import { StepperComponent } from '../../shared/stepper.component';
 import { SwipeActionsDirective } from '../../shared/swipe-actions.directive';
 import { DatePipe, DecimalPipe, NgTemplateOutlet } from '@angular/common';
@@ -33,6 +32,7 @@ type MealRow = { key: string; day: ScheduleDay; meal: ScheduledMeal };
         NgTemplateOutlet,
         StepperComponent,
         SwipeActionsDirective,
+        GrowPhotoDirective,
     ],
 })
 export class MealScheduleComponent implements OnChanges {
@@ -49,8 +49,6 @@ export class MealScheduleComponent implements OnChanges {
   @Output() readonly changed = new EventEmitter<Home | undefined>();
 
   readonly slotLabels = MEAL_SLOT_LABELS;
-  errorMessage = '';
-  successMessage = '';
   busyKey: string | null = null;
   generatingList = false;
   panel: Panel | null = null;
@@ -62,6 +60,9 @@ export class MealScheduleComponent implements OnChanges {
   swipeHint = !localStorage.getItem(SWIPED_STORAGE_KEY);
 
   private shoppingDaysTouched = false;
+  /** Call before the rows change: they glide to their new place. */
+  private readonly glide = injectGlide();
+  private readonly reveal = injectReveal();
   /** Moves are shown at once and sent one after the other. */
   private readonly moves = new Subject<Observable<unknown>>();
   private readonly movingIds = new Set<number>();
@@ -73,8 +74,6 @@ export class MealScheduleComponent implements OnChanges {
     private readonly notifications: NotificationService,
     private readonly router: Router,
     readonly onboarding: OnboardingService,
-    private readonly host: ElementRef<HTMLElement>,
-    private readonly injector: Injector,
   ) {
     this.moves.pipe(concatMap((move) => move)).subscribe();
   }
@@ -194,27 +193,33 @@ export class MealScheduleComponent implements OnChanges {
   }
 
   toggleMenu(key: string): void {
+    this.glide();
     this.menuKey = this.menuKey === key ? null : key;
     this.panel = null;
+    this.reveal('.more-menu');
   }
 
   togglePanel(key: string, type: Panel['type'], meal: ScheduledMeal): void {
+    this.glide();
     if (this.panel?.key === key && this.panel.type === type) {
       this.panel = null;
       return;
     }
     this.panel = { key, type };
+    this.reveal('.panel');
     if (type === 'replace' && meal.planEntryId !== null) {
       this.suggestions = [];
       this.suggestionsLoading = true;
       this.scheduleApi.getReplacementSuggestions(meal.planEntryId).subscribe({
         next: (suggestions) => {
+          this.glide();
           this.suggestions = suggestions;
           this.suggestionsLoading = false;
+          this.reveal('.panel');
         },
         error: () => {
           this.suggestionsLoading = false;
-          this.errorMessage = 'Es konnten keine Ersatzgerichte geladen werden.';
+          this.notifications.show('Es konnten keine Ersatzgerichte geladen werden.');
         },
       });
     }
@@ -229,6 +234,7 @@ export class MealScheduleComponent implements OnChanges {
     }
     // Shown as cooked immediately; the reload after the server answer brings the shifted plan.
     const previousStatus = meal.status;
+    this.glide();
     meal.status = 'COOKED';
     this.run(
       key,
@@ -257,8 +263,6 @@ export class MealScheduleComponent implements OnChanges {
     this.movingIds.add(entryId);
     this.menuKey = null;
     this.panel = null;
-    this.errorMessage = '';
-    this.successMessage = '';
     this.glide();
     this.schedule = this.reordered(meal, toEnd);
     this.notifications.show(
@@ -314,7 +318,6 @@ export class MealScheduleComponent implements OnChanges {
       return;
     }
     this.generatingList = true;
-    this.errorMessage = '';
     this.scheduleApi.generateUpcomingShoppingList(this.shoppingDays).subscribe({
       next: () => {
         this.generatingList = false;
@@ -322,7 +325,7 @@ export class MealScheduleComponent implements OnChanges {
       },
       error: () => {
         this.generatingList = false;
-        this.errorMessage = 'Die Einkaufsliste konnte nicht erstellt werden.';
+        this.notifications.show('Die Einkaufsliste konnte nicht erstellt werden.');
       },
     });
   }
@@ -332,7 +335,7 @@ export class MealScheduleComponent implements OnChanges {
     this.moves.next(request.pipe(
       catchError(() => {
         rollback?.();
-        this.errorMessage = 'Die Änderung konnte nicht gespeichert werden.';
+        this.notifications.show('Die Änderung konnte nicht gespeichert werden.');
         return EMPTY;
       }),
       finalize(() => {
@@ -370,10 +373,6 @@ export class MealScheduleComponent implements OnChanges {
     };
   }
 
-  private glide(): void {
-    afterNextRender(recordFlip(this.host.nativeElement), { injector: this.injector });
-  }
-
   private run(
     key: string,
     request: Observable<unknown>,
@@ -386,21 +385,20 @@ export class MealScheduleComponent implements OnChanges {
       return;
     }
     this.busyKey = key;
-    this.errorMessage = '';
-    this.successMessage = '';
     request.subscribe({
       next: (answer) => {
         afterSuccess?.();
         this.busyKey = null;
+        this.glide();
         this.panel = null;
         this.menuKey = null;
-        this.successMessage = success;
+        this.notifications.show(success, 'success');
         this.changed.emit(answerIsHome ? (answer as Home) : undefined);
       },
       error: () => {
         rollback?.();
         this.busyKey = null;
-        this.errorMessage = 'Die Änderung konnte nicht gespeichert werden.';
+        this.notifications.show('Die Änderung konnte nicht gespeichert werden.');
       },
     });
   }

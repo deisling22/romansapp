@@ -7,13 +7,14 @@ import { CreatorDetail, CreatorPlan, Dish } from '../../core/models';
 import { ShareService } from '../../core/share.service';
 
 import { DishMatchComponent } from '../../shared/dish-match.component';
+import { GrowPhotoDirective } from '../../shared/grow-photo.directive';
 
 @Component({
     selector: 'app-creator-plan',
     templateUrl: './creator-plan.component.html',
     styleUrls: ['./creators.scss'],
     changeDetection: ChangeDetectionStrategy.Eager,
-    imports: [RouterLink, DishMatchComponent],
+    imports: [RouterLink, DishMatchComponent, GrowPhotoDirective],
 })
 export class CreatorPlanComponent implements OnInit {
   creator: CreatorDetail | null = null;

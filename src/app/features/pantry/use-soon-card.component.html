@@ -22,7 +22,7 @@
       <ul class="suggestions">
         @for (dish of dishes; track dish.id) {
           <li data-testid="use-soon-dish">
-            <a class="dish" [routerLink]="['/dishes', dish.id]">
+            <a class="dish" appGrowPhoto [routerLink]="['/dishes', dish.id]" [state]="{ preview: { name: dish.name, imageUrl: dish.imageUrl } }">
               @if (dish.imageUrl) {
                 <img [src]="imageUrl(dish.imageUrl, dish.name)" alt="" loading="lazy" />
               }

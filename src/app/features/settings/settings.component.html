@@ -11,7 +11,7 @@
       <option value="light">Hell</option>
       <option value="dark">Dunkel</option>
     </select>
-    <label><input type="checkbox" [(ngModel)]="contrast" (ngModelChange)="setAppearance(theme, $event)" /> Kontrast erhöhen</label>
+    <label>Kontrast erhöhen <input type="checkbox" class="switch" [(ngModel)]="contrast" (ngModelChange)="setAppearance(theme, $event)" /></label>
   </section>
 
   @if (loading) {

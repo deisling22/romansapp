@@ -126,8 +126,8 @@ export class RecipeScanComponent implements OnInit, OnDestroy {
         next: (plans) => {
           this.plans = plans;
           this.loadingPlans = false;
-          if (this.importUrl && !this.planId && plans.length > 0) {
-            this.planId = (plans.find((plan) => plan.active) ?? plans[0]).id;
+          this.planId = (plans.find((plan) => plan.active) ?? plans[0])?.id ?? 0;
+          if (this.importUrl && this.planId) {
             void this.importFromUrl();
           }
         },
@@ -146,10 +146,6 @@ export class RecipeScanComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.releaseImage();
-  }
-
-  get backLink(): unknown[] {
-    return this.hasRoutePlanId ? ['/plans', this.planId] : ['/'];
   }
 
   onHighAccuracyToggle(enabled: boolean): void {

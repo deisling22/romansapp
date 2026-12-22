@@ -1,24 +1,34 @@
-import { Component, OnDestroy, OnInit, ChangeDetectionStrategy } from '@angular/core';
+import { Component, OnDestroy, OnInit, ChangeDetectionStrategy, inject } from '@angular/core';
 import { FormBuilder, Validators, FormsModule, ReactiveFormsModule } from '@angular/forms';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { DishApiService } from '../../core/dish-api.service';
 import { AuthService, AuthenticatedUser } from '../../core/auth.service';
 import { MealPlanApiService } from '../../core/meal-plan-api.service';
-import { DishAvailability, DishDetail, DishIngredientEntry, Ingredient, IngredientAvailability, MealPlan } from '../../core/models';
+import { DishAvailability, DishDetail, DishIngredientEntry, Ingredient, IngredientAvailability, MealPlan, PrepStep } from '../../core/models';
+import { NotificationService } from '../../core/notification.service';
 import { ShareService } from '../../core/share.service';
 import { GamificationService } from '../../core/gamification.service';
+import { keepScreenOn } from '../../shared/keep-screen-on';
 import { StarRatingComponent } from '../../shared/star-rating.component';
+import { StepperComponent } from '../../shared/stepper.component';
 import { DecimalPipe } from '@angular/common';
+import { CookingTimersService, clock } from './cooking-timers.service';
 
 @Component({
     selector: 'app-dish-detail',
     templateUrl: './dish-detail.component.html',
     styleUrls: ['./dish-detail.component.scss'],
     changeDetection: ChangeDetectionStrategy.Eager,
-    imports: [RouterLink, StarRatingComponent, FormsModule, ReactiveFormsModule, DecimalPipe]
+    imports: [RouterLink, StarRatingComponent, StepperComponent, FormsModule, ReactiveFormsModule, DecimalPipe]
 })
 export class DishDetailComponent implements OnInit, OnDestroy {
   readonly ceil = Math.ceil;
+  readonly clock = clock;
+  readonly timers = inject(CookingTimersService);
+  /** Name and photo from the tapped link: on screen at once while the recipe is still loading. */
+  readonly preview: { name: string; imageUrl: string } | undefined = history.state?.preview;
+  private readonly router = inject(Router);
+  private readonly notifications = inject(NotificationService);
 
   readonly ingredientForm = this.formBuilder.nonNullable.group({
     ingredientId: [0, [Validators.required, Validators.min(1)]],
@@ -64,9 +74,9 @@ export class DishDetailComponent implements OnInit, OnDestroy {
   selectedServings = 1;
   cookingModeActive = false;
   activeStepIndex = 0;
-  activeTimerStepId: number | null = null;
-  timerSecondsLeft = 0;
-  private timerHandle: ReturnType<typeof setInterval> | null = null;
+  /** The next step comes in from the right, the previous one from the left. */
+  steppingBack = false;
+  private letScreenSleep?: () => void;
   private availabilityTimer: ReturnType<typeof setTimeout> | null = null;
   private startCookingWhenLoaded = false;
   private ingredientsRequested = false;
@@ -100,9 +110,18 @@ export class DishDetailComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
-    this.stopTimer();
+    this.letScreenSleep?.();
     if (this.availabilityTimer) {
       clearTimeout(this.availabilityTimer);
+    }
+  }
+
+  /** Back to where the dish was opened; a shared link has no such place and leads to the catalog. */
+  goBack(): void {
+    if (history.state?.navigationId > 1) {
+      history.back();
+    } else {
+      void this.router.navigate(['/dishes']);
     }
   }
 
@@ -138,8 +157,8 @@ export class DishDetailComponent implements OnInit, OnDestroy {
     return ingredient.quantityGrams * this.selectedServings / this.dish.servings;
   }
 
-  changeServings(delta: number): void {
-    this.selectedServings = Math.max(1, Math.min(24, this.selectedServings + delta));
+  setServings(servings: number): void {
+    this.selectedServings = servings;
     // Several taps in a row only ask the server once.
     if (this.availabilityTimer) {
       clearTimeout(this.availabilityTimer);
@@ -177,7 +196,7 @@ export class DishDetailComponent implements OnInit, OnDestroy {
         this.loadAvailability();
       },
       error: () => {
-        this.errorMessage = 'Die fehlenden Zutaten konnten nicht hinzugefügt werden.';
+        this.fail('Die fehlenden Zutaten konnten nicht hinzugefügt werden.');
         this.addingMissingIngredients = false;
       },
     });
@@ -194,7 +213,6 @@ export class DishDetailComponent implements OnInit, OnDestroy {
     const name = this.dish.name;
     this.cooking = true;
     this.actionMessage = '';
-    this.errorMessage = '';
     this.dishApi.cook(this.dishId, this.selectedServings).subscribe({
       next: () => {
         this.cooking = false;
@@ -205,7 +223,7 @@ export class DishDetailComponent implements OnInit, OnDestroy {
       },
       error: () => {
         this.cooking = false;
-        this.errorMessage = 'Das Gericht konnte nicht als gekocht gespeichert werden.';
+        this.fail('Das Gericht konnte nicht als gekocht gespeichert werden.');
       },
     });
   }
@@ -232,7 +250,7 @@ export class DishDetailComponent implements OnInit, OnDestroy {
       },
       error: () => {
         this.addingToPlan = false;
-        this.errorMessage = 'Das Gericht konnte nicht zum Plan hinzugefügt werden.';
+        this.fail('Das Gericht konnte nicht zum Plan hinzugefügt werden.');
       },
     });
   }
@@ -247,7 +265,7 @@ export class DishDetailComponent implements OnInit, OnDestroy {
         const preselected = plans.find((plan) => plan.id === this.selectedPlanId);
         this.selectedPlanId = (preselected ?? plans.find((plan) => plan.active) ?? plans[0])?.id ?? null;
       },
-      error: () => (this.errorMessage = 'Die Pläne konnten nicht geladen werden.'),
+      error: () => this.fail('Die Pläne konnten nicht geladen werden.'),
     });
   }
 
@@ -297,7 +315,7 @@ export class DishDetailComponent implements OnInit, OnDestroy {
         this.load();
       },
       error: () => {
-        this.errorMessage = 'Die Zutat konnte nicht hinzugefügt werden.';
+        this.fail('Die Zutat konnte nicht hinzugefügt werden.');
         this.savingIngredient = false;
       },
     });
@@ -318,7 +336,7 @@ export class DishDetailComponent implements OnInit, OnDestroy {
         }
       },
       error: () => {
-        this.errorMessage = 'Die Bewertung konnte nicht gespeichert werden.';
+        this.fail('Die Bewertung konnte nicht gespeichert werden.');
       },
     });
   }
@@ -336,7 +354,7 @@ export class DishDetailComponent implements OnInit, OnDestroy {
         this.savingFavorite = false;
       },
       error: () => {
-        this.errorMessage = 'Das Kochbuch konnte nicht aktualisiert werden.';
+        this.fail('Das Kochbuch konnte nicht aktualisiert werden.');
         this.savingFavorite = false;
       },
     });
@@ -355,7 +373,7 @@ export class DishDetailComponent implements OnInit, OnDestroy {
         this.savingCost = false;
       },
       error: () => {
-        this.errorMessage = 'Die Kosten konnten nicht gespeichert werden.';
+        this.fail('Die Kosten konnten nicht gespeichert werden.');
         this.savingCost = false;
       },
     });
@@ -374,7 +392,7 @@ export class DishDetailComponent implements OnInit, OnDestroy {
         this.savingAdvancePrep = false;
       },
       error: () => {
-        this.errorMessage = 'Der Vorbereitungs-Hinweis konnte nicht gespeichert werden.';
+        this.fail('Der Vorbereitungs-Hinweis konnte nicht gespeichert werden.');
         this.savingAdvancePrep = false;
       },
     });
@@ -393,22 +411,14 @@ export class DishDetailComponent implements OnInit, OnDestroy {
         this.savingNutrition = false;
       },
       error: () => {
-        this.errorMessage = 'Die Nährwerte konnten nicht gespeichert werden.';
+        this.fail('Die Nährwerte konnten nicht gespeichert werden.');
         this.savingNutrition = false;
       },
     });
   }
 
-  startTimer(stepId: number, seconds: number): void {
-    this.stopTimer();
-    this.activeTimerStepId = stepId;
-    this.timerSecondsLeft = seconds;
-    this.timerHandle = setInterval(() => {
-      this.timerSecondsLeft -= 1;
-      if (this.timerSecondsLeft <= 0) {
-        this.stopTimer();
-      }
-    }, 1000);
+  startTimer(step: PrepStep, index: number): void {
+    this.timers.start(step.id, `${this.dish!.name}, Schritt ${index + 1}`, step.timerSeconds!);
   }
 
   startCookingMode(): void {
@@ -417,33 +427,21 @@ export class DishDetailComponent implements OnInit, OnDestroy {
     }
     this.activeStepIndex = 0;
     this.cookingModeActive = true;
+    this.letScreenSleep = keepScreenOn();
   }
 
   closeCookingMode(): void {
-    this.stopTimer();
     this.cookingModeActive = false;
+    this.letScreenSleep?.();
   }
 
-  previousStep(): void {
-    this.stopTimer();
-    this.activeStepIndex = Math.max(0, this.activeStepIndex - 1);
+  showStep(index: number): void {
+    this.steppingBack = index < this.activeStepIndex;
+    this.activeStepIndex = index;
   }
 
-  nextStep(): void {
-    if (!this.dish) {
-      return;
-    }
-    this.stopTimer();
-    this.activeStepIndex = Math.min(this.dish.steps.length - 1, this.activeStepIndex + 1);
-  }
-
-  stopTimer(): void {
-    if (this.timerHandle) {
-      clearInterval(this.timerHandle);
-      this.timerHandle = null;
-    }
-    this.activeTimerStepId = null;
-    this.timerSecondsLeft = 0;
+  private fail(message: string): void {
+    this.notifications.show(message);
   }
 
   async shareDish(): Promise<void> {
@@ -460,7 +458,7 @@ export class DishDetailComponent implements OnInit, OnDestroy {
         this.shareMessage = 'Link zum Gericht kopiert.';
       }
     } catch {
-      this.errorMessage = 'Der Link konnte nicht geteilt werden.';
+      this.fail('Der Link konnte nicht geteilt werden.');
     }
   }
 }

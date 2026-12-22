@@ -1,9 +1,11 @@
 @use '../../styles/ios';
 
+:host { display: block; margin-bottom: 12px; }
+
 button { background: transparent; border: 0; min-height: 44px; min-width: 44px; color: var(--tint-text); cursor: pointer; font: var(--text-headline); }
 button:disabled { opacity: .45; }
 .launch, .save { @include ios.button-filled; }
-.launch { margin-block: 8px; }
+.launch { text-shadow: none; }
 dialog {
   position: fixed;
   inset: 0;

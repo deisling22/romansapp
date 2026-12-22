@@ -11,7 +11,7 @@
     </p>
   }
 
-  <div class="filter-row">
+  <div class="filters">
     <input
       type="search"
       class="search-field"
@@ -20,14 +20,13 @@
       (ngModelChange)="onFilterChange()"
       aria-label="Suche nach Name"
       />
-    <input
-      type="search"
-      class="search-field tag-field"
-      placeholder="Tag"
-      [(ngModel)]="tag"
-      (ngModelChange)="onFilterChange()"
-      aria-label="Tag filtern"
-      />
+    @if (tags.length) {
+      <div class="tag-filter" role="group" aria-label="Nach Art filtern">
+        @for (name of tags; track name) {
+          <button type="button" [attr.aria-pressed]="tag === name" (click)="toggleTag(name)">{{ name }}</button>
+        }
+      </div>
+    }
     @if (currentUser) {
       <label class="favorite-filter">
         <span>Nur mein Kochbuch</span>
@@ -46,22 +45,25 @@
   @if (!loading && !errorMessage) {
     @if (dishes.length && !targetPlanId) { <app-dish-match [dishes]="dishes" /> }
     <section class="dish-grid" aria-label="Gerichtkatalog">
-      @for (dish of dishes; track dish) {
-        <a class="dish-card" [routerLink]="['/dishes', dish.id]" queryParamsHandling="preserve">
+      @for (dish of dishes; track dish.id) {
+        <a
+          class="dish-card"
+          appGrowPhoto
+          [attr.data-flip]="dish.id"
+          [routerLink]="['/dishes', dish.id]"
+          [state]="{ preview: { name: dish.name, imageUrl: dish.imageUrl } }"
+          queryParamsHandling="preserve">
           <img [src]="dishApi.imageUrl(dish.imageUrl, dish.name)" [alt]="dish.name" loading="lazy" decoding="async" />
           <div class="dish-copy">
             <h2>{{ dish.name }}</h2>
-            <app-star-rating [average]="dish.averageRating" [count]="dish.ratingCount"></app-star-rating>
-            @if (dish.prepMinutes) {
-              <p>{{ dish.prepMinutes }} Min.</p>
+            @if (dish.ratingCount) {
+              <app-star-rating [average]="dish.averageRating" [count]="dish.ratingCount"></app-star-rating>
             }
-            @if (dish.tags.length) {
-              <div class="tags">
-                @for (tag of dish.tags; track tag) {
-                  <span>{{ tag }}</span>
-                }
-              </div>
-            }
+            <p>
+              @if (dish.prepMinutes) { {{ dish.prepMinutes }} Min. }
+              @if (dish.prepMinutes && dish.tags.length) { · }
+              {{ dish.tags.slice(0, 2).join(', ') }}
+            </p>
           </div>
         </a>
       }

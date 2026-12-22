@@ -713,7 +713,7 @@ final class RomansPlanSeedData {
     private static RecipeData r(
             String name, String photoId, int prepMinutes, int servings, String tags, String description,
             List<IngredientData> ingredients, List<StepData> steps) {
-        return new RecipeData(name, photoId, prepMinutes, servings, "romansplan," + tags, description, ingredients, steps);
+        return new RecipeData(name, photoId, prepMinutes, servings, tags, description, ingredients, steps);
     }
 
     record RecipeData(

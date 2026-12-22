@@ -8,6 +8,7 @@ import { ScheduleApiService } from '../../core/schedule-api.service';
 import { SnapshotCacheService } from '../../core/snapshot-cache.service';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
+import { injectGlide, injectReveal } from '../../shared/motion';
 
 const PLANS_SNAPSHOT = 'plans';
 
@@ -28,8 +29,16 @@ export class PlanListComponent implements OnInit {
   @ViewChild('planNameInput') private planNameInput?: ElementRef<HTMLInputElement>;
   creating = false;
   busyPlanId: number | null = null;
+  menuPlanId: number | null = null;
   readonly savingPlanIds = new Set<number>();
   private readonly snapshots = inject(SnapshotCacheService);
+  private readonly glide = injectGlide();
+  private readonly reveal = injectReveal();
+
+  /** Without an active plan "Heute" uses the first one with dishes (see ScheduleService.activePlans). */
+  get fallbackPlanId(): number | null {
+    return this.plans.some((plan) => plan.active) ? null : this.plans.find((plan) => plan.dishCount > 0)?.id ?? null;
+  }
 
   get planNameInvalid(): boolean {
     return this.nameValidationAttempted && !this.newPlanName.trim();
@@ -57,6 +66,7 @@ export class PlanListComponent implements OnInit {
     void this.loadLocalPlans();
     this.mealPlanApi.getPlans().subscribe({
       next: (plans) => {
+        this.glide();
         this.plans = plans;
         this.loading = false;
         this.snapshots.write(PLANS_SNAPSHOT, plans);
@@ -107,6 +117,12 @@ export class PlanListComponent implements OnInit {
     this.localPlans = await this.recipeSync.listPlans();
   }
 
+  toggleMenu(planId: number): void {
+    this.glide();
+    this.menuPlanId = this.menuPlanId === planId ? null : planId;
+    this.reveal('.more-menu');
+  }
+
   toggleActive(plan: MealPlan, event: Event): void {
     event.preventDefault();
     event.stopPropagation();
@@ -141,6 +157,7 @@ export class PlanListComponent implements OnInit {
     this.mealPlanApi.copyPlan(plan.id).subscribe({
       next: () => {
         this.busyPlanId = null;
+        this.menuPlanId = null;
         this.load();
       },
       error: () => {
@@ -160,6 +177,7 @@ export class PlanListComponent implements OnInit {
     this.mealPlanApi.deletePlan(plan.id).subscribe({
       next: () => {
         this.busyPlanId = null;
+        this.menuPlanId = null;
         this.load();
       },
       error: () => {

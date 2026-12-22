@@ -2,8 +2,7 @@
   <header class="page-header">
     <p class="eyebrow">Mein Kochalltag</p>
     <h1>Speisepläne</h1>
-    <p class="intro">Wähle einen Plan und ergänze dein nächstes Gericht direkt mit einem Foto.</p>
-    <p class="intro">Aktive Pläne (●) wechseln sich in der Übersicht automatisch ab.</p>
+    <p class="intro">Aktive Pläne wechseln sich unter „Heute“ automatisch ab.</p>
   </header>
 
   <form class="new-plan" (ngSubmit)="createPlan()" novalidate>
@@ -39,19 +38,18 @@
   @if (localPlans.length > 0) {
     <section class="plan-list" aria-label="Lokal gespeicherte Speisepläne">
       @for (plan of localPlans; track plan.clientId) {
-        <a class="plan-row" [routerLink]="['/local-plans', plan.clientId]">
-          <span class="plan-mark">{{ plan.name.charAt(0) }}</span>
-          <span class="plan-copy">
-            <strong>{{ plan.name }}</strong>
-            <small>{{ plan.serverId ? 'Lokal und online gespeichert' : 'Nur lokal gespeichert' }}</small>
-          </span>
-          <span class="plan-actions">
-            @if (!plan.serverId) {
-              <button type="button" (click)="deleteLocalPlan(plan, $event)" title="Lokalen Plan löschen">✕</button>
-            }
-          </span>
-          <span class="chevron" aria-hidden="true">›</span>
-        </a>
+        <div class="plan-item">
+          <a class="plan-row" [routerLink]="['/local-plans', plan.clientId]">
+            <span class="plan-mark">{{ plan.name.charAt(0) }}</span>
+            <span class="plan-copy">
+              <strong>{{ plan.name }}</strong>
+              <small>{{ plan.serverId ? 'Lokal und online gespeichert' : 'Nur lokal gespeichert' }}</small>
+            </span>
+          </a>
+          @if (!plan.serverId) {
+            <button type="button" class="plan-more" [attr.aria-label]="plan.name + ' löschen'" (click)="deleteLocalPlan(plan, $event)">×</button>
+          }
+        </div>
       }
     </section>
   }
@@ -59,37 +57,43 @@
   @if (!loading) {
     <section class="plan-list" aria-label="Vorhandene Speisepläne">
       @for (plan of plans; track plan.id) {
-        <a class="plan-row" [routerLink]="['/plans', plan.id]">
-          <span class="plan-mark">{{ plan.name.charAt(0) }}</span>
-          <span class="plan-copy">
-            <strong>{{ plan.name }}</strong>
-            <small>
-              {{ plan.dishCount }} {{ plan.dishCount === 1 ? 'Gericht' : 'Gerichte' }}
-              @if (savingPlanIds.has(plan.id)) {
-                · <span role="status">Wird gespeichert …</span>
-              } @else if (plan.active) {
-                · aktiv
-              }
-            </small>
-          </span>
-          <span class="plan-actions">
-            <button
-              type="button"
-              class="active-toggle"
-              [class.is-active]="plan.active"
-              [attr.aria-pressed]="plan.active"
-              [disabled]="busyPlanId === plan.id || savingPlanIds.has(plan.id)"
-              [attr.aria-busy]="savingPlanIds.has(plan.id)"
-              [attr.aria-label]="plan.active ? 'Plan pausieren' : 'Plan aktivieren'"
-              (click)="toggleActive(plan, $event)"
-              [title]="plan.active ? 'Plan pausieren' : 'Plan aktivieren'">
-              {{ plan.active ? '●' : '○' }}
-            </button>
-            <button type="button" [disabled]="busyPlanId !== null || savingPlanIds.has(plan.id)" (click)="copyPlan(plan, $event)" title="Plan kopieren">⧉</button>
-            <button type="button" [disabled]="busyPlanId !== null || savingPlanIds.has(plan.id)" (click)="deletePlan(plan, $event)" title="Plan löschen">✕</button>
-          </span>
-          <span class="chevron" aria-hidden="true">›</span>
-        </a>
+        <div class="plan-item" [attr.data-flip]="plan.id">
+          <a class="plan-row" [routerLink]="['/plans', plan.id]">
+            <span class="plan-mark">{{ plan.name.charAt(0) }}</span>
+            <span class="plan-copy">
+              <strong>{{ plan.name }}</strong>
+              <small>
+                {{ plan.dishCount }} {{ plan.dishCount === 1 ? 'Gericht' : 'Gerichte' }}
+                @if (savingPlanIds.has(plan.id)) {
+                  · <span role="status">Wird gespeichert …</span>
+                } @else if (plan.id === fallbackPlanId) {
+                  · läuft, solange keiner aktiv ist
+                }
+              </small>
+            </span>
+          </a>
+          <button
+            type="button"
+            class="active-toggle"
+            [class.is-active]="plan.active"
+            [attr.aria-pressed]="plan.active"
+            [disabled]="busyPlanId === plan.id || savingPlanIds.has(plan.id)"
+            [attr.aria-busy]="savingPlanIds.has(plan.id)"
+            [attr.aria-label]="plan.name + (plan.active ? ' pausieren' : ' aktivieren')"
+            (click)="toggleActive(plan, $event)">{{ plan.active ? '✓ Aktiv' : 'Aktivieren' }}</button>
+          <button
+            type="button"
+            class="plan-more"
+            [attr.aria-expanded]="menuPlanId === plan.id"
+            [attr.aria-label]="'Weitere Aktionen für ' + plan.name"
+            (click)="toggleMenu(plan.id)"><span aria-hidden="true">•••</span></button>
+          @if (menuPlanId === plan.id) {
+            <div class="more-menu" role="group" [attr.aria-label]="'Aktionen für ' + plan.name">
+              <button type="button" [disabled]="busyPlanId !== null || savingPlanIds.has(plan.id)" (click)="copyPlan(plan, $event)">Plan kopieren</button>
+              <button type="button" class="danger" [disabled]="busyPlanId !== null || savingPlanIds.has(plan.id)" (click)="deletePlan(plan, $event)">Plan löschen</button>
+            </div>
+          }
+        </div>
       }
       @if (plans.length === 0 && localPlans.length === 0) {
         <div class="empty-plans">

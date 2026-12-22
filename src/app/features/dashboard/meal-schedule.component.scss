@@ -44,6 +44,10 @@ a {
 }
 
 .plans-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-block: -10px;
   font: var(--text-body);
 }
 
@@ -103,8 +107,6 @@ a {
 /* Done meals shrink so the next open meal stays near the top. */
 .meal-card.done {
   padding: 8px 4px;
-  box-shadow: none;
-  background: var(--surface);
   opacity: 0.85;
 }
 
@@ -124,6 +126,7 @@ a {
 }
 
 .meal-row {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 12px;
@@ -161,6 +164,14 @@ a {
   font: var(--text-headline);
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
+  -webkit-touch-callout: none;
+}
+
+/* The photo and the whole row open the dish. */
+.dish-name::after {
+  position: absolute;
+  inset: 0;
+  content: '';
 }
 
 .badge {
@@ -232,31 +243,15 @@ a {
 }
 
 .more-menu {
-  @include ios.grouped-list;
-  box-shadow: none;
-  background: var(--surface-2);
+  @include ios.action-menu;
 }
 
-.more-menu button {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 44px;
-  padding: 0 14px;
-  border: 0;
-  background: transparent;
-  color: var(--label);
-  cursor: pointer;
-  font: var(--text-body);
-  text-align: left;
-}
-
-.more-menu button + button {
-  border-top: 0.5px solid var(--separator);
-}
-
-.more-menu button:disabled {
-  opacity: 0.4;
+/* The rows below slide out from under the open menu. */
+.meal-card:has(.more-menu),
+.later-menu {
+  position: relative;
+  z-index: 1;
+  background: var(--bg);
 }
 
 .more-menu span {

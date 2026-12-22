@@ -1,38 +1,41 @@
 <main class="screen">
   <div class="recipe-tools">
-    <a class="back-link" routerLink="/dishes">‹ Alle Gerichte</a>
-    @if (dish && !loading && !errorMessage) {
+    <button type="button" class="back-link" (click)="goBack()">‹ Zurück</button>
+    @if (dish) {
       <button type="button" class="share-button" (click)="shareDish()">Teilen</button>
     }
   </div>
 
-  @if (loading) {
-    <p class="status">Gericht wird geladen ...</p>
+  @if (dish ?? preview; as head) {
+    @if (head.imageUrl) {
+      <img class="dish-hero" [src]="dishApi.imageUrl(head.imageUrl, head.name)" [alt]="head.name" fetchpriority="high" />
+    }
+    @if (!dish) {
+      <header class="page-header"><h1>{{ head.name }}</h1></header>
+    }
+  }
+  @if (loading && !dish) {
+    <p class="status">Rezept wird geladen ...</p>
   }
   @if (errorMessage) {
     <p class="status error" role="alert">{{ errorMessage }}</p>
   }
 
-  @if (!loading && !errorMessage && dish) {
-    @if (dish.imageUrl) {
-      <img class="dish-hero" [src]="dishApi.imageUrl(dish.imageUrl, dish.name)" [alt]="dish.name" fetchpriority="high" />
-    }
+  @if (dish) {
     <header class="page-header">
       <div class="share-heading">
         <h1>{{ dish.name }}</h1>
-        <div class="header-actions">
-          @if (currentUser) {
-            <button
-              type="button"
-              class="favorite-button"
-              [class.active]="dish.favorite"
-              [attr.aria-pressed]="dish.favorite"
-              [disabled]="savingFavorite"
-              (click)="toggleFavorite()">
-              {{ dish.favorite ? '♥ Gemerkt' : '♡ Merken' }}
-            </button>
-          }
-        </div>
+        @if (currentUser) {
+          <button
+            type="button"
+            class="favorite-button"
+            [class.active]="dish.favorite"
+            [attr.aria-pressed]="dish.favorite"
+            [disabled]="savingFavorite"
+            (click)="toggleFavorite()">
+            {{ dish.favorite ? '♥ Gemerkt' : '♡ Merken' }}
+          </button>
+        }
       </div>
       @if (dish.description) {
         <p>{{ dish.description }}</p>
@@ -121,29 +124,18 @@
       </section>
     }
     <section class="steps" aria-label="Zubereitungsschritte">
-      <div class="section-heading">
-        <h2>Zubereitung</h2>
-        @if (dish.steps.length) {
-          <button type="button" class="secondary-action" (click)="startCookingMode()">Kochmodus starten</button>
-        }
-      </div>
+      <h2>Zubereitung</h2>
       <ol>
-        @for (step of dish.steps; track step) {
+        @for (step of dish.steps; track step.id; let index = $index) {
           <li>
             <p>{{ step.text }}</p>
-            @if (step.timerSeconds && activeTimerStepId !== step.id) {
-              <button
-                type="button"
-                (click)="startTimer(step.id, step.timerSeconds)"
-                >
-                Timer starten ({{ step.timerSeconds }}s)
-              </button>
-            }
-            @if (activeTimerStepId === step.id) {
-              <p class="timer">
-                {{ timerSecondsLeft }} s
-                <button type="button" (click)="stopTimer()">Stoppen</button>
+            @if (timers.remaining(step.id); as remaining) {
+              <p class="timer" role="timer">
+                {{ remaining }}
+                <button type="button" (click)="timers.stop(step.id)">Stoppen</button>
               </p>
+            } @else if (step.timerSeconds) {
+              <button type="button" (click)="startTimer(step, index)">Timer starten · {{ clock(step.timerSeconds) }}</button>
             }
           </li>
         }
@@ -151,21 +143,22 @@
     </section>
     <section class="ingredients" aria-label="Zutaten">
       <div class="section-heading">
-        <div>
-          <p class="eyebrow">Portionen anpassen</p>
-          <h2>Zutaten</h2>
-        </div>
-        <div class="serving-control" aria-label="Portionsanzahl">
-          <button type="button" aria-label="Eine Portion weniger" [disabled]="selectedServings <= 1" (click)="changeServings(-1)">−</button>
-          <output>{{ selectedServings }}</output>
-          <button type="button" aria-label="Eine Portion mehr" [disabled]="selectedServings >= 24" (click)="changeServings(1)">+</button>
-        </div>
+        <h2>Zutaten</h2>
         @if (availability) {
           <span class="availability-summary" [class.complete]="missingCount === 0">
             {{ missingCount === 0 ? 'Alles vorhanden' : missingCount + ' fehlen' }}
           </span>
         }
       </div>
+      <app-stepper
+        label="Portionsanzahl"
+        singular="Portion"
+        plural="Portionen"
+        decreaseLabel="Eine Portion weniger"
+        increaseLabel="Eine Portion mehr"
+        [max]="24"
+        [value]="selectedServings"
+        (valueChange)="setServings($event)" />
       <ul class="ingredient-list">
         @for (ingredient of dish.ingredients; track ingredient; let index = $index) {
           <li>
@@ -202,7 +195,7 @@
         <a class="cart-link" routerLink="/shopping-list">Fehlende Zutaten stehen auf der Einkaufsliste</a>
       }
       @if (successMessage) {
-        <p class="success-message" role="status">{{ successMessage }}</p>
+        <p class="status success" role="status">{{ successMessage }}</p>
       }
       @if (dish.editable !== false) {
       <details class="recipe-editor" (toggle)="loadIngredients()">
@@ -269,9 +262,9 @@
       }
     </section>
 
-    @if (cookingModeActive && dish.steps.length) {
-      <div class="cooking-backdrop" (click)="closeCookingMode()"></div>
-      <section class="cooking-mode" role="dialog" aria-modal="true" aria-labelledby="cooking-title">
+    @if (cookingModeActive && dish.steps[activeStepIndex]; as step) {
+      <div class="cooking-backdrop" (click)="closeCookingMode()" animate.leave="backdrop-leave"></div>
+      <section class="cooking-mode" role="dialog" aria-modal="true" aria-labelledby="cooking-title" animate.leave="sheet-leave">
         <header>
           <div>
             <p class="eyebrow">Schritt {{ activeStepIndex + 1 }} von {{ dish.steps.length }}</p>
@@ -279,25 +272,35 @@
           </div>
           <button type="button" class="close-button" aria-label="Kochmodus schließen" (click)="closeCookingMode()">×</button>
         </header>
-        <progress [value]="activeStepIndex + 1" [max]="dish.steps.length"></progress>
-        <p class="cooking-step" aria-live="polite">
-          @for (step of [dish.steps[activeStepIndex]]; track step) {
-            <span>{{ step.text }}</span>
+        <progress aria-label="Fortschritt" [value]="activeStepIndex + 1" [max]="dish.steps.length"></progress>
+        <div class="cooking-step" [class.back]="steppingBack" aria-live="polite">
+          @for (current of [step]; track current.id) {
+            <p>{{ current.text }}</p>
           }
-        </p>
-        @if (dish.steps[activeStepIndex].timerSeconds && activeTimerStepId !== dish.steps[activeStepIndex].id) {
-          <button type="button" class="timer-action" (click)="startTimer(dish.steps[activeStepIndex].id, dish.steps[activeStepIndex].timerSeconds!)">
-            Timer starten ({{ dish.steps[activeStepIndex].timerSeconds }} s)
-          </button>
+        </div>
+        @if (timers.remaining(step.id); as remaining) {
+          <div class="timer-row">
+            <span class="cooking-timer" role="timer">{{ remaining }}</span>
+            <button type="button" class="secondary-action" (click)="timers.stop(step.id)">Stoppen</button>
+          </div>
+        } @else if (step.timerSeconds) {
+          <div class="timer-row">
+            <button type="button" class="timer-action" (click)="startTimer(step, activeStepIndex)">
+              Timer starten · {{ clock(step.timerSeconds) }}
+            </button>
+          </div>
         }
-        @if (activeTimerStepId === dish.steps[activeStepIndex].id) {
-          <p class="cooking-timer" role="timer">{{ timerSecondsLeft }} s</p>
-          <button type="button" class="secondary-action" (click)="stopTimer()">Timer stoppen</button>
+        @for (other of dish.steps; track other.id; let index = $index) {
+          @if (index !== activeStepIndex && timers.remaining(other.id); as remaining) {
+            <button type="button" class="other-timer" (click)="showStep(index)">
+              Schritt {{ index + 1 }} läuft noch <strong>{{ remaining }}</strong>
+            </button>
+          }
         }
         <footer>
-          <button type="button" class="secondary-action" [disabled]="activeStepIndex === 0" (click)="previousStep()">Zurück</button>
+          <button type="button" class="secondary-action" [disabled]="activeStepIndex === 0" (click)="showStep(activeStepIndex - 1)">Zurück</button>
           @if (activeStepIndex < dish.steps.length - 1) {
-            <button type="button" (click)="nextStep()">Weiter</button>
+            <button type="button" (click)="showStep(activeStepIndex + 1)">Weiter</button>
           } @else {
             <button type="button" [disabled]="cooking" (click)="cook()">
               {{ cooking ? 'Wird gespeichert ...' : 'Fertig – gekocht' }}

@@ -20,9 +20,9 @@ h2 { margin: 0; color: var(--label); font: var(--text-title3); }
   gap: 20px;
   padding: 20px;
 }
-.level-number { display: grid; place-items: center; aspect-ratio: 1; border: 6px solid var(--tint); border-radius: 50%; }
+.level-number { display: grid; place-content: center; justify-items: center; aspect-ratio: 1; border: 6px solid var(--tint); border-radius: 50%; }
 .level-number span { color: var(--label-2); font: var(--text-caption-strong); }
-.level-number strong { color: var(--label); font: var(--text-number); font-size: 2.25rem; }
+.level-number strong { color: var(--label); font: var(--text-number); font-size: 2.25rem; line-height: 1; }
 .level-copy { display: grid; gap: 8px; }
 .level-copy h2 { font: var(--text-title2); }
 .level-copy span { color: var(--label-2); font: var(--text-footnote); }
@@ -45,10 +45,7 @@ h2 { margin: 0; color: var(--label); font: var(--text-title3); }
 .goal-list .complete b::before { content: '✓ '; }
 
 .challenge-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 28px; }
-.challenge-grid article { @include ios.card; display: grid; gap: 10px; min-height: 140px; padding: 18px; border-top: 4px solid var(--fill-strong); }
-.season-challenge { border-top-color: #ff9500 !important; }
-.household-challenge { border-top-color: #34c759 !important; }
-.creator-challenge { border-top-color: #5856d6 !important; }
+.challenge-grid article { @include ios.card; display: grid; gap: 10px; min-height: 140px; padding: 18px; border-top: 4px solid var(--yuzu); }
 
 .badge-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 .badge-grid article { @include ios.card; display: grid; grid-template-columns: 32px minmax(0, 1fr); gap: 10px; padding: 14px; }
@@ -62,7 +59,7 @@ h2 { margin: 0; color: var(--label); font: var(--text-title3); }
 @media (max-width: 650px) {
   .level-band { grid-template-columns: 78px minmax(0, 1fr); gap: 16px; padding: 16px; }
   .stat-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .stat-strip div:nth-child(3) { border-left: 0; }
+  .stat-strip div + div:nth-child(3) { border-left: 0; }
   .goal-list article { grid-template-columns: 1fr 50px; }
   .goal-list progress { grid-column: 1 / -1; grid-row: 2; }
   .challenge-grid, .badge-grid { grid-template-columns: 1fr; }

@@ -4,7 +4,15 @@
   display: grid;
   gap: 8px;
   margin: 0 4px 24px;
-  label:last-child { display: flex; align-items: center; gap: 10px; min-height: 44px; }
+}
+
+.appearance label:last-child {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  color: var(--label);
+  font: var(--text-body);
 }
 
 :host {
@@ -29,6 +37,12 @@ form input:not([type='checkbox']),
 form select {
   background: var(--surface-2);
   border-color: transparent;
+}
+
+form > a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
 }
 
 .calorie-calc {

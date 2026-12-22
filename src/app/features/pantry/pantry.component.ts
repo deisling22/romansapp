@@ -1,16 +1,21 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, OnDestroy, OnInit } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { DatePipe, DecimalPipe } from '@angular/common';
+import { filter, fromEvent } from 'rxjs';
 import { PantryApiService } from '../../core/pantry-api.service';
 import { PantryItem, PantryRemovalReason, UseSoon } from '../../core/models';
+import { NotificationService } from '../../core/notification.service';
 import { parseQuickAdd } from '../../core/quick-add';
 import { ShoppingListOutboxService } from '../../core/shopping-list-outbox.service';
 import { SnapshotCacheService } from '../../core/snapshot-cache.service';
+import { injectGlide } from '../../shared/motion';
+import { SwipeActionsDirective } from '../../shared/swipe-actions.directive';
 import { ExpiryInfo, expiryInfo } from './expiry';
 import { UseSoonCardComponent } from './use-soon-card.component';
 
 const SNAPSHOT_KEY = 'pantry';
+const UNDO_MS = 6000;
 
 @Component({
     selector: 'app-pantry',
@@ -22,9 +27,10 @@ const SNAPSHOT_KEY = 'pantry';
         DatePipe,
         DecimalPipe,
         UseSoonCardComponent,
+        SwipeActionsDirective,
     ],
 })
-export class PantryComponent implements OnInit {
+export class PantryComponent implements OnInit, OnDestroy {
   items: PantryItem[] = [];
   loading = true;
   errorMessage = '';
@@ -33,13 +39,23 @@ export class PantryComponent implements OnInit {
   adding = false;
   savingItemId: number | null = null;
   useSoon: UseSoon | null = null;
+  private readonly glide = injectGlide();
+  /** Sent to the server only after the time for "Rückgängig" is over. */
+  private removal: { item: PantryItem; reason: PantryRemovalReason; timer: ReturnType<typeof setTimeout> } | null = null;
+  /** Removed here but possibly still in an answer of the server. */
+  private readonly removedIds = new Set<number>();
 
   constructor(
     private readonly pantryApi: PantryApiService,
     private readonly snapshots: SnapshotCacheService,
     private readonly outbox: ShoppingListOutboxService,
+    private readonly notifications: NotificationService,
     private readonly destroyRef: DestroyRef,
   ) {}
+
+  ngOnDestroy(): void {
+    this.finishRemoval();
+  }
 
   expiry(item: PantryItem): ExpiryInfo | null {
     return expiryInfo(item.expiresOn);
@@ -54,12 +70,15 @@ export class PantryComponent implements OnInit {
     this.load();
     // A purchase may still be on its way when the user switches here right after shopping.
     this.outbox.booked$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.load());
+    fromEvent(document, 'visibilitychange')
+      .pipe(filter(() => document.hidden), takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.finishRemoval());
   }
 
   load(): void {
     this.pantryApi.getItems().subscribe({
       next: (items) => {
-        this.setItems(items);
+        this.setItems(items.filter((item) => !this.removedIds.has(item.id)));
         this.loading = false;
       },
       error: () => {
@@ -92,6 +111,7 @@ export class PantryComponent implements OnInit {
       next: (created) => {
         this.adding = false;
         this.quickAddText = '';
+        this.glide();
         this.setItems([...this.items, ...created]);
         this.successMessage = `${parsed.ingredientName} liegt jetzt im Vorrat.`;
         this.loadUseSoon();
@@ -133,6 +153,7 @@ export class PantryComponent implements OnInit {
     this.successMessage = '';
     this.pantryApi.updateExpiry(item.id, expiresOn).subscribe({
       next: (updated) => {
+        this.glide();
         this.setItems(this.items.map((entry) => (entry.id === updated.id ? updated : entry)));
         this.savingItemId = null;
         this.loadUseSoon();
@@ -161,20 +182,60 @@ export class PantryComponent implements OnInit {
 
   /** "Used up" and "thrown away" both empty the shelf, but only the latter counts as food waste. */
   remove(item: PantryItem, reason: PantryRemovalReason): void {
-    const previous = this.items;
-    this.setItems(this.items.filter((entry) => entry.id !== item.id));
+    this.commitRemoval();
     this.errorMessage = '';
-    this.successMessage = reason === 'WASTED'
-      ? `${item.ingredientName} als weggeworfen vermerkt.`
-      : `${item.ingredientName} ist aufgebraucht.`;
+    this.successMessage = '';
+    this.removedIds.add(item.id);
+    this.glide();
+    this.setItems(this.items.filter((entry) => entry.id !== item.id));
+    this.removal = { item, reason, timer: setTimeout(() => this.commitRemoval(), UNDO_MS) };
+    this.notifications.show(
+      reason === 'WASTED' ? `${item.ingredientName} als weggeworfen vermerkt.` : `${item.ingredientName} ist aufgebraucht.`,
+      'success',
+      UNDO_MS,
+      { label: 'Rückgängig', run: () => this.undoRemoval() },
+    );
+  }
+
+  private undoRemoval(): void {
+    if (this.removal) {
+      clearTimeout(this.removal.timer);
+      this.putBack(this.removal.item);
+      this.removal = null;
+    }
+  }
+
+  /** Leaving the page or the app ends the time for "Rückgängig". */
+  private finishRemoval(): void {
+    if (this.removal) {
+      this.commitRemoval();
+      this.notifications.dismiss();
+    }
+  }
+
+  private commitRemoval(): void {
+    if (!this.removal) {
+      return;
+    }
+    const { item, reason, timer } = this.removal;
+    clearTimeout(timer);
+    this.removal = null;
     this.pantryApi.deleteItem(item.id, reason).subscribe({
-      next: () => this.loadUseSoon(),
+      next: () => {
+        this.removedIds.delete(item.id);
+        this.loadUseSoon();
+      },
       error: () => {
-        this.setItems(previous);
-        this.successMessage = '';
-        this.errorMessage = `${item.ingredientName} konnte nicht entfernt werden.`;
+        this.putBack(item);
+        this.notifications.show(`${item.ingredientName} konnte nicht entfernt werden.`);
       },
     });
+  }
+
+  private putBack(item: PantryItem): void {
+    this.removedIds.delete(item.id);
+    this.glide();
+    this.setItems([...this.items, item]);
   }
 
   private setItems(items: PantryItem[]): void {

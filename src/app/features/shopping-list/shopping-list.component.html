@@ -82,13 +82,13 @@
   }
 
   @if (!loading) {
-    <div class="section-heading list-heading">
+    <div class="section-heading list-heading" data-flip="open">
       <h2 id="open-items-heading">Noch einzukaufen</h2>
       <span>{{ openCount }}</span>
     </div>
     @for (group of groups; track group.category) {
       <section class="list-section" [attr.aria-label]="group.category">
-        <h3>{{ group.category }}</h3>
+        <h3 [attr.data-flip]="group.category">{{ group.category }}</h3>
         <ul class="item-list">
           @for (item of group.items; track item.id) {
             <li class="item-row" [class.saving]="item.id < 0" [attr.data-flip]="item.id" appSwipeActions swipeLeftLabel="Entfernen" (swipedLeft)="remove(item)">
@@ -114,12 +114,19 @@
       </section>
     }
     @if (openCount === 0) {
-      <p class="status empty">{{ cartItems.length ? 'Alles im Wagen.' : 'Die Liste ist leer.' }}</p>
+      <p class="status empty">
+        @if (cartItems.length) {
+          Alles im Wagen.
+        } @else {
+          Die Liste ist leer.
+          @if (!hasPlanContext) { „Aus Plan ergänzen“ holt alles, was für die nächsten Tage fehlt. }
+        }
+      </p>
     }
 
     @if (cartItems.length > 0) {
       <section class="list-section completed" aria-labelledby="checked-items-heading">
-        <div class="section-heading">
+        <div class="section-heading" data-flip="cart">
           <h2 id="checked-items-heading">Im Wagen</h2>
           <span>{{ cartItems.length }}</span>
         </div>

@@ -1,5 +1,7 @@
 import { NgModule } from '@angular/core';
-import { PreloadAllModules, RouterModule, Routes } from '@angular/router';
+import {
+  PreloadAllModules, RouterModule, Routes, provideRouter, withHashLocation, withInMemoryScrolling, withPreloading, withViewTransitions,
+} from '@angular/router';
 import { DashboardComponent } from './features/dashboard/dashboard.component';
 import { AuthGuard } from './core/auth.guard';
 
@@ -56,8 +58,26 @@ const routes: Routes = [
   { path: '**', redirectTo: '' },
 ];
 
+// Swiping back from the screen edge is already animated by the browser.
+let swipedBack = false;
+addEventListener('popstate', (event) => (swipedBack = event.hasUAVisualTransition));
+
 @NgModule({
-  imports: [RouterModule.forRoot(routes, { useHash: true, preloadingStrategy: PreloadAllModules })],
+  providers: [provideRouter(
+    routes,
+    withHashLocation(),
+    withPreloading(PreloadAllModules),
+    withInMemoryScrolling({ scrollPositionRestoration: 'enabled' }),
+    withViewTransitions({
+      skipInitialTransition: true,
+      onViewTransitionCreated: ({ transition }) => {
+        if (swipedBack) {
+          swipedBack = false;
+          transition.skipTransition();
+        }
+      },
+    }),
+  )],
   exports: [RouterModule]
 })
 export class AppRoutingModule { }

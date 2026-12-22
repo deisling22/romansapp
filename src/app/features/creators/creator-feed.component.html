@@ -2,7 +2,7 @@
   <header class="feed-header">
     <a routerLink="/" aria-label="Zur Übersicht">‹</a>
     <h1>Creator</h1>
-    @if (creators.length) { <app-dish-match [creators]="creators" /> }
+    @if (creators.length) { <app-dish-match [creators]="creators" label="Match" /> }
   </header>
 
   @if (loading) {
@@ -43,7 +43,7 @@
               <strong>{{ creator.name }}</strong>
               <span>&#64;{{ creator.handle }}</span>
               <small>{{ creator.bio }}</small>
-              <b>{{ creator.planCount }} Plan</b>
+              <b>{{ creator.planCount }} {{ creator.planCount === 1 ? 'Plan' : 'Pläne' }}</b>
             </span>
           </span>
         </a>

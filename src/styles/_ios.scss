@@ -103,6 +103,44 @@
   font: var(--text-body);
 }
 
+/// List of further actions that opens below a row.
+@mixin action-menu {
+  @include grouped-list;
+  box-shadow: none;
+  background: var(--surface-2);
+
+  button {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    padding: 0 14px;
+    border: 0;
+    background: transparent;
+    color: var(--label);
+    cursor: pointer;
+    font: var(--text-body);
+    text-align: left;
+  }
+
+  button + button {
+    border-top: 0.5px solid var(--separator);
+  }
+
+  button:disabled {
+    opacity: 0.4;
+  }
+}
+
+/// Dish names in narrow cards: only long words are split, never "Gemü-se".
+@mixin hyphenate-long-words {
+  hyphens: auto;
+  hyphenate-limit-chars: 14 5 5;
+  -webkit-hyphenate-limit-before: 5;
+  -webkit-hyphenate-limit-after: 5;
+  overflow-wrap: anywhere;
+}
+
 @mixin chip {
   display: inline-flex;
   flex: none;

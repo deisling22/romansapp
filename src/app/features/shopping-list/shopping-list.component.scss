@@ -64,6 +64,7 @@ progress {
 .quick-add button {
   @include ios.button-filled;
   flex: none;
+  width: 52px;
   font-size: 1.5rem;
 }
 
@@ -71,6 +72,8 @@ progress {
   @include ios.button-tinted;
   width: 100%;
   margin-bottom: 20px;
+  font: var(--text-subhead-strong);
+  white-space: nowrap;
 }
 
 .section-heading {

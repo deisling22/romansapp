@@ -52,7 +52,7 @@ button {
 .avatar-frame[data-frame='EMBER'], .frame-options [data-frame='EMBER'] { border-color: #ff6b3d; box-shadow: 0 0 0 3px rgba(255, 107, 61, 0.25); }
 .avatar-frame[data-frame='GOLD'], .frame-options [data-frame='GOLD'] { border-color: #ffcc00; box-shadow: 0 0 0 3px rgba(255, 204, 0, 0.3); }
 .avatar-frame[data-frame='AURORA'], .frame-options [data-frame='AURORA'] { border-color: #30b0c7; box-shadow: 0 0 0 3px rgba(255, 105, 180, 0.3); }
-.progress-link { display: block; margin-top: 18px; color: var(--tint-text); font: var(--text-headline); }
+.progress-link { display: flex; align-items: center; min-height: 44px; margin-top: 8px; color: var(--tint-text); font: var(--text-headline); }
 .profile-title { margin: -3px 0 8px !important; color: var(--orange) !important; font: var(--text-footnote); font-weight: 600; }
 .frame-picker { margin-top: 24px; border-top: 0.5px solid var(--separator); padding-top: 18px; }
 .frame-picker h2 { margin: 0 0 12px; color: var(--label); font: var(--text-title3); }

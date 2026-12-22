@@ -18,7 +18,7 @@
   left: 0;
   z-index: 3;
   display: grid;
-  grid-template-columns: 44px 1fr 44px;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
   padding: max(14px, env(safe-area-inset-top)) 16px 12px;
   color: #ffffff;
@@ -28,11 +28,15 @@
 .feed-header a {
   display: grid;
   place-items: center;
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   color: inherit;
   font-size: 2rem;
   text-decoration: none;
+}
+
+.feed-header app-dish-match {
+  justify-self: end;
 }
 
 .feed-header h1 {
@@ -84,7 +88,7 @@
 .reel-content {
   position: absolute;
   right: 28px;
-  bottom: calc(var(--tab-bar-space) - 16px);
+  bottom: calc(var(--tab-bar-space) + 8px);
   left: 24px;
   z-index: 1;
   display: flex;
@@ -123,32 +127,32 @@
 
 .reel-copy b {
   margin-top: 5px;
-  color: #30d158;
+  color: var(--yuzu);
   font-weight: 600;
 }
 
 .reel-progress {
   position: absolute;
   top: 50%;
-  right: 12px;
+  right: 0;
   z-index: 2;
   display: grid;
-  gap: 8px;
   transform: translateY(-50%);
 }
 
+/* Thin line, but wide enough to hit. */
 .reel-progress button {
-  width: 4px;
-  height: 26px;
+  width: 28px;
+  height: 34px;
   border: 0;
-  border-radius: 2px;
-  background: rgba(255, 255, 255, 0.4);
+  background: rgba(255, 255, 255, 0.4) content-box;
   cursor: pointer;
-  padding: 0;
+  padding: 4px 12px;
+  transition: background-color 0.2s ease;
 }
 
 .reel-progress button.active {
-  background: #ffffff;
+  background-color: #ffffff;
 }
 
 .creator-screen {

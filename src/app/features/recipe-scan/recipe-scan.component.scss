@@ -12,8 +12,13 @@
 }
 
 .capture-button.secondary,
+.url-import button,
 .add-button {
   @include ios.button-tinted;
+}
+
+.url-import button {
+  width: 100%;
 }
 
 .crop-actions button.secondary {
@@ -102,17 +107,12 @@ h1 {
 .checkbox-label {
   display: flex;
   align-items: center;
-  gap: 10px;
+  justify-content: space-between;
+  gap: 12px;
   min-height: 44px;
-  margin-top: 8px;
+  margin-top: 12px;
   color: var(--label);
   font: var(--text-subhead);
-}
-
-.checkbox-label input {
-  width: 20px;
-  height: 20px;
-  flex: none;
 }
 
 .download-hint {
@@ -359,13 +359,12 @@ h1 {
 .raw-text-details {
   margin-top: 4px;
   border-top: 0.5px solid var(--separator);
-  padding-top: 12px;
+  padding-top: 4px;
 }
 
 .nutrition-details summary,
 .raw-text-details summary {
   color: var(--tint-text);
-  cursor: pointer;
   font: var(--text-body);
 }
 

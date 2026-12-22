@@ -1,4 +1,6 @@
-import { NgModule, isDevMode } from '@angular/core';
+import { LOCALE_ID, NgModule, isDevMode } from '@angular/core';
+import { registerLocaleData } from '@angular/common';
+import localeDe from '@angular/common/locales/de';
 import { BrowserModule } from '@angular/platform-browser';
 
 import { AppRoutingModule } from './app-routing.module';
@@ -7,6 +9,8 @@ import { HTTP_INTERCEPTORS, provideHttpClient, withInterceptorsFromDi, withXsrfC
 import { AuthInterceptor } from './auth.interceptor';
 import { ResilienceInterceptor } from './core/resilience.interceptor';
 import { ServiceWorkerModule } from '@angular/service-worker';
+
+registerLocaleData(localeDe);
 
 @NgModule({ declarations: [AppComponent], bootstrap: [AppComponent], imports: [BrowserModule,
         AppRoutingModule,
@@ -19,6 +23,7 @@ import { ServiceWorkerModule } from '@angular/service-worker';
             cookieName: 'XSRF-TOKEN',
             headerName: 'X-XSRF-TOKEN',
         })),
+        { provide: LOCALE_ID, useValue: 'de' },
         { provide: HTTP_INTERCEPTORS, useClass: AuthInterceptor, multi: true },
         { provide: HTTP_INTERCEPTORS, useClass: ResilienceInterceptor, multi: true },
     ] })

@@ -58,7 +58,11 @@ Massgeblich sind die "Leitlinien fuer den Kreislauf" in `00-projekt-uebersicht.m
   "Einkauf bis hier" zeigt in der Liste, welche Gerichte dazugehoeren.
 - **Gericht (`/dishes/:id`):** "Jetzt kochen" / "Als gekocht markieren", "Zum Plan hinzufuegen"
   (Planauswahl; `?plan=<id>` waehlt vor), Vorratsabgleich vom Server
-  (`/availability`), Kochmodus endet mit "Fertig – gekocht".
+  (`/availability`), Kochmodus endet mit "Fertig – gekocht". Timer laufen im naechsten Schritt
+  und auf anderen Seiten weiter und melden sich mit Ton und Hinweis
+  (`features/dishes/cooking-timers.service.ts`); im Kochmodus bleibt der Bildschirm an.
+- **Gerichte (`/dishes`):** Suche und antippbare Arten filtern sofort aus dem letzten Stand,
+  der Server bestaetigt. Filter und Scrollposition bleiben beim Zurueckgehen erhalten.
 - **Einkauf (`/shopping-list`):** ein Eingabefeld ("2 Zwiebeln", "500 g Hackfleisch",
   `core/quick-add.ts`) mit Vorschlaegen aus dem Zutatenkatalog; Liste nach Warengruppen;
   Antippen = im Wagen, Wischen nach links oder "×" = entfernen
@@ -66,7 +70,8 @@ Massgeblich sind die "Leitlinien fuer den Kreislauf" in `00-projekt-uebersicht.m
   Packungshinweis ("1 × 250 g"), wenn mehr im Vorrat landet als das Rezept braucht.
   Kein automatisches Buchen beim Verlassen, keine Erinnerungs-Toasts.
 - **Vorrat (`/pantry`):** eigenes Tab. Ein Eingabefeld zum Ergaenzen, Menge und Ablaufdatum
-  direkt aenderbar, "Aufgebraucht" / "Weggeworfen" statt "Entfernen".
+  direkt aenderbar, "Aufgebraucht" / "Weggeworfen" statt "Entfernen". Wischen nach links =
+  aufgebraucht; gespeichert wird erst nach Ablauf von "Rueckgaengig" oder beim Verlassen.
 - **Bald verbrauchen (`features/pantry/use-soon-card`):** gemeinsame Karte fuer Heute und
   Vorrat mit Begruendung ("verbraucht Haehnchen + Sahne · 1 Zutat fehlt") und den Aktionen
   "Heute einplanen" (bzw. naechster offener Tag), "Fehlendes auf Liste", "Weniger davon".
@@ -75,7 +80,10 @@ Massgeblich sind die "Leitlinien fuer den Kreislauf" in `00-projekt-uebersicht.m
   Vorlieben antippen -> passenden Plan uebernehmen -> Gerichte per Wischen behalten oder
   tauschen (`shared/swipe-deck.component.ts`) -> Personenzahl. Gespeichert wird erst mit
   "Los geht's"; bis dahin ist jeder Schritt umkehrbar. Danach ist "Heute" gefuellt.
-- **Bewegung (`shared/motion.ts`):** Listenzeilen mit `data-flip` gleiten an ihren neuen Platz.
+- **Bewegung (`shared/motion.ts`):** Listenzeilen mit `data-flip` gleiten an ihren neuen Platz
+  (`injectGlide()` vor der Aenderung aufrufen). Seiten blenden ineinander, das Foto eines
+  angetippten Gerichts waechst in seine Seite (`appGrowPhoto` am Link). `<details>` oeffnet
+  ueberall weich. Ausblenden (`animate.leave`) braucht eigene Keyframes, sonst laeuft es nicht.
   Bewegung zeigt immer, was sich geaendert hat; bei `prefers-reduced-motion` entfaellt sie.
 
 ## Reaktivitaet

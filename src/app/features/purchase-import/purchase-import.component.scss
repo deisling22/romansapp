@@ -27,6 +27,12 @@ h2 {
   margin: 0;
 }
 
+.card > a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+}
+
 fieldset {
   display: grid;
   gap: 16px;

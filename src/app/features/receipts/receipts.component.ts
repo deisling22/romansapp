@@ -5,6 +5,7 @@ import { RouterLink } from '@angular/router';
 import { HouseholdApiService } from '../../core/household-api.service';
 import { Receipt } from '../../core/models';
 import { RecipeOcrService } from '../recipe-scan/recipe-ocr.service';
+import { injectGlide } from '../../shared/motion';
 import { parseReceiptText } from './receipt-parser';
 
 function isoDate(date: Date): string {
@@ -65,7 +66,7 @@ function isoDate(date: Date): string {
         <h2>Diesen Monat <span class="sum" data-testid="receipts-month-sum">{{ monthSum() | number: '1.2-2' }} €</span></h2>
         <ul class="receipt-list">
           @for (receipt of receipts(); track receipt.id) {
-            <li>
+            <li [attr.data-flip]="receipt.id">
               <span class="date">{{ receipt.purchasedOn | date: 'dd.MM.' }}</span>
               <span class="store">{{ receipt.store || 'Einkauf' }}</span>
               <strong>{{ receipt.totalEur | number: '1.2-2' }} €</strong>
@@ -80,19 +81,23 @@ function isoDate(date: Date): string {
     </main>
   `,
   styles: `
-    .card { background: var(--surface, #fff); border-radius: 14px; padding: 16px; margin-bottom: 16px; display: grid; gap: 12px; }
-    .capture { display: flex; gap: 8px; flex-wrap: wrap; }
-    .capture-button { position: relative; padding: 10px 14px; border-radius: 10px; background: var(--tint); color: #fff; font-weight: 600; cursor: pointer; }
-    .capture-button.secondary { background: var(--fill-strong); color: inherit; }
+    @use '../../../styles/ios';
+    .card { @include ios.card; padding: 16px 4px; margin-bottom: 16px; display: grid; gap: 12px; }
+    .capture { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .capture-button, .receipt-form button { @include ios.button-filled; }
+    .capture-button { position: relative; font: var(--text-subhead-strong); }
+    .capture-button.secondary { background: var(--tint-soft); color: var(--tint-text); }
     .capture-button input { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
-    .receipt-form { display: grid; gap: 10px; }
-    .receipt-form label { display: grid; gap: 4px; font-weight: 600; font-size: 0.85rem; }
-    h2 { display: flex; justify-content: space-between; margin: 0; font-size: 1.1rem; }
-    .receipt-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
-    .receipt-list li { display: flex; align-items: center; gap: 10px; }
+    .receipt-form { display: grid; gap: 12px; }
+    .receipt-form label { display: grid; gap: 4px; color: var(--label-2); font: var(--text-footnote); font-weight: 600; }
+    h2 { display: flex; justify-content: space-between; margin: 0; font: var(--text-title3); }
+    .receipt-list { @include ios.grouped-list; }
+    .receipt-list li { display: flex; align-items: center; gap: 10px; min-height: 48px; background: var(--surface); }
+    .receipt-list li + li { border-top: 0.5px solid var(--separator); }
     .store { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .date, .hint, .empty { opacity: 0.7; font-size: 0.85rem; }
-    .remove { background: none; border: 0; font-size: 1.3rem; cursor: pointer; color: inherit; padding: 0 4px; }
+    .date, .hint, .empty { color: var(--label-2); font: var(--text-footnote); }
+    .field-error { margin: 0; color: var(--red); font: var(--text-footnote); }
+    .remove { width: 44px; height: 44px; border: 0; background: none; color: var(--label-3); cursor: pointer; font-size: 1.5rem; }
   `,
 })
 export class ReceiptsComponent implements OnInit {
@@ -103,6 +108,7 @@ export class ReceiptsComponent implements OnInit {
   readonly progress = signal(0);
   readonly saving = signal(false);
   readonly error = signal('');
+  private readonly glide = injectGlide();
 
   totalEur: number | null = null;
   purchasedOn = this.today;
@@ -122,7 +128,10 @@ export class ReceiptsComponent implements OnInit {
     const from = isoDate(new Date(now.getFullYear(), now.getMonth(), 1));
     const to = isoDate(new Date(now.getFullYear(), now.getMonth() + 1, 0));
     this.api.getReceipts(from, to).subscribe({
-      next: (receipts) => this.receipts.set(receipts),
+      next: (receipts) => {
+        this.glide();
+        this.receipts.set(receipts);
+      },
       error: () => this.error.set('Die Belege konnten nicht geladen werden.'),
     });
   }
@@ -184,7 +193,10 @@ export class ReceiptsComponent implements OnInit {
     }
     const id = receipt.id;
     this.api.deleteReceipt(id).subscribe({
-      next: () => this.receipts.update((list) => list.filter((entry) => entry.id !== id)),
+      next: () => {
+        this.glide();
+        this.receipts.update((list) => list.filter((entry) => entry.id !== id));
+      },
       error: () => this.error.set('Der Beleg konnte nicht gelöscht werden.'),
     });
   }

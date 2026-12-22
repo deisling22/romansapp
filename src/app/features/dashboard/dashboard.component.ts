@@ -6,6 +6,8 @@ import { toAbsoluteImageUrl } from '../../core/image-url';
 import { OnboardingService } from '../../core/onboarding.service';
 import { RecommendationApiService } from '../../core/recommendation-api.service';
 import { DishMatchComponent } from '../../shared/dish-match.component';
+import { GrowPhotoDirective } from '../../shared/grow-photo.directive';
+import { injectGlide } from '../../shared/motion';
 import { ShoppingListOutboxService } from '../../core/shopping-list-outbox.service';
 import { HOME_SNAPSHOT, SnapshotCacheService } from '../../core/snapshot-cache.service';
 import { UseSoonCardComponent } from '../pantry/use-soon-card.component';
@@ -21,7 +23,10 @@ const RECOMMENDATIONS_SNAPSHOT = 'recommendations';
     templateUrl: './dashboard.component.html',
     styleUrls: ['./dashboard.component.scss'],
     changeDetection: ChangeDetectionStrategy.Eager,
-    imports: [MealScheduleComponent, WeekNutritionComponent, UseSoonCardComponent, RouterLink, DecimalPipe, DishMatchComponent]
+    imports: [
+        MealScheduleComponent, WeekNutritionComponent, UseSoonCardComponent, RouterLink, DecimalPipe, DishMatchComponent,
+        GrowPhotoDirective,
+    ]
 })
 export class DashboardComponent implements OnInit {
   dashboard: DashboardData | null = null;
@@ -37,6 +42,7 @@ export class DashboardComponent implements OnInit {
     .format(new Date());
 
   private requestId = 0;
+  private readonly glide = injectGlide();
 
   constructor(
     readonly dashboardApi: DashboardApiService,
@@ -122,6 +128,7 @@ export class DashboardComponent implements OnInit {
       return;
     }
     const previous = this.recommendations;
+    this.glide();
     this.recommendations = { ...previous, dishes: previous.dishes.filter((entry) => entry.id !== dish.id) };
     this.recommendationApi.lessOf(dish.id).subscribe({
       next: () => this.snapshots.write(RECOMMENDATIONS_SNAPSHOT, this.recommendations),

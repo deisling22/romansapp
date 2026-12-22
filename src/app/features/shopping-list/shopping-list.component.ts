@@ -188,12 +188,14 @@ export class ShoppingListComponent implements OnInit, OnDestroy {
     }
     // Shown immediately; the server answer replaces the placeholder (or merges it into an existing row).
     const placeholder: ShoppingListItem = { id: this.nextTemporaryId--, checked: false, ...parsed };
+    this.glide();
     this.items = [...this.items, placeholder];
     this.quickAddText = '';
     this.errorMessage = '';
     this.successMessage = '';
     this.shoppingListApi.addItem(parsed.ingredientName, parsed.quantity, parsed.unit).subscribe({
       next: (item) => {
+        this.glide();
         this.items = [...this.items.filter((entry) => entry.id !== placeholder.id && entry.id !== item.id), item];
         this.saveSnapshot();
         this.successMessage = `${item.ingredientName} wurde hinzugefügt.`;
@@ -236,6 +238,7 @@ export class ShoppingListComponent implements OnInit, OnDestroy {
     const before = this.listSignature(this.items);
     this.scheduleApi.generateUpcomingShoppingList(this.shoppingDays).subscribe({
       next: (items) => {
+        this.glide();
         this.applyServerItems(items);
         this.generating = false;
         this.successMessage = this.listSignature(items) === before
@@ -365,6 +368,7 @@ export class ShoppingListComponent implements OnInit, OnDestroy {
       this.cancelPendingToggle(itemId);
       this.checkedOutIds.add(itemId);
     }
+    this.glide();
     this.items = this.items.filter((item) => !itemIds.includes(item.id));
     this.saveSnapshot();
     this.errorMessage = '';
@@ -379,6 +383,7 @@ export class ShoppingListComponent implements OnInit, OnDestroy {
     this.successMessage = 'Einkauf wird gebucht ...';
     this.shoppingListApi.checkout(itemIds).subscribe({
       next: (receipt) => {
+        this.glide();
         this.receipt = receipt;
         this.successMessage = receipt.length
           ? `${receipt.length} ${receipt.length === 1 ? 'Artikel wurde' : 'Artikel wurden'} in den Vorratsschrank gebucht.`
@@ -484,7 +489,7 @@ function categoryRank(category: string): number {
   return index === -1 ? CATEGORY_ORDER.length : index;
 }
 
-/** Same plain format as the quantities in the list (no thousands separator). */
+/** Same format as the quantities in the list. */
 function formatQuantity(value: number): string {
-  return String(Math.round(value * 100) / 100);
+  return value.toLocaleString('de-DE', { maximumFractionDigits: 2 });
 }

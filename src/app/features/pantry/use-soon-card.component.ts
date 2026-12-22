@@ -6,6 +6,7 @@ import { toAbsoluteImageUrl } from '../../core/image-url';
 import { UseSoon, UseSoonDish, UseSoonItem } from '../../core/models';
 import { RecommendationApiService } from '../../core/recommendation-api.service';
 import { ScheduleApiService } from '../../core/schedule-api.service';
+import { GrowPhotoDirective } from '../../shared/grow-photo.directive';
 import { expiryInfo } from './expiry';
 
 /**
@@ -17,7 +18,7 @@ import { expiryInfo } from './expiry';
   templateUrl: './use-soon-card.component.html',
   styleUrls: ['./use-soon-card.component.scss'],
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [RouterLink],
+  imports: [RouterLink, GrowPhotoDirective],
 })
 export class UseSoonCardComponent {
   @Input() useSoon: UseSoon | null = null;

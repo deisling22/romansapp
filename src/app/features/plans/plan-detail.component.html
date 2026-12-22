@@ -67,10 +67,15 @@
       <app-dish-match [dishes]="dishes" [title]="localPlanName || plan?.name || ''" />
     }
     <section class="dish-grid" aria-label="Gerichte im Plan">
-      @for (dish of dishes; track dish) {
+      @for (dish of dishes; track dish.planEntryId || dish.id) {
         <article class="dish-card" [class.cooked]="dish.cooked">
-          <img [src]="mealPlanApi.imageUrl(dish.imageUrl, dish.name)" [alt]="dish.name" loading="lazy" />
-          <h2>@if (isMatchList) { <a [routerLink]="['/dishes', dish.id]">{{ dish.name }}</a> } @else { {{ dish.name }} }</h2>
+          @if (!isLocal || isMatchList) {
+            <a class="dish-link" appGrowPhoto [routerLink]="['/dishes', dish.id]" [state]="{ preview: { name: dish.name, imageUrl: dish.imageUrl } }">
+              <ng-container [ngTemplateOutlet]="dishHead" [ngTemplateOutletContext]="{ $implicit: dish }" />
+            </a>
+          } @else {
+            <ng-container [ngTemplateOutlet]="dishHead" [ngTemplateOutletContext]="{ $implicit: dish }" />
+          }
           @if (!isLocal) {
             <label class="slot-select">
               <select
@@ -97,6 +102,11 @@
       }
     </section>
   }
+
+  <ng-template #dishHead let-dish>
+    <img [src]="mealPlanApi.imageUrl(dish.imageUrl, dish.name)" [alt]="dish.name" loading="lazy" />
+    <h2>{{ dish.name }}</h2>
+  </ng-template>
 
   <div class="plan-footer">
     @if (isMatchList) {
