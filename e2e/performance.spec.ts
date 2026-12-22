@@ -115,20 +115,26 @@ test.describe('Reaktionsfähigkeit bei schnellem Klicken', () => {
     expect(countRequests(apiRequests, 'GET', /\/home(\?|$)/)).toBe(1);
   });
 
-  test('"Später" mehrfach angetippt verschiebt nur einmal', async ({ page, apiRequests }) => {
+  test('"Ans Ende" mehrfach angetippt verschiebt nur einmal', async ({ page, apiRequests }) => {
     await page.goto('/');
     const card = page.locator('article.meal-card:not(.done)').first();
     await card.getByRole('button', { name: /Weitere Aktionen/ }).click();
-    const button = card.getByRole('button', { name: 'Später kochen' });
+    const button = card.getByRole('button', { name: 'Ans Ende verschieben' });
     await expect(button).toBeVisible();
     await hammer(page, button, 10);
-    await expect(page.getByRole('status').filter({ hasText: 'nach hinten verschoben' })).toBeVisible();
+    await expect(page.getByRole('status').filter({ hasText: 'ans Ende verschoben' })).toBeVisible();
     expect(countRequests(apiRequests, 'POST', /\/plan-entries\/\d+\/skip$/)).toBe(1);
   });
 
-  test('Einkaufsliste ergänzen mehrfach angetippt erzeugt eine Anfrage', async ({ page, apiRequests }) => {
+  test('Einkaufsliste ergänzen mehrfach angetippt erzeugt eine Anfrage und merkt sich den Zeitraum', async ({ page, apiRequests, request }) => {
+    const profile = await (await request.get(`${API_URL}/profile`)).json();
     await page.goto('/#/shopping-list');
-    await page.getByLabel('Einkaufszeitraum').selectOption({ label: '5 Tage' });
+    const period = page.getByRole('group', { name: 'Einkaufszeitraum' });
+    await expect(period).toContainText(/\d Tage?/);
+    while (!(await period.innerText()).includes('5 Tage')) {
+      const days = Number(/\d/.exec(await period.innerText())![0]);
+      await period.getByRole('button', { name: days < 5 ? 'Einen Tag mehr' : 'Einen Tag weniger' }).click();
+    }
     const button = page.getByRole('button', { name: 'Aus Plan ergänzen' });
     const generation = page.waitForRequest(/\/schedule\/shopping-list\?days=5$/);
     await expect(button).toBeEnabled();
@@ -136,6 +142,10 @@ test.describe('Reaktionsfähigkeit bei schnellem Klicken', () => {
     await generation;
     await expect(button).toBeEnabled();
     expect(countRequests(apiRequests, 'POST', /\/schedule\/shopping-list/)).toBe(1);
+
+    await page.goto('/');
+    await expect(page.locator('.next-shopping')).toContainText('5 Tage');
+    await request.post(`${API_URL}/schedule/shopping-list?days=${profile.shoppingDays}`);
   });
 
   test('Abhaken mehrfach hintereinander sendet nur den Endzustand', async ({ page, apiRequests }, testInfo) => {

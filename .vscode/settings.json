@@ -1,5 +1,8 @@
 {
     "java.compile.nullAnalysis.mode": "automatic",
     "java.configuration.updateBuildConfiguration": "interactive",
-    "java.debug.settings.onBuildFailureProceed": true
+    "java.debug.settings.onBuildFailureProceed": true,
+    "terminal.integrated.env.osx": {
+        "JAVA_HOME": "${env:HOME}/.jdk/jdk-25.0.2/jdk-25.0.2+10/Contents/Home"
+    }
 }

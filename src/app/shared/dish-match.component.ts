@@ -6,20 +6,18 @@ import { CreatorApiService } from '../core/creator-api.service';
 import { CreatorDetail, CreatorSummary } from '../core/models';
 import { MealPollApiService, PublicMealPoll } from '../core/meal-poll-api.service';
 import { RecipeSyncService } from '../core/recipe-sync.service';
-import { toAbsoluteImageUrl } from '../core/image-url';
 import { pollError } from '../features/meal-polls/poll-errors';
-
-interface Card { id: number; name: string; imageUrl: string; prepMinutes?: number | null }
+import { SwipeCard, SwipeDeckComponent } from './swipe-deck.component';
 
 @Component({
   selector: 'app-dish-match',
-  imports: [FormsModule],
+  imports: [FormsModule, SwipeDeckComponent],
   changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './dish-match.component.html',
   styleUrl: './dish-match.component.scss',
 })
 export class DishMatchComponent {
-  @Input() dishes: Card[] = [];
+  @Input() dishes: SwipeCard[] = [];
   @Input() title = '';
   @Input() creator?: CreatorDetail;
   @Input() creators?: CreatorSummary[];
@@ -28,24 +26,20 @@ export class DishMatchComponent {
   @Input() label = 'Gerichte-Match';
   readonly submitted = output<void>();
   @ViewChild('dialog') private dialog!: ElementRef<HTMLDialogElement>;
+  @ViewChild(SwipeDeckComponent) deck?: SwipeDeckComponent;
   private readonly api = inject(CreatorApiService);
   private readonly polls = inject(MealPollApiService);
   private readonly router = inject(Router);
   private readonly storage = inject(RecipeSyncService);
-  readonly image = toAbsoluteImageUrl;
-  readonly Math = Math;
-  cards: Card[] = [];
+  cards: SwipeCard[] = [];
   decisions: boolean[] = [];
   name = '';
   saving = false;
   loading = false;
   review = false;
   error = '';
-  offset = 0;
-  private pointer?: number;
-  private startX = 0;
 
-  get liked(): Card[] { return this.cards.filter((card, index) => this.decisions[index]); }
+  get liked(): SwipeCard[] { return this.cards.filter((card, index) => this.decisions[index]); }
 
   async start(): Promise<void> {
     if (this.loading || this.saving) return;
@@ -78,32 +72,7 @@ export class DishMatchComponent {
     }
   }
 
-  begin(event: PointerEvent): void {
-    if (!event.isPrimary || event.button !== 0) return;
-    this.pointer = event.pointerId;
-    this.startX = event.clientX;
-    (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
-  }
-
-  move(event: PointerEvent): void {
-    if (this.pointer === event.pointerId) this.offset = event.clientX - this.startX;
-  }
-
-  end(event: PointerEvent): void {
-    if (this.pointer !== event.pointerId) return;
-    const distance = event.clientX - this.startX;
-    this.resetDrag();
-    if (Math.abs(distance) >= 65) this.choose(distance > 0);
-  }
-
-  resetDrag(): void {
-    this.pointer = undefined;
-    this.offset = 0;
-  }
-
-  choose(like: boolean): void {
-    if (this.review || !this.cards[this.decisions.length]) return;
-    this.resetDrag();
+  decide(like: boolean): void {
     this.decisions.push(like);
     this.review = this.decisions.length === this.cards.length;
   }

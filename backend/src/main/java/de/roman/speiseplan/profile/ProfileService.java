@@ -31,14 +31,21 @@ public class ProfileService {
         if (request.householdSize() != null) {
             profile.setHouseholdSize(request.householdSize());
         }
-        if (request.shoppingTripsPerWeek() != null) {
+        if (request.shoppingTripsPerWeek() != null
+                && request.shoppingTripsPerWeek() != profile.getShoppingTripsPerWeek()) {
             profile.setShoppingTripsPerWeek(request.shoppingTripsPerWeek());
+            profile.setShoppingDays(null);
         }
         if (request.costTrackingEnabled() != null) {
             profile.setCostTrackingEnabled(request.costTrackingEnabled());
             profile.setWeeklyBudgetEur(request.weeklyBudgetEur());
         }
         return toDto(userProfileRepository.save(profile));
+    }
+
+    @Transactional
+    public void rememberShoppingDays(int days) {
+        loadOrCreate().setShoppingDays(days);
     }
 
     @Transactional
@@ -61,6 +68,15 @@ public class ProfileService {
                 profile.getHouseholdSize(),
                 profile.getShoppingTripsPerWeek(),
                 profile.isCostTrackingEnabled(),
-                profile.getWeeklyBudgetEur());
+                profile.getWeeklyBudgetEur(),
+                shoppingDays(profile));
+    }
+
+    private static int shoppingDays(UserProfile profile) {
+        if (profile.getShoppingDays() != null) {
+            return profile.getShoppingDays();
+        }
+        int trips = Math.max(1, Math.min(7, profile.getShoppingTripsPerWeek()));
+        return (int) Math.ceil(7.0 / trips);
     }
 }

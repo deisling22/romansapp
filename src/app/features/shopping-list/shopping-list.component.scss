@@ -5,7 +5,7 @@
   flex-wrap: wrap;
   gap: 8px;
   margin-bottom: 20px;
-  select, .generate { flex: 1 1 auto; width: auto; margin: 0; }
+  app-stepper, .generate { flex: 1 1 160px; width: auto; margin: 0; }
 }
 
 :host {

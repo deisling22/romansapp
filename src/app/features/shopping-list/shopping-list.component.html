@@ -1,4 +1,4 @@
-<main class="screen" [class.with-checkout]="cartItems.length > 0">
+<main #screen class="screen" [class.with-checkout]="cartItems.length > 0">
   @if (hasPlanContext) {
     <a class="back-link" [routerLink]="['/plans', planId]">‹ Zurück zum Plan</a>
   }
@@ -38,12 +38,15 @@
       <button type="submit" aria-label="Hinzufügen" [disabled]="!quickAddText.trim() || removalPending">+</button>
     </form>
     <div class="horizon">
-      <select aria-label="Einkaufszeitraum" [(ngModel)]="shoppingDays">
-        <option [ngValue]="undefined">Automatisch</option>
-        @for (days of [1, 3, 5, 7]; track days) {
-          <option [ngValue]="days">{{ days }} {{ days === 1 ? 'Tag' : 'Tage' }}</option>
-        }
-      </select>
+      <app-stepper
+        label="Einkaufszeitraum"
+        singular="Tag"
+        plural="Tage"
+        decreaseLabel="Einen Tag weniger"
+        increaseLabel="Einen Tag mehr"
+        [max]="7"
+        [value]="shoppingDays ?? 4"
+        (valueChange)="shoppingDays = $event" />
       <button type="button" class="generate" [disabled]="generating || removalPending" (click)="generateUpcoming()">
         {{ generating ? 'Wird erstellt ...' : 'Aus Plan ergänzen' }}
       </button>
@@ -88,7 +91,7 @@
         <h3>{{ group.category }}</h3>
         <ul class="item-list">
           @for (item of group.items; track item.id) {
-            <li class="item-row" [class.saving]="item.id < 0" appSwipeToRemove (swipeRemove)="remove(item)">
+            <li class="item-row" [class.saving]="item.id < 0" [attr.data-flip]="item.id" appSwipeActions swipeLeftLabel="Entfernen" (swipedLeft)="remove(item)">
               <label>
                 <input type="checkbox" [checked]="item.checked" [disabled]="item.id < 0" (change)="toggle(item)" />
                 <strong>{{ item.ingredientName }}</strong>
@@ -122,7 +125,7 @@
         </div>
         <ul class="item-list">
           @for (item of cartItems; track item.id) {
-            <li class="item-row checked" appSwipeToRemove (swipeRemove)="remove(item)">
+            <li class="item-row checked" [attr.data-flip]="item.id" appSwipeActions swipeLeftLabel="Entfernen" (swipedLeft)="remove(item)">
               <label>
                 <input type="checkbox" [checked]="item.checked" (change)="toggle(item)" />
                 <strong>{{ item.ingredientName }}</strong>

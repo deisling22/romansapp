@@ -266,6 +266,8 @@ public class RecommendationService {
         }
 
         Instant now = Instant.now();
+        // Copied plans bring their own copy of a dish; suggest it only once.
+        Set<String> suggestedNames = new HashSet<>();
         return dishes.stream()
                 .map(dish -> {
                     List<String> tags = ContentTagResolver.splitTags(dish.getTags());
@@ -284,6 +286,7 @@ public class RecommendationService {
                     return new ScoredDish(dish, score, summary);
                 })
                 .sorted((a, b) -> Double.compare(b.score, a.score))
+                .filter(scored -> suggestedNames.add(scored.dish.getName()))
                 .limit(DISH_LIMIT)
                 .map(scored -> new DishCatalogEntryDto(
                         scored.dish.getId(),

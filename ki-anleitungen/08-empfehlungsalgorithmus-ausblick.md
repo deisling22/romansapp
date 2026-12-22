@@ -116,7 +116,7 @@ Erweiterungen, damit sie bei Bedarf gezielt nachgezogen werden können.
 
 ## Cold-Start-Onboarding
 
-- Umgesetzt: Die Einrichtung beim ersten Start fragt "Was schmeckt dir?" und belegt das
+- Umgesetzt: Die Einrichtung beim ersten Start fragt "Was isst du gern?" und belegt das
   Haushaltsprofil mit den gewählten Tags vor. Offen: die Auswahl später in den
   Einstellungen ändern.
 

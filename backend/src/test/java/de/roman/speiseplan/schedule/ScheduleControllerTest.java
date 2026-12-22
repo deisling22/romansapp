@@ -64,7 +64,7 @@ class ScheduleControllerTest {
 
         assertThat(plannedDishNames("DINNER")).startsWith("Rotation-A", "Rotation-B", "Rotation-C", "Rotation-A");
 
-        mockMvc.perform(post("/api/plan-entries/{id}/skip", entryIds.get(1))).andExpect(status().isNoContent());
+        mockMvc.perform(post("/api/plan-entries/{id}/skip", entryIds.get(1))).andExpect(status().isOk());
         assertThat(plannedDishNames("DINNER")).startsWith("Rotation-A", "Rotation-C", "Rotation-B");
 
         mockMvc.perform(post("/api/plan-entries/{id}/swap", entryIds.get(0))
@@ -172,6 +172,90 @@ class ScheduleControllerTest {
 
         mockMvc.perform(delete("/api/staples/{id}", objectMapper.readTree(staple).get("id").asLong()))
                 .andExpect(status().isNoContent());
+    }
+
+    @Test
+    void movedDishesReturnToTheirPreviousPosition() throws Exception {
+        long planId = createPlan("Verschiebe-Plan");
+        createDish(planId, "Move-A");
+        createDish(planId, "Move-B");
+        createDish(planId, "Move-C");
+        updatePlanSettings(planId, new PlanSettingsRequest(true, false));
+        List<Long> entryIds = entryIds(planId);
+
+        String beforeSkip = move(entryIds.get(0), "skip");
+        assertThat(plannedDishNames("DINNER")).startsWith("Move-B", "Move-C", "Move-A");
+        restorePosition(entryIds.get(0), beforeSkip);
+        assertThat(plannedDishNames("DINNER")).startsWith("Move-A", "Move-B", "Move-C");
+
+        String beforeNext = move(entryIds.get(2), "next");
+        assertThat(plannedDishNames("DINNER")).startsWith("Move-C", "Move-A", "Move-B");
+        move(entryIds.get(1), "next");
+        assertThat(plannedDishNames("DINNER")).startsWith("Move-B", "Move-C", "Move-A");
+        restorePosition(entryIds.get(1), objectMapper.writeValueAsString(
+                new ScheduleDtos.EntryPositionDto(1, null)));
+        restorePosition(entryIds.get(2), beforeNext);
+        assertThat(plannedDishNames("DINNER")).startsWith("Move-A", "Move-B", "Move-C");
+    }
+
+    @Test
+    void skippingTheLastOpenDishStartsTheNextRound() throws Exception {
+        long planId = createPlan("Letztes-Gericht-Plan");
+        createDish(planId, "Last-A");
+        createDish(planId, "Last-B");
+        updatePlanSettings(planId, new PlanSettingsRequest(true, false));
+        List<Long> entryIds = entryIds(planId);
+        mockMvc.perform(patch("/api/plan-entries/{id}/cook", entryIds.get(0))).andExpect(status().isOk());
+        assertThat(plannedDishNames("DINNER")).startsWith("Last-B", "Last-A");
+
+        String beforeSkip = move(entryIds.get(1), "skip");
+        assertThat(plannedDishNames("DINNER")).startsWith("Last-A", "Last-B");
+        restorePosition(entryIds.get(1), beforeSkip);
+        assertThat(plannedDishNames("DINNER")).startsWith("Last-B", "Last-A");
+    }
+
+    @Test
+    void theLastShoppingWindowIsRememberedUntilTheRhythmChanges() throws Exception {
+        updateShoppingTrips(3);
+        assertThat(shoppingWindowDays()).isEqualTo(3);
+
+        mockMvc.perform(post("/api/schedule/shopping-list").param("days", "6")).andExpect(status().isOk());
+        assertThat(shoppingWindowDays()).isEqualTo(6);
+        mockMvc.perform(get("/api/profile")).andExpect(jsonPath("$.shoppingDays").value(6));
+
+        updateShoppingTrips(3);
+        assertThat(shoppingWindowDays()).isEqualTo(6);
+        updateShoppingTrips(2);
+        assertThat(shoppingWindowDays()).isEqualTo(4);
+    }
+
+    private String move(long entryId, String action) throws Exception {
+        return mockMvc.perform(post("/api/plan-entries/{id}/" + action, entryId))
+                .andExpect(status().isOk())
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+    }
+
+    private void restorePosition(long entryId, String position) throws Exception {
+        mockMvc.perform(put("/api/plan-entries/{id}/position", entryId)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(position))
+                .andExpect(status().isNoContent());
+    }
+
+    private void updateShoppingTrips(int trips) throws Exception {
+        mockMvc.perform(put("/api/profile")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(
+                                new ProfileUpdateRequest(1.0, null, null, false, null, null, null, null, 2, trips, null, null))))
+                .andExpect(status().isOk());
+    }
+
+    private int shoppingWindowDays() throws Exception {
+        String response = mockMvc.perform(get("/api/schedule").param("days", "7"))
+                .andReturn().getResponse().getContentAsString();
+        return objectMapper.readTree(response).get("shoppingWindowDays").asInt();
     }
 
     private List<JsonNode> meals(int days) throws Exception {

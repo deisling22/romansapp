@@ -55,4 +55,8 @@ public final class ScheduleDtos {
 
     public record MealSlotRequest(@NotNull MealSlot mealSlot) {
     }
+
+    /** Place of an entry in the rotation; sending it back undoes a move. */
+    public record EntryPositionDto(@NotNull Integer sortOrder, Integer priorityOrder) {
+    }
 }

@@ -1,6 +1,7 @@
 import { Injectable } from '@angular/core';
 
 const PREFIX = 'speiseplan_snapshot_';
+export const HOME_SNAPSHOT = 'home';
 
 /**
  * Last successful server answers per screen. Screens paint the snapshot immediately and refresh in the

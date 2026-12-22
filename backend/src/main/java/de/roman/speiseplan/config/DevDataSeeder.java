@@ -14,15 +14,21 @@ import de.roman.speiseplan.plan.MealPlan;
 import de.roman.speiseplan.plan.MealPlanRepository;
 import de.roman.speiseplan.plan.PlanEntry;
 import de.roman.speiseplan.plan.PlanEntryRepository;
+import de.roman.speiseplan.recommendation.ContentTagResolver;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Profile;
 import org.springframework.transaction.support.TransactionTemplate;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 @Configuration
 @Profile("dev")
@@ -41,9 +47,10 @@ public class DevDataSeeder {
             SeedRepositories repositories = new SeedRepositories(
                 dishRepository, dishIngredientRepository, prepStepRepository, mealPlanRepository, planEntryRepository);
             if (mealPlanRepository.count() > 0) {
-                seedAdditionalCreatorPlans(creatorRepository, repositories);
                 seedRomansPlanIfMissing(mealPlanRepository, dishRepository, planEntryRepository,
                     ingredientRepository, dishIngredientRepository, prepStepRepository);
+                seedVeganRecipesIfMissing(ingredientRepository, repositories);
+                seedAdditionalCreatorPlans(creatorRepository, repositories);
                 transactions.executeWithoutResult(status -> seedGigaRoman(creatorRepository, repositories));
                 return;
             }
@@ -169,9 +176,10 @@ public class DevDataSeeder {
                 seedCreatorPlan("Aylins bunter Familientisch", aylin,
                     List.of(weekDishes.get(3), quickDishes.get(3), quickDishes.get(4), quickDishes.get(9)),
                     repositories);
-                seedAdditionalCreatorPlans(creatorRepository, repositories);
                 seedRomansPlanIfMissing(mealPlanRepository, dishRepository, planEntryRepository,
                     ingredientRepository, dishIngredientRepository, prepStepRepository);
+                seedVeganRecipesIfMissing(ingredientRepository, repositories);
+                seedAdditionalCreatorPlans(creatorRepository, repositories);
                 transactions.executeWithoutResult(status -> seedGigaRoman(creatorRepository, repositories));
         };
     }
@@ -216,48 +224,95 @@ public class DevDataSeeder {
             Map<String, Ingredient> ingredientsByNameAndUnit = new HashMap<>();
             int sortOrder = 0;
             for (RomansPlanSeedData.RecipeData recipe : RomansPlanSeedData.RECIPES) {
-                Dish dish = new Dish(recipe.name(), recipe.imageUrl());
-                dish.setDescription(recipe.description());
-                dish.setPrepMinutes(recipe.prepMinutes());
-                dish.setServings(recipe.servings());
-                dish.setTags(recipe.tags());
-                dish = dishRepository.save(dish);
-
-                for (RomansPlanSeedData.IngredientData data : recipe.ingredients()) {
-                    Ingredient ingredient = ingredientsByNameAndUnit.computeIfAbsent(
-                        data.name() + "|" + data.unit(),
-                        key -> ingredientRepository.save(new Ingredient(
-                            data.name(), data.kcalPer100(), data.proteinPer100(), data.unit())));
-                    dishIngredientRepository.save(new DishIngredient(dish, ingredient, data.quantity()));
-                }
-
-                int stepOrder = 0;
-                for (RomansPlanSeedData.StepData step : recipe.steps()) {
-                    prepStepRepository.save(new PrepStep(dish, stepOrder++, step.text(), step.timerSeconds()));
-                }
+                Dish dish = saveRecipe(recipe, new Dish(recipe.name(), recipe.imageUrl()), ingredientsByNameAndUnit,
+                    dishRepository, ingredientRepository, dishIngredientRepository, prepStepRepository);
                 planEntryRepository.save(new PlanEntry(plan, dish, sortOrder++));
             }
+            }
+
+            private void seedVeganRecipesIfMissing(
+                IngredientRepository ingredientRepository,
+                SeedRepositories repositories) {
+            Set<String> publicDishNames = repositories.dishes().findAll().stream()
+                .filter(dish -> dish.getHouseholdId() == null)
+                .map(Dish::getName)
+                .collect(Collectors.toSet());
+            Map<String, Ingredient> ingredientsByNameAndUnit = new HashMap<>();
+            for (RomansPlanSeedData.RecipeData recipe : RomansPlanSeedData.VEGAN_RECIPES) {
+                if (!publicDishNames.contains(recipe.name())) {
+                    Dish dish = new Dish(recipe.name(), recipe.imageUrl());
+                    dish.makePublic();
+                    saveRecipe(recipe, dish, ingredientsByNameAndUnit, repositories.dishes(), ingredientRepository,
+                        repositories.ingredients(), repositories.steps());
+                }
+            }
+            }
+
+            private Dish saveRecipe(
+                RomansPlanSeedData.RecipeData recipe,
+                Dish newDish,
+                Map<String, Ingredient> ingredientsByNameAndUnit,
+                DishRepository dishRepository,
+                IngredientRepository ingredientRepository,
+                DishIngredientRepository dishIngredientRepository,
+                PrepStepRepository prepStepRepository) {
+            newDish.setDescription(recipe.description());
+            newDish.setPrepMinutes(recipe.prepMinutes());
+            newDish.setServings(recipe.servings());
+            newDish.setTags(recipe.tags());
+            Dish dish = dishRepository.save(newDish);
+
+            for (RomansPlanSeedData.IngredientData data : recipe.ingredients()) {
+                Ingredient ingredient = ingredientsByNameAndUnit.computeIfAbsent(
+                    data.name() + "|" + data.unit(),
+                    key -> ingredientRepository.save(new Ingredient(
+                        data.name(), data.kcalPer100(), data.proteinPer100(), data.unit())));
+                dishIngredientRepository.save(new DishIngredient(dish, ingredient, data.quantity()));
+            }
+
+            int stepOrder = 0;
+            for (RomansPlanSeedData.StepData step : recipe.steps()) {
+                prepStepRepository.save(new PrepStep(dish, stepOrder++, step.text(), step.timerSeconds()));
+            }
+            return dish;
             }
 
             private void seedAdditionalCreatorPlans(
                 CreatorRepository creatorRepository,
                 SeedRepositories repositories) {
+            Set<String> recipeNames = Stream.concat(
+                    RomansPlanSeedData.RECIPES.stream(), RomansPlanSeedData.VEGAN_RECIPES.stream())
+                .map(RomansPlanSeedData.RecipeData::name)
+                .collect(Collectors.toSet());
             List<Dish> dishes = repositories.dishes().findAll().stream()
-                .filter(dish -> dish.getHouseholdId() != null)
+                .filter(dish -> recipeNames.contains(dish.getName()))
                 .toList();
-            if (dishes.size() < 4) {
-                return;
+            seedCreatorPlanIfMissing("Leas Ofenwoche", "leasofenkueche", withTag(dishes, "ofen"),
+                creatorRepository, repositories);
+            seedCreatorPlanIfMissing("Noahs Meal-Prep-Favoriten", "noahmealprep",
+                withTag(dishes, "eintopf", "suppe", "curry", "one-pot"), creatorRepository, repositories);
+            seedCreatorPlanIfMissing("Sofias mediterrane Woche", "sofiasmediterran",
+                withTag(dishes, "italienisch", "mediterran", "fisch", "salat"), creatorRepository, repositories);
+            // The first two vegan recipes are both curries; keep them apart.
+            List<Dish> veganWeek = new ArrayList<>(withTag(dishes, "vegan"));
+            Collections.rotate(veganWeek, -1);
+            seedCreatorPlanIfMissing("Emils grüne Küche", "emilkochtgruen", veganWeek,
+                creatorRepository, repositories);
+            seedCreatorPlanIfMissing("Ninas Familienfavoriten", "ninasfamilienzeit", withTag(dishes, "familie"),
+                creatorRepository, repositories);
             }
-            seedCreatorPlanIfMissing("Leas Ofenwoche", "leasofenkueche", dishes.subList(0, 4),
-                creatorRepository, repositories);
-            seedCreatorPlanIfMissing("Noahs Meal-Prep-Favoriten", "noahmealprep", dishes.subList(0, 4),
-                creatorRepository, repositories);
-            seedCreatorPlanIfMissing("Sofias mediterrane Woche", "sofiasmediterran", dishes.subList(0, 4),
-                creatorRepository, repositories);
-            seedCreatorPlanIfMissing("Emils grüne Küche", "emilkochtgruen", dishes.subList(0, 4),
-                creatorRepository, repositories);
-            seedCreatorPlanIfMissing("Ninas Familienfavoriten", "ninasfamilienzeit", dishes.subList(0, 4),
-                creatorRepository, repositories);
+
+            /** One week of dinners with at least one of the tags. */
+            private List<Dish> withTag(List<Dish> dishes, String... tags) {
+            Set<String> names = new HashSet<>();
+            return dishes.stream()
+                .filter(dish -> {
+                    List<String> dishTags = ContentTagResolver.splitTags(dish.getTags());
+                    return !dishTags.contains("dessert") && Stream.of(tags).anyMatch(dishTags::contains);
+                })
+                .filter(dish -> names.add(dish.getName()))
+                .limit(7)
+                .toList();
             }
 
             private void seedCreatorPlanIfMissing(
@@ -319,7 +374,9 @@ public class DevDataSeeder {
                 SeedRepositories repositories) {
             MealPlan plan = repositories.plans().save(new MealPlan(name, creator));
             for (int index = 0; index < dishes.size(); index++) {
-                repositories.entries().save(new PlanEntry(plan, publicCopy(dishes.get(index), repositories), index));
+                Dish dish = dishes.get(index);
+                Dish publicDish = dish.getHouseholdId() == null ? dish : publicCopy(dish, repositories);
+                repositories.entries().save(new PlanEntry(plan, publicDish, index));
             }
             }
 

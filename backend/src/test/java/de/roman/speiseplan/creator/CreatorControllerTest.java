@@ -93,7 +93,7 @@ class CreatorControllerTest {
         String dishesResponse = mockMvc.perform(
                         get("/api/creators/{creatorId}/plans/{planId}/dishes", creatorId, planId))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(4))
+                .andExpect(jsonPath("$.length()").value(7))
                 .andReturn()
                 .getResponse()
                 .getContentAsString();
@@ -108,7 +108,7 @@ class CreatorControllerTest {
         mockMvc.perform(post("/api/creators/{creatorId}/plans/{planId}/copy", creatorId, planId))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.name").value(planName + " (Kopie)"))
-                .andExpect(jsonPath("$.dishCount").value(4));
+                .andExpect(jsonPath("$.dishCount").value(7));
 
         String userPlansResponse = mockMvc.perform(get("/api/plans"))
                 .andExpect(status().isOk())

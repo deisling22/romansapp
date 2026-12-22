@@ -2,6 +2,10 @@
 
 :host {
   display: block;
+  // Swiped rows slide out to the screen edge.
+  margin-inline: -16px;
+  padding-inline: 16px;
+  overflow-x: clip;
 }
 
 .meal-schedule {
@@ -62,6 +66,15 @@ a {
   gap: 12px;
   padding: 8px 4px 14px;
   border-bottom: 1px solid var(--separator);
+  background: var(--bg);
+}
+
+.meal-card.done .badge {
+  animation: badge-pop 420ms cubic-bezier(0.2, 0.9, 0.3, 1.5);
+}
+
+@keyframes badge-pop {
+  from { opacity: 0; transform: scale(0.3) rotate(-12deg); }
 }
 
 .featured .meal-row {
@@ -298,70 +311,129 @@ a {
 
 .later-days ul {
   @include ios.grouped-list;
+  overflow: visible;
 }
 
-.later-days li {
-  display: grid;
-  grid-template-columns: 6.5rem minmax(0, 1fr) auto;
+.later-row {
+  display: flex;
   align-items: center;
-  gap: 12px;
-  min-height: 44px;
-  padding: 8px 16px;
+  background: var(--bg);
 }
 
-.later-days li + li {
-  border-top: 0.5px solid var(--separator);
+.later-row + .later-row {
+  border-top: 1px solid var(--separator);
 }
 
-.later-days a {
-  overflow: hidden;
-  color: var(--label);
-  font: var(--text-body);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.later-row a {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  padding: 9px 4px;
+  -webkit-touch-callout: none;
 }
 
-.later-when {
+.later-row img {
+  @include ios.thumb(56px);
+  border-radius: 14px;
+}
+
+.later-copy {
   display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+
+.later-copy strong {
   color: var(--label);
-  font: var(--text-subhead-strong);
+  font: var(--text-headline);
+  overflow-wrap: anywhere;
 }
 
-.later-when small {
+.later-status {
   color: var(--label-2);
-  font: var(--text-caption);
+  font: var(--text-footnote);
 }
 
-.dot {
-  display: grid;
-  width: 22px;
-  height: 22px;
-  place-items: center;
-  border-radius: 50%;
-  background: var(--fill);
-  color: var(--label-2);
-  font: var(--text-caption-strong);
-}
-
-.dot.available {
-  background: var(--green-soft);
+.later-status.available {
   color: var(--green);
 }
 
-.dot.on-list,
-.dot.leftovers {
-  background: var(--orange-soft);
-  color: var(--orange);
+.later-status.missing {
+  color: var(--tint-text);
 }
 
-.dot.missing {
-  background: var(--red-soft);
-  color: var(--red);
+.later-more {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  background: transparent;
+  color: var(--label-2);
+  cursor: pointer;
+}
+
+.later-menu {
+  display: grid;
+  gap: 12px;
+  padding-bottom: 12px;
+}
+
+.swipe-hint {
+  display: none;
+  margin: 0 4px 4px;
+}
+
+@media (pointer: coarse) {
+  .swipe-hint { display: block; }
+}
+
+.shopping-line {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--tint-text);
+  font: var(--text-caption-strong);
+}
+
+.shopping-line::before,
+.shopping-line::after {
+  flex: 1;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--yuzu);
+  content: '';
+}
+
+.next-shopping {
+  display: grid;
+  gap: 8px;
+  padding: 0 4px;
+}
+
+.next-shopping h3 {
+  margin: 12px 0 0;
 }
 
 .shopping-button {
-  @include ios.button-filled;
+  @include ios.button-tinted;
   width: 100%;
+}
+
+.empty-plan {
+  display: grid;
+  gap: 16px;
+  padding: 24px 4px;
+}
+
+.empty-plan p {
+  margin: 0;
+  color: var(--label-2);
+}
+
+.start-button {
+  @include ios.button-filled;
 }
 
 .refreshing {

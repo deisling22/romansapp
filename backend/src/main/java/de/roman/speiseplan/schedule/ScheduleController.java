@@ -1,5 +1,6 @@
 package de.roman.speiseplan.schedule;
 
+import de.roman.speiseplan.schedule.ScheduleDtos.EntryPositionDto;
 import de.roman.speiseplan.schedule.ScheduleDtos.MealSlotRequest;
 import de.roman.speiseplan.schedule.ScheduleDtos.ReplaceDishRequest;
 import de.roman.speiseplan.schedule.ScheduleDtos.ReplacementSuggestionDto;
@@ -49,9 +50,19 @@ public class ScheduleController {
     }
 
     @PostMapping("/api/plan-entries/{entryId}/skip")
+    public EntryPositionDto skip(@PathVariable Long entryId) {
+        return actionService.skip(entryId);
+    }
+
+    @PostMapping("/api/plan-entries/{entryId}/next")
+    public EntryPositionDto cookNext(@PathVariable Long entryId) {
+        return actionService.cookNext(entryId);
+    }
+
+    @PutMapping("/api/plan-entries/{entryId}/position")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void skip(@PathVariable Long entryId) {
-        actionService.skip(entryId);
+    public void restorePosition(@PathVariable Long entryId, @Valid @RequestBody EntryPositionDto position) {
+        actionService.restorePosition(entryId, position);
     }
 
     @PutMapping("/api/plan-entries/{entryId}/dish")

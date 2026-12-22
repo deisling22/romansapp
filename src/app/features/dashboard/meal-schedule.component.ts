@@ -1,17 +1,25 @@
-import { ChangeDetectionStrategy, Component, EventEmitter, Input, OnChanges, Output, SimpleChanges } from '@angular/core';
+import {
+  ChangeDetectionStrategy, Component, ElementRef, EventEmitter, Injector, Input, OnChanges, Output, SimpleChanges, afterNextRender,
+} from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import { Observable } from 'rxjs';
+import { EMPTY, Observable, Subject, catchError, concatMap, defer, finalize, tap } from 'rxjs';
 import { DashboardApiService } from '../../core/dashboard-api.service';
 import { GamificationService } from '../../core/gamification.service';
 import { toAbsoluteImageUrl } from '../../core/image-url';
-import { Home, MEAL_SLOT_LABELS, ReplacementSuggestion, Schedule, ScheduleDay, ScheduledMeal } from '../../core/models';
+import { EntryPosition, Home, MEAL_SLOT_LABELS, ReplacementSuggestion, Schedule, ScheduleDay, ScheduledMeal } from '../../core/models';
 import { NotificationService } from '../../core/notification.service';
+import { OnboardingService } from '../../core/onboarding.service';
 import { ScheduleApiService } from '../../core/schedule-api.service';
-import { DatePipe, DecimalPipe } from '@angular/common';
+import { recordFlip } from '../../shared/motion';
+import { StepperComponent } from '../../shared/stepper.component';
+import { SwipeActionsDirective } from '../../shared/swipe-actions.directive';
+import { DatePipe, DecimalPipe, NgTemplateOutlet } from '@angular/common';
 
 const REMINDER_STORAGE_KEY = 'mealSchedule.lastReminderDate';
+const SWIPED_STORAGE_KEY = 'mealSchedule.swiped';
 
 type Panel = { key: string; type: 'swap' | 'replace' };
+type MealRow = { key: string; day: ScheduleDay; meal: ScheduledMeal };
 
 @Component({
     selector: 'app-meal-schedule',
@@ -22,6 +30,9 @@ type Panel = { key: string; type: 'swap' | 'replace' };
         RouterLink,
         DatePipe,
         DecimalPipe,
+        NgTemplateOutlet,
+        StepperComponent,
+        SwipeActionsDirective,
     ],
 })
 export class MealScheduleComponent implements OnChanges {
@@ -47,6 +58,13 @@ export class MealScheduleComponent implements OnChanges {
   menuKey: string | null = null;
   suggestions: ReplacementSuggestion[] = [];
   suggestionsLoading = false;
+  shoppingDays = 0;
+  swipeHint = !localStorage.getItem(SWIPED_STORAGE_KEY);
+
+  private shoppingDaysTouched = false;
+  /** Moves are shown at once and sent one after the other. */
+  private readonly moves = new Subject<Observable<unknown>>();
+  private readonly movingIds = new Set<number>();
 
   constructor(
     private readonly scheduleApi: ScheduleApiService,
@@ -54,10 +72,22 @@ export class MealScheduleComponent implements OnChanges {
     private readonly gamification: GamificationService,
     private readonly notifications: NotificationService,
     private readonly router: Router,
-  ) {}
+    readonly onboarding: OnboardingService,
+    private readonly host: ElementRef<HTMLElement>,
+    private readonly injector: Injector,
+  ) {
+    this.moves.pipe(concatMap((move) => move)).subscribe();
+  }
 
   ngOnChanges(changes: SimpleChanges): void {
-    if (changes['schedule'] && this.schedule && !this.refreshing) {
+    if (!changes['schedule'] || !this.schedule) {
+      return;
+    }
+    if (!this.shoppingDaysTouched) {
+      this.shoppingDays = this.schedule.shoppingWindowDays;
+    }
+    this.glide();
+    if (!this.refreshing) {
       this.remindOncePerDay(this.schedule);
     }
   }
@@ -66,12 +96,45 @@ export class MealScheduleComponent implements OnChanges {
     return this.schedule?.days.slice(0, 2) ?? [];
   }
 
-  get laterDays(): ScheduleDay[] {
-    return this.schedule?.days.slice(2).filter((day) => day.meals.length > 0) ?? [];
+  get laterRows(): MealRow[] {
+    return this.schedule?.days.slice(2).flatMap((day) => day.meals.map((meal, index) => ({
+      key: this.mealKey(meal, index), day, meal,
+    }))) ?? [];
   }
 
   get hasMeals(): boolean {
     return this.schedule?.days.some((day) => day.meals.length > 0) ?? false;
+  }
+
+  get severalSlots(): boolean {
+    return new Set(this.schedule?.days.flatMap((day) => day.meals.map((meal) => meal.mealSlot))).size > 1;
+  }
+
+  /** Position of the line "Einkauf bis hier" in the later rows. */
+  get shoppingLineIndex(): number {
+    return this.laterRows.filter((row) => row.day.dayOffset < this.shoppingDays).length;
+  }
+
+  get shoppingMeals(): ScheduledMeal[] {
+    return this.schedule?.days.slice(0, this.shoppingDays)
+      .flatMap((day) => day.meals.filter((meal) => meal.status === 'PLANNED')) ?? [];
+  }
+
+  get shoppingMissingCount(): number {
+    return new Set(this.shoppingMeals.flatMap((meal) => this.missing(meal))).size;
+  }
+
+  setShoppingDays(days: number): void {
+    this.shoppingDaysTouched = true;
+    this.shoppingDays = days;
+    this.glide();
+  }
+
+  /** The plan repeats: only the first occurrence can be moved, and only if another dish could take its place. */
+  isMovable(meal: ScheduledMeal): boolean {
+    const planned = this.plannedMeals(meal);
+    return planned.find((entry) => entry.planEntryId === meal.planEntryId) === meal
+      && planned.some((entry) => entry.planEntryId !== meal.planEntryId);
   }
 
   dayLabel(day: ScheduleDay): string {
@@ -83,47 +146,32 @@ export class MealScheduleComponent implements OnChanges {
       case 2:
         return 'Übermorgen';
       default:
-        return `In ${day.dayOffset} Tagen`;
+        return new Intl.DateTimeFormat('de-DE', { weekday: 'long' }).format(new Date(`${day.date}T12:00`));
     }
   }
 
+  /** Stays the same while a dish moves through the days, so it can glide to its new place. */
   mealKey(meal: ScheduledMeal, index: number): string {
-    return `${meal.dayOffset}-${meal.mealSlot}-${index}`;
+    const occurrence = this.plannedMeals(meal).filter((entry) => entry.planEntryId === meal.planEntryId).indexOf(meal);
+    return occurrence >= 0 ? `${meal.planEntryId}-${occurrence}` : `${meal.dayOffset}-${meal.mealSlot}-${index}`;
   }
 
   readonly imageUrl = toAbsoluteImageUrl;
 
-  missingNames(meal: ScheduledMeal): string {
+  missing(meal: ScheduledMeal): string[] {
     return meal.missingIngredients
       .filter((ingredient) => ingredient.uncoveredQuantity > 0)
-      .map((ingredient) => ingredient.ingredientName)
-      .join(', ');
+      .map((ingredient) => ingredient.ingredientName);
   }
 
-  statusSymbol(meal: ScheduledMeal): string {
-    switch (meal.ingredientStatus) {
-      case 'AVAILABLE':
-        return '✓';
-      case 'ON_LIST':
-        return '≡';
-      case 'MISSING':
-        return '!';
-      default:
-        return '·';
-    }
+  missingNames(meal: ScheduledMeal): string {
+    const names = this.missing(meal);
+    return names.length > 4 ? `${names.slice(0, 3).join(', ')} und ${names.length - 3} weitere` : names.join(', ');
   }
 
-  statusLabel(meal: ScheduledMeal): string {
-    switch (meal.ingredientStatus) {
-      case 'AVAILABLE':
-        return 'Alles da';
-      case 'ON_LIST':
-        return 'Auf der Einkaufsliste';
-      case 'MISSING':
-        return `Fehlt: ${this.missingNames(meal)}`;
-      default:
-        return 'Keine Zutaten hinterlegt';
-    }
+  missingLabel(meal: ScheduledMeal): string {
+    const count = this.missing(meal).length;
+    return count === 1 ? '1 Zutat' : `${count} Zutaten`;
   }
 
   swapOptions(meal: ScheduledMeal): ScheduledMeal[] {
@@ -192,10 +240,47 @@ export class MealScheduleComponent implements OnChanges {
     );
   }
 
-  skip(meal: ScheduledMeal, key: string): void {
-    if (meal.planEntryId !== null) {
-      this.run(key, this.scheduleApi.skip(meal.planEntryId), `${meal.dishName} wurde nach hinten verschoben.`);
+  swipe(meal: ScheduledMeal, toEnd: boolean): void {
+    localStorage.setItem(SWIPED_STORAGE_KEY, 'true');
+    this.swipeHint = false;
+    this.move(meal, toEnd);
+  }
+
+  /** To the end of the plan or to the front; shown at once, with a way back. */
+  move(meal: ScheduledMeal, toEnd: boolean): void {
+    const entryId = meal.planEntryId;
+    if (entryId === null || this.busyKey || this.movingIds.has(entryId)) {
+      return;
     }
+    const before = this.schedule;
+    let previousPosition: EntryPosition | undefined;
+    this.movingIds.add(entryId);
+    this.menuKey = null;
+    this.panel = null;
+    this.errorMessage = '';
+    this.successMessage = '';
+    this.glide();
+    this.schedule = this.reordered(meal, toEnd);
+    this.notifications.show(
+      toEnd ? `${meal.dishName} wurde ans Ende verschoben.` : `${meal.dishName} ist als Nächstes dran.`,
+      'success',
+      6000,
+      {
+        label: 'Rückgängig',
+        run: () => this.enqueue(entryId, defer(() => previousPosition
+          ? this.scheduleApi.restorePosition(entryId, previousPosition) : EMPTY)),
+      },
+    );
+    this.enqueue(
+      entryId,
+      (toEnd ? this.scheduleApi.skip(entryId) : this.scheduleApi.cookNext(entryId))
+        .pipe(tap((position) => (previousPosition = position))),
+      () => {
+        this.glide();
+        this.schedule = before;
+        this.notifications.dismiss();
+      },
+    );
   }
 
   swap(meal: ScheduledMeal, key: string, otherEntryId: string): void {
@@ -230,7 +315,7 @@ export class MealScheduleComponent implements OnChanges {
     }
     this.generatingList = true;
     this.errorMessage = '';
-    this.scheduleApi.generateUpcomingShoppingList().subscribe({
+    this.scheduleApi.generateUpcomingShoppingList(this.shoppingDays).subscribe({
       next: () => {
         this.generatingList = false;
         void this.router.navigate(['/shopping-list']);
@@ -240,6 +325,53 @@ export class MealScheduleComponent implements OnChanges {
         this.errorMessage = 'Die Einkaufsliste konnte nicht erstellt werden.';
       },
     });
+  }
+
+  private enqueue(entryId: number, request: Observable<unknown>, rollback?: () => void): void {
+    this.movingIds.add(entryId);
+    this.moves.next(request.pipe(
+      catchError(() => {
+        rollback?.();
+        this.errorMessage = 'Die Änderung konnte nicht gespeichert werden.';
+        return EMPTY;
+      }),
+      finalize(() => {
+        this.movingIds.delete(entryId);
+        // Reloading in between would briefly bring back the old order.
+        if (!this.movingIds.size) {
+          this.changed.emit(undefined);
+        }
+      }),
+    ));
+  }
+
+  private plannedMeals(sample: ScheduledMeal): ScheduledMeal[] {
+    return this.schedule?.days.flatMap((day) => day.meals.filter((meal) =>
+      meal.status === 'PLANNED' && meal.planEntryId !== null && meal.mealSlot === sample.mealSlot)) ?? [];
+  }
+
+  /** Preview of the new order until the server answers with the exact plan. */
+  private reordered(moved: ScheduledMeal, toEnd: boolean): Schedule | null {
+    const places = this.plannedMeals(moved);
+    const others = places.filter((meal, index) => meal.planEntryId !== moved.planEntryId
+      && places.findIndex((entry) => entry.planEntryId === meal.planEntryId) === index);
+    const order = toEnd ? [...others, moved] : [moved, ...others];
+    return this.schedule && {
+      ...this.schedule,
+      days: this.schedule.days.map((day) => ({
+        ...day,
+        meals: day.meals.map((meal) => {
+          const place = places.indexOf(meal);
+          return place < 0 ? meal : {
+            ...order[place % order.length], dayOffset: meal.dayOffset, nextToCook: meal.nextToCook,
+          };
+        }),
+      })),
+    };
+  }
+
+  private glide(): void {
+    afterNextRender(recordFlip(this.host.nativeElement), { injector: this.injector });
   }
 
   private run(

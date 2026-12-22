@@ -159,11 +159,13 @@ betraegt $2\,g \times \text{Koerpergewicht in kg}$ pro Tag.
   Liste ist in Laufreihenfolge gruppiert.
 - **Bald verbrauchen:** Bestand, der in hoechstens 3 Tagen ablaeuft. Was der Plan rechtzeitig
   verbraucht, gilt als "eingeplant" und braucht keinen Vorschlag.
-- **Einkaufsfenster:** `ceil(7 / shoppingTripsPerWeek)` Tage (Standard 2 Einkaeufe/Woche ->
-  4 Tage). Die Liste ergaenzt nur, was weder im Vorrat noch auf der Liste ist (idempotent),
+- **Einkaufsfenster:** die zuletzt gewaehlte Anzahl Tage (`UserProfile.shoppingDays`), sonst
+  `ceil(7 / shoppingTripsPerWeek)` (Standard 2 Einkaeufe/Woche -> 4 Tage). Wer die Einkaeufe
+  pro Woche aendert, setzt die gemerkte Anzahl zurueck. Die Liste ergaenzt nur, was weder im Vorrat noch auf der Liste ist (idempotent),
   plus Grundbedarf (`StapleItem`). Stueck-Einheiten werden auf ganze Stueck aufgerundet.
-- **Tauschen** tauscht die Gerichte zweier Eintraege (Positionen bleiben), **Spaeter**
-  schiebt einen Eintrag ans Ende seines Plans, **Ersetzen** setzt ein Katalog-Gericht
+- **Tauschen** tauscht die Gerichte zweier Eintraege (Positionen bleiben), **Ans Ende**
+  und **Als Naechstes** verschieben einen Eintrag in seinem Plan (Antwort: alte Position fuer
+  "Rueckgaengig"), **Ersetzen** setzt ein Katalog-Gericht
   ausserhalb der aktiven Plaene ein (sortiert nach Vorratsabdeckung).
 - **Erinnerungen:** Bis echte Push-Nachrichten (siehe `07-push-benachrichtigungen.md`)
   umgesetzt sind, zeigt das Dashboard einmal pro Tag einen In-App-Hinweis zu
@@ -182,14 +184,19 @@ POST   /api/plans/{planId}/dishes            multipart/form-data: name, image
 POST   /api/plans/{planId}/entries           { dishId, mealSlot? }   (Katalog-Gericht uebernehmen)
 PATCH  /api/plan-entries/{entryId}/cook      (?view=home: Antwort ist der frische Startscreen-Zustand)
 POST   /api/plan-entries/{entryId}/swap      { otherEntryId }
-POST   /api/plan-entries/{entryId}/skip
+POST   /api/plan-entries/{entryId}/skip      (ans Ende; Antwort: { sortOrder, priorityOrder })
+POST   /api/plan-entries/{entryId}/next      (als Naechstes; Antwort wie skip)
+PUT    /api/plan-entries/{entryId}/position  { sortOrder, priorityOrder }   (Rueckgaengig)
 PUT    /api/plan-entries/{entryId}/dish      { dishId }
 PUT    /api/plan-entries/{entryId}/meal-slot { mealSlot }
 GET    /api/plan-entries/{entryId}/replacement-suggestions
 POST   /api/plan-entries/{entryId}/missing-to-shopping-list
 
 GET    /api/schedule?days=7                  (max. 14)
-POST   /api/schedule/shopping-list?days=     (Standard: Einkaufsfenster)
+POST   /api/schedule/shopping-list?days=     (Standard: Einkaufsfenster; days wird gemerkt)
+
+GET    /api/starter-plans?tags=              (passende Plaene + Ersatzgerichte fuer die Einrichtung)
+POST   /api/starter-plans                    { name, dishIds, sourcePlanId? }
 
 GET    /api/staples
 POST   /api/staples

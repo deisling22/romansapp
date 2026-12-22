@@ -43,6 +43,10 @@ public class UserProfile {
     @Column(name = "shopping_trips_per_week", nullable = false)
     private int shoppingTripsPerWeek = 2;
 
+    /** Last chosen shopping window; null derives it from the trips per week. */
+    @Column(name = "shopping_days")
+    private Integer shoppingDays;
+
     @Column(name = "cost_tracking_enabled", nullable = false)
     private boolean costTrackingEnabled = false;
 
@@ -155,5 +159,13 @@ public class UserProfile {
 
     public void setShoppingTripsPerWeek(int shoppingTripsPerWeek) {
         this.shoppingTripsPerWeek = shoppingTripsPerWeek;
+    }
+
+    public Integer getShoppingDays() {
+        return shoppingDays;
+    }
+
+    public void setShoppingDays(Integer shoppingDays) {
+        this.shoppingDays = shoppingDays;
     }
 }

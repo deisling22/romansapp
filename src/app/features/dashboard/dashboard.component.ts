@@ -7,14 +7,13 @@ import { OnboardingService } from '../../core/onboarding.service';
 import { RecommendationApiService } from '../../core/recommendation-api.service';
 import { DishMatchComponent } from '../../shared/dish-match.component';
 import { ShoppingListOutboxService } from '../../core/shopping-list-outbox.service';
-import { SnapshotCacheService } from '../../core/snapshot-cache.service';
+import { HOME_SNAPSHOT, SnapshotCacheService } from '../../core/snapshot-cache.service';
 import { UseSoonCardComponent } from '../pantry/use-soon-card.component';
 import { MealScheduleComponent } from './meal-schedule.component';
 import { WeekNutritionComponent } from './week-nutrition.component';
 import { RouterLink } from '@angular/router';
 import { DecimalPipe } from '@angular/common';
 
-const HOME_SNAPSHOT = 'home';
 const RECOMMENDATIONS_SNAPSHOT = 'recommendations';
 
 @Component({

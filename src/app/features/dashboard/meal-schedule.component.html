@@ -23,9 +23,10 @@
   }
 
   @if (!loading && schedule && !hasMeals) {
-    <p class="status">
-      Noch keine Gerichte geplant. Aktiviere unter <a routerLink="/plans">Pläne</a> einen oder mehrere Pläne.
-    </p>
+    <div class="empty-plan">
+      <p>Noch nichts geplant. Such dir einen fertigen Plan aus und pass ihn an.</p>
+      <button type="button" class="start-button" (click)="onboarding.restart()">Plan aussuchen</button>
+    </div>
   }
 
   @for (day of focusDays; track day.dayOffset) {
@@ -34,12 +35,22 @@
         @if (day.dayOffset) {
           <h3>{{ dayLabel(day) }} <small>{{ day.date | date: 'dd.MM.' }}</small></h3>
         }
-        @for (meal of day.meals; track $index) {
+        @for (meal of day.meals; track mealKey(meal, $index)) {
           @let key = mealKey(meal, $index);
-          <article class="meal-card" [class.featured]="meal.nextToCook" [class.done]="meal.status !== 'PLANNED'">
+          @let movable = isMovable(meal);
+          <article
+            class="meal-card"
+            [class.featured]="meal.nextToCook"
+            [class.done]="meal.status !== 'PLANNED'"
+            [attr.data-flip]="key"
+            appSwipeActions
+            [swipeLeftLabel]="movable ? 'Ans Ende' : ''"
+            [swipeRightLabel]="movable && !meal.nextToCook ? 'Als Nächstes' : ''"
+            (swipedLeft)="swipe(meal, true)"
+            (swipedRight)="swipe(meal, false)">
             <div class="meal-row">
               @if (meal.imageUrl) {
-                <img [src]="imageUrl(meal.imageUrl, meal.dishName)" alt="" [attr.fetchpriority]="meal.nextToCook ? 'high' : 'auto'" />
+                <img [src]="imageUrl(meal.imageUrl, meal.dishName)" alt="" draggable="false" [attr.fetchpriority]="meal.nextToCook ? 'high' : 'auto'" />
               }
               <div class="meal-copy">
                 <span class="slot">{{ slotLabels[meal.mealSlot] }}</span>
@@ -77,7 +88,7 @@
 
             @if (meal.status === 'PLANNED') {
               @if (meal.ingredientStatus === 'MISSING') {
-                <p class="hint missing-hint">Fehlt: {{ missingNames(meal) }}</p>
+                <p class="hint missing-hint"><strong>{{ missing(meal).length === 1 ? 'Es fehlt' : 'Es fehlen' }}:</strong> {{ missingNames(meal) }}</p>
               }
               @if (meal.advancePrepNote) {
                 <p class="hint prep-hint">Vorbereitung: {{ meal.advancePrepNote }}</p>
@@ -88,7 +99,7 @@
               <div class="meal-actions">
                 @if (meal.ingredientStatus === 'MISSING') {
                   <button class="primary" type="button" [disabled]="busyKey !== null" (click)="addMissing(meal, key)">
-                    Fehlende Zutaten auf die Liste
+                    {{ missingLabel(meal) }} auf die Liste
                   </button>
                 } @else if (meal.ingredientStatus === 'ON_LIST') {
                   <a class="primary" routerLink="/shopping-list">Zum Einkauf</a>
@@ -101,20 +112,125 @@
                   [attr.aria-label]="'Weitere Aktionen für ' + meal.dishName"
                   (click)="toggleMenu(key)">Mehr</button>
               </div>
+              <ng-container [ngTemplateOutlet]="mealMenu" [ngTemplateOutletContext]="{ $implicit: meal, key, movable }" />
+            }
+          </article>
+        }
+      </div>
+    }
+  }
 
+  @if (laterRows.length) {
+    <div class="later-days">
+      <h3>Danach</h3>
+      @if (swipeHint && laterRows.length > 1) {
+        <p class="hint swipe-hint"><span aria-hidden="true">←</span> Wische ein Gericht ans Ende oder nach vorn <span aria-hidden="true">→</span></p>
+      }
+      <ul>
+        @for (row of laterRows; track row.key) {
+          @let meal = row.meal;
+          @let movable = isMovable(meal);
+          @if ($index === shoppingLineIndex) {
+            <li class="shopping-line" data-flip="shopping-line">Einkauf bis hier</li>
+          }
+          <li
+            class="later-row"
+            [attr.data-flip]="row.key"
+            appSwipeActions
+            [swipeLeftLabel]="movable ? 'Ans Ende' : ''"
+            [swipeRightLabel]="movable ? 'Als Nächstes' : ''"
+            (swipedLeft)="swipe(meal, true)"
+            (swipedRight)="swipe(meal, false)">
+            <a [routerLink]="['/dishes', meal.dishId]" draggable="false">
+              @if (meal.imageUrl) { <img [src]="imageUrl(meal.imageUrl, meal.dishName)" alt="" loading="lazy" draggable="false" /> }
+              <span class="later-copy">
+                <span class="slot">{{ dayLabel(row.day) }}@if (severalSlots) { · {{ slotLabels[meal.mealSlot] }} }</span>
+                <strong>{{ meal.dishName }}</strong>
+                @if (meal.status === 'LEFTOVERS') {
+                  <span class="later-status">Reste vom Vortag</span>
+                } @else {
+                  @switch (meal.ingredientStatus) {
+                    @case ('AVAILABLE') { <span class="later-status available">Alles da</span> }
+                    @case ('ON_LIST') { <span class="later-status">Auf der Einkaufsliste</span> }
+                    @case ('MISSING') { <span class="later-status missing">{{ missingLabel(meal) }} {{ missing(meal).length === 1 ? 'fehlt' : 'fehlen' }}</span> }
+                  }
+                }
+              </span>
+            </a>
+            @if (meal.status === 'PLANNED') {
+              <button
+                type="button"
+                class="later-more"
+                [attr.aria-expanded]="menuKey === row.key"
+                [attr.aria-label]="'Weitere Aktionen für ' + meal.dishName"
+                (click)="toggleMenu(row.key)"><span aria-hidden="true">•••</span></button>
+            }
+          </li>
+          @if (menuKey === row.key) {
+            <li class="later-menu">
+              <ng-container [ngTemplateOutlet]="mealMenu" [ngTemplateOutletContext]="{ $implicit: meal, key: row.key, movable }" />
+            </li>
+          }
+        }
+        @if (shoppingLineIndex === laterRows.length) {
+          <li class="shopping-line" data-flip="shopping-line">Einkauf bis hier</li>
+        }
+      </ul>
+    </div>
+  }
+
+  @if (hasMeals) {
+    <section class="next-shopping" aria-labelledby="next-shopping-title">
+      <h3 id="next-shopping-title">Nächster Einkauf für</h3>
+      <app-stepper
+        label="Einkaufszeitraum"
+        singular="Tag"
+        plural="Tage"
+        decreaseLabel="Einen Tag weniger"
+        increaseLabel="Einen Tag mehr"
+        [max]="7"
+        [value]="shoppingDays"
+        (valueChange)="setShoppingDays($event)" />
+      <p class="hint" aria-live="polite">
+        {{ shoppingMeals.length }} {{ shoppingMeals.length === 1 ? 'Gericht' : 'Gerichte' }} bis {{ dayLabel(schedule!.days[shoppingDays - 1]) }} ·
+        @if (shoppingMissingCount) {
+          {{ shoppingMissingCount }} {{ shoppingMissingCount === 1 ? 'Zutat fehlt' : 'Zutaten fehlen' }}
+        } @else {
+          alles da oder auf der Liste
+        }
+      </p>
+      @if (shoppingMissingCount) {
+        <button type="button" class="shopping-button" [disabled]="generatingList" (click)="generateShoppingList()">
+          {{ generatingList ? 'Wird erstellt ...' : 'Einkaufsliste erstellen' }}
+        </button>
+      } @else {
+        <a class="shopping-button" routerLink="/shopping-list">Zur Einkaufsliste</a>
+      }
+    </section>
+  }
+</section>
+
+<ng-template #mealMenu let-meal let-key="key" let-movable="movable">
               @if (menuKey === key) {
                 <div class="more-menu" role="group" [attr.aria-label]="'Aktionen für ' + meal.dishName">
                   <button type="button" [disabled]="busyKey !== null" (click)="cook(meal, key)">
                     <span aria-hidden="true">✓</span> Als gekocht markieren
                   </button>
+                  @if (movable && !meal.nextToCook) {
+                    <button type="button" [disabled]="busyKey !== null" (click)="move(meal, false)">
+                      <span aria-hidden="true">↑</span> Als Nächstes kochen
+                    </button>
+                  }
+                  @if (movable) {
+                    <button type="button" [disabled]="busyKey !== null" (click)="move(meal, true)">
+                      <span aria-hidden="true">↓</span> Ans Ende verschieben
+                    </button>
+                  }
                   <button type="button" [disabled]="busyKey !== null" (click)="togglePanel(key, 'swap', meal)">
                     <span aria-hidden="true">⇄</span> Mit anderem Tag tauschen
                   </button>
                   <button type="button" [disabled]="busyKey !== null" (click)="togglePanel(key, 'replace', meal)">
                     <span aria-hidden="true">↻</span> Durch anderes Gericht ersetzen
-                  </button>
-                  <button type="button" [disabled]="busyKey !== null" (click)="skip(meal, key)">
-                    <span aria-hidden="true">→</span> Später kochen
                   </button>
                 </div>
               }
@@ -161,47 +277,4 @@
                   </ul>
                 </div>
               }
-            }
-          </article>
-        }
-      </div>
-    }
-  }
-
-  @if (laterDays.length) {
-    <div class="later-days">
-      <h3>Danach</h3>
-      <ul>
-        @for (day of laterDays; track day.dayOffset) {
-          @for (meal of day.meals; track $index) {
-            <li>
-              <span class="later-when">
-                {{ dayLabel(day) }}
-                <small>{{ slotLabels[meal.mealSlot] }}</small>
-              </span>
-              <a [routerLink]="['/dishes', meal.dishId]">{{ meal.dishName }}</a>
-              @if (meal.status === 'LEFTOVERS') {
-                <span class="dot leftovers" role="img" aria-label="Reste">↺</span>
-              } @else {
-                <span
-                  class="dot"
-                  role="img"
-                  [class.available]="meal.ingredientStatus === 'AVAILABLE'"
-                  [class.on-list]="meal.ingredientStatus === 'ON_LIST'"
-                  [class.missing]="meal.ingredientStatus === 'MISSING'"
-                  [attr.aria-label]="statusLabel(meal)"
-                  [attr.title]="statusLabel(meal)">{{ statusSymbol(meal) }}</span>
-              }
-            </li>
-          }
-        }
-      </ul>
-    </div>
-  }
-
-  @if (hasMeals) {
-    <button type="button" class="shopping-button" [disabled]="generatingList" (click)="generateShoppingList()">
-      {{ generatingList ? 'Wird erstellt ...' : 'Einkaufsliste für die nächsten ' + schedule!.shoppingWindowDays + ' Tage' }}
-    </button>
-  }
-</section>
+</ng-template>

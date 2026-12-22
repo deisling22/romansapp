@@ -1,12 +1,15 @@
 <router-outlet></router-outlet>
 
-@if (!publicPollPage && (onboarding.visible$ | async)) {
-  <app-onboarding-tour></app-onboarding-tour>
+@if (!publicPollPage && (onboardingComponent$ | async); as onboardingComponent) {
+  <ng-container [ngComponentOutlet]="onboardingComponent" />
 }
 
 @if (notifications.notification$ | async; as notification) {
-  <div class="app-toast" [class.success]="notification.type === 'success'" role="status" aria-live="polite">
+  <div class="app-toast" [class.success]="notification.type === 'success'" role="status" aria-live="polite" animate.leave="toast-leave">
     <span>{{ notification.message }}</span>
+    @if (notification.action; as action) {
+      <button type="button" class="toast-action" (click)="notifications.runAction()">{{ action.label }}</button>
+    }
     <button type="button" aria-label="Benachrichtigung schließen" (click)="notifications.dismiss()">×</button>
   </div>
 }

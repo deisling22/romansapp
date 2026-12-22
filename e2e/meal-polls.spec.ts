@@ -95,7 +95,7 @@ test('public voting needs no login, hides onboarding, and allows named ranking c
   await page.goto('/#/vote/public-poll-id');
   await expect(page.getByRole('heading', { name: 'Deine Wunschreihenfolge' })).toBeVisible();
   await expect(page.getByRole('navigation', { name: 'Hauptnavigation' })).toHaveCount(0);
-  await expect(page.locator('app-onboarding-tour')).toHaveCount(0);
+  await expect(page.locator('app-onboarding')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Rangliste absenden' })).toBeDisabled();
   await page.getByRole('button', { name: 'Salat nach oben' }).click();
   await page.getByRole('button', { name: 'Salat nach oben' }).click();

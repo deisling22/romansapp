@@ -115,7 +115,7 @@ public class ScheduleService {
 
     @Transactional(readOnly = true)
     public ScheduleDto toDto(Schedule schedule) {
-        int windowDays = shoppingWindowDays(profileService.getProfile());
+        int windowDays = profileService.getProfile().shoppingDays();
         ScheduledMeal next = schedule.meals().stream()
             .filter(meal -> meal.status() == MealStatus.PLANNED)
             .findFirst().orElse(null);
@@ -262,11 +262,6 @@ public class ScheduleService {
                 .findFirst()
                 .map(List::of)
                 .orElse(List.of());
-    }
-
-    public static int shoppingWindowDays(ProfileDto profile) {
-        int trips = Math.max(1, Math.min(7, profile.shoppingTripsPerWeek()));
-        return (int) Math.ceil(7.0 / trips);
     }
 
     /** Pantry stock per canonical ingredient key, in base units. */

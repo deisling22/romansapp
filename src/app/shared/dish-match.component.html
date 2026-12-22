@@ -1,6 +1,6 @@
 <button type="button" class="launch" [disabled]="loading || saving || !!poll && !voter.trim()" (click)="start()">{{ label }}</button>
-<dialog #dialog aria-label="Gerichte-Match" (cancel)="saving && $event.preventDefault()" (close)="resetDrag()">
-  <div class="deck" (keydown.arrowleft)="choose(false)" (keydown.arrowright)="choose(true)">
+<dialog #dialog aria-label="Gerichte-Match" (cancel)="saving && $event.preventDefault()">
+  <div class="deck" (keydown.arrowleft)="deck?.choose(false)" (keydown.arrowright)="deck?.choose(true)">
     <header>
       <button type="button" aria-label="Match schließen" [disabled]="saving" (click)="dialog.close()">×</button>
       <strong>{{ poll ? voter : 'Gerichte-Match' }}</strong>
@@ -28,16 +28,8 @@
       </section>
     } @else if (cards[decisions.length]; as card) {
       <div class="counter">{{ decisions.length + 1 }} von {{ cards.length }} · {{ liked.length }} gefallen dir</div>
-      <article (pointerdown)="begin($event)" (pointermove)="move($event)" (pointerup)="end($event)" (pointercancel)="resetDrag()"
-        [style.transform]="'translateX(' + offset + 'px) rotate(' + offset / 25 + 'deg)'">
-        @if (card.imageUrl) { <img [src]="image(card.imageUrl, card.name)" alt="" draggable="false" /> }
-        @if (offset) { <b [class.yes]="offset > 0" [style.opacity]="Math.min(1, Math.abs(offset) / 65)">{{ offset > 0 ? 'Mag ich' : 'Nein' }}</b> }
-        <div class="caption" aria-live="polite"><h2>{{ card.name }}</h2>@if (card.prepMinutes) { {{ card.prepMinutes }} Min. }</div>
-      </article>
-      <footer>
-        <button type="button" (click)="choose(false)">← Nein</button>
-        <button type="button" class="yes" (click)="choose(true)">Mag ich →</button>
-      </footer>
+      @let next = cards[decisions.length + 1] ?? null;
+      <app-swipe-deck [card]="card" [nextAfterYes]="next" [nextAfterNo]="next" [hint]="!decisions.length" (decided)="decide($event)" />
       @if (!poll) { <button type="button" [disabled]="!liked.length" (click)="review = true">Auswahl abschließen</button> }
     } @else { <p role="status">{{ error || 'Keine Gerichte zur Auswahl.' }}</p> }
   </div>

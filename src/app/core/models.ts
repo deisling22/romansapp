@@ -52,6 +52,34 @@ export interface Schedule {
   shoppingWindowDays: number;
 }
 
+/** Place of a dish in its plan; sent back unchanged to undo a move. */
+export interface EntryPosition {
+  sortOrder: number;
+  priorityOrder: number | null;
+}
+
+export interface StarterDish {
+  id: number;
+  name: string;
+  imageUrl: string;
+  prepMinutes: number | null;
+}
+
+export interface StarterPlan {
+  /** Null for the mix from the whole catalog. */
+  sourcePlanId: number | null;
+  name: string;
+  creatorName: string | null;
+  dishes: StarterDish[];
+}
+
+export interface StarterPlans {
+  plans: StarterPlan[];
+  /** Matching dishes to swap in; may also contain dishes of the plans. */
+  alternatives: StarterDish[];
+  activePlanNames: string[];
+}
+
 export interface ReplacementSuggestion {
   dishId: number;
   name: string;
@@ -293,6 +321,8 @@ export interface Profile {
   activityLevel: number | null;
   householdSize: number;
   shoppingTripsPerWeek: number;
+  /** How many days the last shopping list covered; null follows the trips per week. */
+  shoppingDays?: number | null;
   costTrackingEnabled?: boolean;
   weeklyBudgetEur?: number | null;
 }

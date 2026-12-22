@@ -1,0 +1,35 @@
+<div #stage class="stage">
+  @if (nextAfterYes(); as next) {
+    <div class="card behind after-yes" aria-hidden="true">
+      <img [src]="image(next.imageUrl, next.name)" alt="" />
+    </div>
+  }
+  @if (nextAfterNo(); as next) {
+    <div class="card behind after-no" aria-hidden="true">
+      <img [src]="image(next.imageUrl, next.name)" alt="" />
+    </div>
+  }
+  <div aria-live="polite">
+    @for (current of [card()]; track current.id) {
+      <article #front class="card front" [class.hint]="hint()">
+        <img [src]="image(current.imageUrl, current.name)" alt="" draggable="false" />
+        <span class="badge yes" [attr.data-label]="yesLabel()" aria-hidden="true"></span>
+        <span class="badge no" [attr.data-label]="noLabel()" aria-hidden="true"></span>
+        <div class="caption">
+          <h2>{{ current.name }}</h2>
+          @if (current.prepMinutes) { {{ current.prepMinutes }} Min. }
+        </div>
+      </article>
+    }
+  </div>
+  @for (gone of leaving(); track gone.key) {
+    <div class="card leaving" [class.yes]="gone.yes" [style.--from.px]="gone.from" aria-hidden="true" (animationend)="removeLeaving(gone.key)">
+      <img [src]="image(gone.card.imageUrl, gone.card.name)" alt="" />
+      <div class="caption"><p>{{ gone.card.name }}</p></div>
+    </div>
+  }
+</div>
+<div class="choices">
+  <button type="button" (click)="choose(false)"><span aria-hidden="true">←</span> {{ noLabel() }}</button>
+  <button type="button" class="yes" (click)="choose(true)">{{ yesLabel() }} <span aria-hidden="true">→</span></button>
+</div>

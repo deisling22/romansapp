@@ -4,6 +4,7 @@ import { BehaviorSubject } from 'rxjs';
 export interface AppNotification {
   message: string;
   type: 'info' | 'success';
+  action?: { label: string; run: () => void };
 }
 
 @Injectable({ providedIn: 'root' })
@@ -13,10 +14,16 @@ export class NotificationService {
 
   readonly notification$ = this.notificationSubject.asObservable();
 
-  show(message: string, type: AppNotification['type'] = 'info', durationMs = 5000): void {
+  show(message: string, type: AppNotification['type'] = 'info', durationMs = 5000, action?: AppNotification['action']): void {
     this.clearDismissTimer();
-    this.notificationSubject.next({ message, type });
+    this.notificationSubject.next({ message, type, action });
     this.dismissTimer = setTimeout(() => this.dismiss(), durationMs);
+  }
+
+  runAction(): void {
+    const action = this.notificationSubject.value?.action;
+    this.dismiss();
+    action?.run();
   }
 
   dismiss(): void {

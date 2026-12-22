@@ -43,22 +43,26 @@ unveraendert.
 der Backend-Origin plus der relativen `imageUrl` gebildet; niemals eine lokale Dateipfad-URL
 in HTML verwenden.
 
-## Kern-Workflows (Stand 17.11.2026)
+## Kern-Workflows (Stand 22.12.2026)
 
 Massgeblich sind die "Leitlinien fuer den Kreislauf" in `00-projekt-uebersicht.md`.
 
 - **Heute (`/`):** Reihenfolge "Als Naechstes" -> "Bald verbrauchen" -> Einkauf/Vorrat ->
   "Heute gegessen" (Naehrwerte, Kosten) -> "Fuer dich". Der Plan laedt unabhaengig von den
   Zahlen. Mahlzeit-Karte: "Jetzt kochen" (fuehrt mit `?cook=1` in den Kochmodus des Gerichts),
-  bei fehlenden Zutaten "Fehlende auf Liste", sonst nur "Mehr" (Als gekocht markieren,
-  Tauschen, Ersetzen, Spaeter). Gekochte Karten sind kompakt.
+  bei fehlenden Zutaten "N Zutaten auf die Liste", sonst nur "Mehr" (Als gekocht markieren,
+  Als Naechstes, Ans Ende, Tauschen, Ersetzen). Gekochte Karten sind kompakt.
+  Wischen nach links = ans Ende, nach rechts = als Naechstes
+  (`shared/swipe-actions.directive.ts`), jeweils sofort sichtbar und mit "Rueckgaengig".
+  "Naechster Einkauf fuer": Stepper mit der zuletzt genutzten Anzahl Tage; die Linie
+  "Einkauf bis hier" zeigt in der Liste, welche Gerichte dazugehoeren.
 - **Gericht (`/dishes/:id`):** "Jetzt kochen" / "Als gekocht markieren", "Zum Plan hinzufuegen"
   (Planauswahl; `?plan=<id>` waehlt vor), Vorratsabgleich vom Server
   (`/availability`), Kochmodus endet mit "Fertig – gekocht".
 - **Einkauf (`/shopping-list`):** ein Eingabefeld ("2 Zwiebeln", "500 g Hackfleisch",
   `core/quick-add.ts`) mit Vorschlaegen aus dem Zutatenkatalog; Liste nach Warengruppen;
   Antippen = im Wagen, Wischen nach links oder "×" = entfernen
-  (`shared/swipe-to-remove.directive.ts`); angehefteter Knopf "Einkauf abschliessen";
+  (`shared/swipe-actions.directive.ts`); angehefteter Knopf "Einkauf abschliessen";
   Packungshinweis ("1 × 250 g"), wenn mehr im Vorrat landet als das Rezept braucht.
   Kein automatisches Buchen beim Verlassen, keine Erinnerungs-Toasts.
 - **Vorrat (`/pantry`):** eigenes Tab. Ein Eingabefeld zum Ergaenzen, Menge und Ablaufdatum
@@ -67,9 +71,12 @@ Massgeblich sind die "Leitlinien fuer den Kreislauf" in `00-projekt-uebersicht.m
   Vorrat mit Begruendung ("verbraucht Haehnchen + Sahne · 1 Zutat fehlt") und den Aktionen
   "Heute einplanen" (bzw. naechster offener Tag), "Fehlendes auf Liste", "Weniger davon".
 - **Plaene:** Im Plan fuehrt "Aus Gerichten waehlen" in den Katalog (`/dishes?plan=<id>`).
-- **Einrichtung beim ersten Start (`features/onboarding`):** drei Fragen statt Feature-Tour –
-  Haushaltsgroesse + Einkaeufe pro Woche, Geschmack (Tags), Startplan. Danach ist "Heute"
-  gefuellt.
+- **Einrichtung beim ersten Start (`features/onboarding`, wird erst bei Bedarf geladen):**
+  Vorlieben antippen -> passenden Plan uebernehmen -> Gerichte per Wischen behalten oder
+  tauschen (`shared/swipe-deck.component.ts`) -> Personenzahl. Gespeichert wird erst mit
+  "Los geht's"; bis dahin ist jeder Schritt umkehrbar. Danach ist "Heute" gefuellt.
+- **Bewegung (`shared/motion.ts`):** Listenzeilen mit `data-flip` gleiten an ihren neuen Platz.
+  Bewegung zeigt immer, was sich geaendert hat; bei `prefers-reduced-motion` entfaellt sie.
 
 ## Reaktivitaet
 

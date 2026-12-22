@@ -2,7 +2,7 @@ import { Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment';
-import { MealPlan, MealSlot, ReplacementSuggestion, Schedule, ShoppingListItem, StapleItem } from './models';
+import { EntryPosition, MealPlan, MealSlot, ReplacementSuggestion, Schedule, ShoppingListItem, StapleItem } from './models';
 
 @Injectable({ providedIn: 'root' })
 export class ScheduleApiService {
@@ -23,8 +23,18 @@ export class ScheduleApiService {
     return this.http.post<void>(`${this.apiUrl}/plan-entries/${planEntryId}/swap`, { otherEntryId });
   }
 
-  skip(planEntryId: number): Observable<void> {
-    return this.http.post<void>(`${this.apiUrl}/plan-entries/${planEntryId}/skip`, {});
+  /** Moves the dish to the end of its plan. */
+  skip(planEntryId: number): Observable<EntryPosition> {
+    return this.http.post<EntryPosition>(`${this.apiUrl}/plan-entries/${planEntryId}/skip`, {});
+  }
+
+  /** Moves the dish to the front of its plan. */
+  cookNext(planEntryId: number): Observable<EntryPosition> {
+    return this.http.post<EntryPosition>(`${this.apiUrl}/plan-entries/${planEntryId}/next`, {});
+  }
+
+  restorePosition(planEntryId: number, position: EntryPosition): Observable<void> {
+    return this.http.put<void>(`${this.apiUrl}/plan-entries/${planEntryId}/position`, position);
   }
 
   replaceDish(planEntryId: number, dishId: number): Observable<void> {

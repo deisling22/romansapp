@@ -207,7 +207,7 @@ class MealPollControllerTest {
         assertThat(planned(owner)).startsWith(preferred.get(1), preferred.get(2), owner.entries().getFirst());
         assertThat(jdbc.queryForObject("select priority_order from plan_entry where id = ?", Integer.class, preferred.getFirst())).isNull();
         mvc.perform(post("/api/plan-entries/" + preferred.get(1) + "/skip").header("Authorization", owner.token()))
-                .andExpect(status().isNoContent());
+                .andExpect(status().isOk());
         assertThat(planned(owner)).startsWith(preferred.get(2), owner.entries().getFirst(), owner.entries().get(1));
     }
 

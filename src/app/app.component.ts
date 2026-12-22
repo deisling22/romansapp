@@ -1,6 +1,7 @@
 import { Component, ChangeDetectionStrategy } from '@angular/core';
 import { SwUpdate, VersionReadyEvent } from '@angular/service-worker';
-import { filter } from 'rxjs/operators';
+import { filter, switchMap } from 'rxjs/operators';
+import { of } from 'rxjs';
 import { Router } from '@angular/router';
 import { ConnectivityService } from './core/connectivity.service';
 import { ShoppingListOutboxService } from './core/shopping-list-outbox.service';
@@ -23,11 +24,15 @@ import { resolveSharedImport } from './core/shared-import';
 export class AppComponent {
   updateAvailable = false;
   menuOpen = false;
+  /** Needed once per device, so it is not part of the initial bundle. */
+  readonly onboardingComponent$ = this.onboarding.visible$.pipe(switchMap((visible) => visible
+    ? import('./features/onboarding/onboarding.component').then((module) => module.OnboardingComponent)
+    : of(null)));
 
   constructor(
     readonly connectivity: ConnectivityService,
     readonly notifications: NotificationService,
-    readonly onboarding: OnboardingService,
+    private readonly onboarding: OnboardingService,
     readonly backendStatus: BackendStatusService,
     private readonly swUpdate: SwUpdate,
     // injected eagerly so its online-listener is registered as soon as the app starts

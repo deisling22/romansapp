@@ -1,15 +1,17 @@
-import { Component, OnDestroy, OnInit, ChangeDetectionStrategy, NgZone } from '@angular/core';
+import { Component, ElementRef, OnDestroy, OnInit, ChangeDetectionStrategy, NgZone, ViewChild } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ShoppingListApiService } from '../../core/shopping-list-api.service';
-import { PantryItem, ShoppingListItem } from '../../core/models';
+import { Home, PantryItem, ShoppingListItem } from '../../core/models';
 import { ConnectivityService } from '../../core/connectivity.service';
 import { ShoppingListOutboxService } from '../../core/shopping-list-outbox.service';
 import { GamificationService } from '../../core/gamification.service';
 import { ScheduleApiService } from '../../core/schedule-api.service';
 import { DishApiService } from '../../core/dish-api.service';
-import { SnapshotCacheService } from '../../core/snapshot-cache.service';
+import { HOME_SNAPSHOT, SnapshotCacheService } from '../../core/snapshot-cache.service';
 import { parseQuickAdd } from '../../core/quick-add';
-import { SwipeToRemoveDirective } from '../../shared/swipe-to-remove.directive';
+import { StepperComponent } from '../../shared/stepper.component';
+import { recordFlip } from '../../shared/motion';
+import { SwipeActionsDirective } from '../../shared/swipe-actions.directive';
 import { FormsModule } from '@angular/forms';
 import { AsyncPipe, DecimalPipe } from '@angular/common';
 
@@ -38,7 +40,7 @@ export interface ShoppingListGroup {
     templateUrl: './shopping-list.component.html',
     styleUrls: ['./shopping-list.component.scss'],
     changeDetection: ChangeDetectionStrategy.Eager,
-    imports: [RouterLink, FormsModule, AsyncPipe, DecimalPipe, SwipeToRemoveDirective]
+    imports: [RouterLink, FormsModule, AsyncPipe, DecimalPipe, StepperComponent, SwipeActionsDirective]
 })
 export class ShoppingListComponent implements OnInit, OnDestroy {
   planId = 0;
@@ -66,6 +68,8 @@ export class ShoppingListComponent implements OnInit, OnDestroy {
   private readonly pendingToggles = new Map<number, { checked: boolean; timer: ReturnType<typeof setTimeout> }>();
   /** Purchases that are booked but not yet confirmed by the server must not reappear on refresh. */
   private readonly checkedOutIds = new Set<number>();
+
+  @ViewChild('screen') private screen?: ElementRef<HTMLElement>;
 
   constructor(
     private readonly route: ActivatedRoute,
@@ -112,6 +116,9 @@ export class ShoppingListComponent implements OnInit, OnDestroy {
       this.loading = false;
     }
     this.load();
+    if (!this.hasPlanContext) {
+      this.loadShoppingDays();
+    }
     // Household members share one list: pick up their changes while the list is open.
     this.zone.runOutsideAngular(() => {
       this.refreshTimer = setInterval(() => this.refreshInBackground(), 20_000);
@@ -143,6 +150,17 @@ export class ShoppingListComponent implements OnInit, OnDestroy {
         this.loading = false;
       },
     });
+  }
+
+  /** The amount of the last shopping trip is the suggestion for the next one. */
+  private loadShoppingDays(): void {
+    this.shoppingDays = this.snapshots.read<Home>(HOME_SNAPSHOT)?.schedule?.shoppingWindowDays;
+    if (!this.shoppingDays) {
+      this.scheduleApi.getSchedule(1).subscribe({
+        next: (schedule) => (this.shoppingDays ??= schedule.shoppingWindowDays),
+        error: () => undefined,
+      });
+    }
   }
 
   /** The ingredient catalog feeds the suggestions, so names match the recipes without typing them exactly. */
@@ -237,6 +255,7 @@ export class ShoppingListComponent implements OnInit, OnDestroy {
       return;
     }
     const checked = !item.checked;
+    this.glide();
     this.items = this.items.map((entry) => (entry.id === item.id ? { ...entry, checked } : entry));
     this.successMessage = '';
     this.saveSnapshot();
@@ -259,6 +278,7 @@ export class ShoppingListComponent implements OnInit, OnDestroy {
     }
     this.commitRemoval();
     this.removed = item;
+    this.glide();
     this.items = this.items.filter((entry) => entry.id !== item.id);
     this.errorMessage = '';
     this.successMessage = '';
@@ -272,9 +292,18 @@ export class ShoppingListComponent implements OnInit, OnDestroy {
   undoRemoval(): void {
     if (!this.removed) return;
     clearTimeout(this.removalTimer);
+    this.glide();
     this.items = [...this.items, this.removed];
     this.removed = null;
     this.saveSnapshot();
+  }
+
+  /** Call before the rows change: they glide to their new place in the next frame. */
+  private glide(): void {
+    if (this.screen) {
+      const play = recordFlip(this.screen.nativeElement);
+      this.zone.runOutsideAngular(() => requestAnimationFrame(play));
+    }
   }
 
   private commitRemoval(): void {

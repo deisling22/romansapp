@@ -12,6 +12,7 @@ import de.roman.speiseplan.plan.PlanEntry;
 import de.roman.speiseplan.plan.PlanEntryRepository;
 import de.roman.speiseplan.plan.PortionCalculator;
 import de.roman.speiseplan.profile.ProfileService;
+import de.roman.speiseplan.schedule.ScheduleDtos.EntryPositionDto;
 import de.roman.speiseplan.schedule.ScheduleDtos.ReplacementSuggestionDto;
 import de.roman.speiseplan.schedule.ScheduleService.IngredientNeed;
 import de.roman.speiseplan.schedule.ScheduleService.MealStatus;
@@ -78,9 +79,20 @@ public class PlanEntryActionService {
         other.setDish(dish);
     }
 
+    /** Moves the dish to the end of the rotation and returns the position that undoes the move. */
     @Transactional
-    public void skip(Long entryId) {
+    public EntryPositionDto skip(Long entryId) {
         PlanEntry entry = requireOwnEntry(entryId);
+        EntryPositionDto previous = new EntryPositionDto(entry.getSortOrder(), entry.getPriorityOrder());
+        List<PlanEntry> others = planEntryRepository
+                .findByPlanIdAndMealSlot(entry.getPlan().getId(), entry.getMealSlot()).stream()
+                .filter(other -> !other.getId().equals(entryId))
+                .toList();
+        // The last open dish always comes first, so it only moves back when a new round starts
+        if (!entry.isCooked() && !others.isEmpty() && others.stream().allMatch(PlanEntry::isCooked)) {
+            others.forEach(PlanEntry::resetCooked);
+            previous = new EntryPositionDto(entry.getSortOrder(), firstPriority());
+        }
         entry.setPriorityOrder(null);
         int lastSortOrder = planEntryRepository.findTopByPlanIdOrderBySortOrderDesc(entry.getPlan().getId())
                 .map(PlanEntry::getSortOrder)
@@ -88,6 +100,30 @@ public class PlanEntryActionService {
         if (entry.getSortOrder() != lastSortOrder) {
             entry.setSortOrder(lastSortOrder + 1);
         }
+        return previous;
+    }
+
+    /** Puts the dish in front of everything else in its meal slot. */
+    @Transactional
+    public EntryPositionDto cookNext(Long entryId) {
+        PlanEntry entry = requireOwnEntry(entryId);
+        EntryPositionDto previous = new EntryPositionDto(entry.getSortOrder(), entry.getPriorityOrder());
+        entry.setPriorityOrder(firstPriority());
+        return previous;
+    }
+
+    @Transactional
+    public void restorePosition(Long entryId, EntryPositionDto position) {
+        PlanEntry entry = requireOwnEntry(entryId);
+        entry.setSortOrder(position.sortOrder());
+        entry.setPriorityOrder(position.priorityOrder());
+    }
+
+    private int firstPriority() {
+        return planEntryRepository.findByPriorityOrderIsNotNull().stream()
+                .mapToInt(PlanEntry::getPriorityOrder)
+                .min()
+                .orElse(1) - 1;
     }
 
     @Transactional
@@ -163,10 +199,13 @@ public class PlanEntryActionService {
         return addToShoppingList(uncovered);
     }
 
-    /** Covers every planned meal until the next regular shopping trip plus the staple items. */
+    /** Covers every planned meal of the shopping window plus the staple items; an explicit window is remembered. */
     @Transactional
     public List<ShoppingListItemDto> generateUpcomingShoppingList(Integer requestedDays) {
-        int days = requestedDays != null ? requestedDays : ScheduleService.shoppingWindowDays(profileService.getProfile());
+        if (requestedDays != null) {
+            profileService.rememberShoppingDays(requestedDays);
+        }
+        int days = profileService.getProfile().shoppingDays();
         Schedule schedule = scheduleService.compute(days);
         Map<String, Uncovered> uncovered = new LinkedHashMap<>();
         for (ScheduledMeal meal : schedule.meals()) {

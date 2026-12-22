@@ -18,7 +18,7 @@ final class RomansPlanSeedData {
         n("Cheddar", 400, 25); n("Chilipulver", 282, 13); n("Couscous", 376, 13); n("Currypaste", 130, 3);
         n("Currypulver", 325, 14); n("Dill", 43, 3.5); n("Eier", 143, 13); n("Eisbergsalat", 14, 0.9);
         n("Erbsen", 81, 5); n("Erbsen-Möhren-Mix (TK)", 55, 3); n("Erdnussbutter", 600, 25);
-        n("Erdnüsse", 600, 26); n("Feta", 264, 17); n("Fischsauce", 35, 5); n("Flusskrebsschwänze", 75, 16);
+        n("Erdnüsse", 600, 26); n("Feta", 264, 17); n("Flusskrebsschwänze", 75, 16);
         n("Frischkäse", 225, 6); n("Frühlingszwiebeln", 32, 1.8); n("Garnelen", 85, 18);
         n("Gehackte Tomaten (Dose)", 21, 1.2); n("Gemüsebrühe", 5, 0.2); n("Gewürzgurken", 11, 0.5);
         n("Gnocchi", 150, 4); n("Gouda", 356, 25); n("Gurke", 15, 0.7); n("Haferflocken", 370, 13);
@@ -52,6 +52,7 @@ final class RomansPlanSeedData {
         n("Weißwein", 70, 0.1); n("Weißweinessig", 3, 0); n("Wiener Würstchen", 301, 12);
         n("Zimt", 247, 4); n("Zitrone", 29, 1); n("Zucchini", 17, 1.2); n("Zucker", 400, 0);
         n("Zwiebel", 40, 1.1); n("Balsamico", 90, 0.5); n("Öl", 884, 0);
+        n("Kichererbsen (Dose)", 125, 7); n("Rote Linsen", 340, 24);
     }
 
     static final List<RecipeData> RECIPES = List.of(
@@ -541,14 +542,13 @@ final class RomansPlanSeedData {
         r("Bratreis", "1603133872878-684f208fb84b", 15, 2, "vegetarisch,schnell,asiatisch",
             "Knuspriger Bratreis mit Ei, Möhren, Erbsen und Frühlingszwiebeln.",
             List.of(i("Reis", 200), i("Butter", 30), i("Knoblauch", 1, "Stk."), i("Möhren", 2, "Stk."),
-                i("Eier", 3, "Stk."), i("Erbsen", 100), i("Sojasauce", 4, "EL"), i("Frühlingszwiebeln", 3, "Stk."),
-                i("Fischsauce", 1, "TL")),
+                i("Eier", 3, "Stk."), i("Erbsen", 100), i("Sojasauce", 4, "EL"), i("Frühlingszwiebeln", 3, "Stk.")),
             List.of(s("Reis kochen (ergibt etwa 600 g gekochten Reis) und am besten vorher abkühlen lassen.", 12),
                 s("Knoblauch fein hacken, Möhren schälen und klein würfeln."),
                 s("Butter in einer großen Pfanne schmelzen, den kalten Reis zugeben und unter gelegentlichem Rühren braten, dann Möhren und Knoblauch zugeben.", 8),
                 s("Reis an den Pfannenrand schieben, Eier in die Mitte schlagen und rühren, bis sie gestockt sind."),
                 s("Reis und Rührei vermischen, Erbsen und Frühlingszwiebeln zugeben und kurz garen.", 1),
-                s("Mit Sojasauce und Fischsauce abschmecken."))),
+                s("Mit Sojasauce abschmecken."))),
 
         r("Hähnchen-Paprika-Pfanne", "1604908176997-125f25cc6f3d", 20, 4, "fleisch,pfanne,schnell",
             "Zartes Hähnchen mit Paprika und Tomaten in cremiger Basilikum-Sauce – in 20 Minuten fertig.",
@@ -591,6 +591,97 @@ final class RomansPlanSeedData {
                 s("Olivenöl, Zitronensaft, Salz und Pfeffer zu einem Dressing verrühren, kurz vor dem Servieren über den Salat geben und umrühren."),
                 s("Schafskäse würfeln, mit Oregano bestreuen und zuletzt auf den Salat geben.")))
     );
+
+    /** Öffentliche Katalogrezepte, damit eine vegane Auswahl genug Abwechslung hat. */
+    static final List<RecipeData> VEGAN_RECIPES = List.of(
+        new RecipeData("Linsen-Bolognese", "1551183053-bf91a1d81141", 30, 4, "vegan,vegetarisch,italienisch,familie",
+            "Würzige Tomatensauce mit roten Linsen und Möhren zu Spaghetti.",
+            List.of(i("Spaghetti", 400), i("Rote Linsen", 200), i("Passierte Tomaten", 500), i("Möhren", 2, "Stk."),
+                i("Zwiebel", 1, "Stk."), i("Knoblauch", 1, "Stk."), i("Tomatenmark", 2, "EL"),
+                i("Gemüsebrühe", 300, "ml"), i("Olivenöl", 15, "ml"), i("Oregano", 1, "TL")),
+            List.of(s("Zwiebel, Knoblauch und Möhren fein würfeln und in Olivenöl anschwitzen.", 5),
+                s("Tomatenmark kurz mitrösten, Linsen, Tomaten, Brühe und Oregano zugeben und köcheln lassen.", 15),
+                s("Spaghetti in Salzwasser bissfest kochen.", 10),
+                s("Sauce mit Salz und Pfeffer abschmecken und mit den Spaghetti servieren."))),
+
+        new RecipeData("Kichererbsen-Bowl mit Avocado", "1512621776951-a57141f2eefd", 20, 2,
+            "vegan,vegetarisch,bowl,schnell,leicht",
+            "Geröstete Kichererbsen mit Couscous, Avocado und knackigem Gemüse.",
+            List.of(i("Kichererbsen (Dose)", 240), i("Couscous", 150), i("Avocado", 1, "Stk."),
+                i("Kirschtomaten", 200), i("Salatgurke", 1, "Stk."), i("Zitrone", 1, "Stk."),
+                i("Olivenöl", 30, "ml"), i("Kreuzkümmel", 1, "TL")),
+            List.of(s("Couscous mit kochendem Salzwasser übergießen und quellen lassen.", 5),
+                s("Kichererbsen abtropfen lassen und mit Kreuzkümmel in etwas Öl knusprig rösten.", 8),
+                s("Tomaten, Gurke und Avocado klein schneiden."),
+                s("Alles anrichten und mit Zitronensaft, dem restlichen Öl, Salz und Pfeffer beträufeln."))),
+
+        new RecipeData("Chili sin Carne", "1533777857889-4be7c70b33f7", 30, 4,
+            "vegan,vegetarisch,eintopf,mexikanisch,familie",
+            "Bohnen, Mais und Paprika in einer kräftigen Tomatensauce.",
+            List.of(i("Kidneybohnen", 480), i("Mais", 280), i("Gehackte Tomaten (Dose)", 800), i("Paprika", 2, "Stk."),
+                i("Zwiebel", 1, "Stk."), i("Knoblauch", 2, "Stk."), i("Tomatenmark", 2, "EL"),
+                i("Kreuzkümmel", 1, "TL"), i("Chilipulver", 1, "TL"), i("Öl", 15, "ml")),
+            List.of(s("Zwiebel, Knoblauch und Paprika würfeln und in Öl anbraten.", 5),
+                s("Tomatenmark und Gewürze kurz mitrösten, dann die Tomaten zugeben."),
+                s("Bohnen und Mais abtropfen lassen, zugeben und köcheln lassen.", 20),
+                s("Mit Salz und Pfeffer abschmecken und servieren."))),
+
+        new RecipeData("Gemüse-Bratreis mit Tofu", "1603133872878-684f208fb84b", 20, 2,
+            "vegan,vegetarisch,asiatisch,schnell",
+            "Gebratener Reis mit knusprigem Tofu, Möhren und Erbsen.",
+            List.of(i("Reis", 200), i("Tofu", 200), i("Möhren", 2, "Stk."), i("Erbsen", 100),
+                i("Frühlingszwiebeln", 3, "Stk."), i("Ingwer", 10), i("Sojasauce", 4, "EL"), i("Öl", 30, "ml")),
+            List.of(s("Reis garen und ausdampfen lassen, am besten schon am Vortag.", 12),
+                s("Tofu würfeln, in Öl knusprig braten und herausnehmen.", 6),
+                s("Möhren würfeln und mit Ingwer anbraten, dann Reis und Erbsen zugeben.", 5),
+                s("Tofu und Frühlingszwiebeln unterheben und mit Sojasauce abschmecken."))),
+
+        new RecipeData("Schwarze-Bohnen-Wraps", "1626700051175-6818013e1d4f", 15, 2,
+            "vegan,vegetarisch,mexikanisch,wraps,schnell",
+            "Weiche Wraps mit würzigen Bohnen, Mais und Avocadocreme.",
+            List.of(i("Tortilla-Wraps", 4, "Stk."), i("Schwarze Bohnen", 240), i("Mais", 140), i("Avocado", 1, "Stk."),
+                i("Eisbergsalat", 80), i("Limette", 1, "Stk."), i("Kreuzkümmel", 1, "TL"), i("Öl", 15, "ml")),
+            List.of(s("Bohnen und Mais abtropfen lassen und mit Kreuzkümmel in Öl erhitzen.", 5),
+                s("Avocado mit Limettensaft, Salz und Pfeffer zerdrücken."),
+                s("Wraps kurz erwärmen und mit der Avocadocreme bestreichen."),
+                s("Mit Salat und Bohnen füllen und fest einrollen."))),
+
+        new RecipeData("Tomaten-Basilikum-Spaghetti", "1473093295043-cdd812d0e601", 20, 2,
+            "vegan,vegetarisch,italienisch,schnell",
+            "Spaghetti mit geschmolzenen Kirschtomaten, Knoblauch und Basilikum.",
+            List.of(i("Spaghetti", 200), i("Kirschtomaten", 400), i("Knoblauch", 2, "Stk."), i("Olivenöl", 30, "ml"),
+                i("Basilikum", 2, "EL")),
+            List.of(s("Spaghetti in Salzwasser bissfest kochen und etwas Kochwasser aufheben.", 10),
+                s("Knoblauch in Olivenöl anschwitzen, Tomaten zugeben und schmelzen lassen.", 8),
+                s("Spaghetti mit etwas Kochwasser unterschwenken und mit Basilikum servieren."))),
+
+        new RecipeData("Couscous-Salat mit Minze", "1547592180-85f173990554", 15, 4,
+            "vegan,vegetarisch,salat,orientalisch,schnell",
+            "Frischer Couscous mit Gurke, Tomaten, Minze und Zitrone.",
+            List.of(i("Couscous", 250), i("Salatgurke", 1, "Stk."), i("Tomaten", 3, "Stk."),
+                i("Frühlingszwiebeln", 3, "Stk."), i("Minze", 2, "EL"), i("Petersilie", 2, "EL"),
+                i("Zitrone", 1, "Stk."), i("Olivenöl", 45, "ml")),
+            List.of(s("Couscous mit kochendem Salzwasser übergießen und quellen lassen.", 5),
+                s("Gemüse klein würfeln und die Kräuter hacken."),
+                s("Alles mit Zitronensaft und Olivenöl mischen und mit Salz und Pfeffer abschmecken."))),
+
+        new RecipeData("Kartoffel-Lauch-Suppe", "1547592166-23ac45744acd", 30, 4,
+            "vegan,vegetarisch,suppe,familie",
+            "Sämige Suppe aus Kartoffeln, Lauch und Möhren.",
+            List.of(i("Kartoffeln", 700), i("Lauch", 2, "Stk."), i("Möhren", 2, "Stk."), i("Zwiebel", 1, "Stk."),
+                i("Gemüsebrühe", 1000, "ml"), i("Öl", 15, "ml"), i("Schnittlauch", 2, "EL")),
+            List.of(s("Gemüse putzen und klein schneiden, Zwiebel und Lauch in Öl anschwitzen.", 5),
+                s("Kartoffeln, Möhren und Brühe zugeben und weich kochen.", 18),
+                s("Suppe teilweise pürieren, abschmecken und mit Schnittlauch servieren."))),
+
+        new RecipeData("Ofengemüse mit Süßkartoffeln", "1543353071-873f17a7a088", 40, 2,
+            "vegan,vegetarisch,ofen,leicht",
+            "Süßkartoffeln, Paprika und Zucchini vom Blech mit Rosmarin.",
+            List.of(i("Süßkartoffel", 500), i("Paprika", 2, "Stk."), i("Zucchini", 1, "Stk."), i("Zwiebel", 1, "Stk."),
+                i("Olivenöl", 30, "ml"), i("Rosmarin", 1, "TL")),
+            List.of(s("Ofen auf 200 °C Umluft vorheizen und das Gemüse in mundgerechte Stücke schneiden."),
+                s("Mit Olivenöl, Rosmarin, Salz und Pfeffer mischen und auf einem Blech verteilen."),
+                s("Backen, bis alles weich und leicht gebräunt ist.", 30))));
 
     private RomansPlanSeedData() {
     }

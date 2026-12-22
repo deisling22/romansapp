@@ -12,5 +12,6 @@ public record ProfileDto(
         int householdSize,
         int shoppingTripsPerWeek,
         boolean costTrackingEnabled,
-        Double weeklyBudgetEur) {
+        Double weeklyBudgetEur,
+        int shoppingDays) {
 }

@@ -43,6 +43,8 @@ volumes:
   - Unique-Index auf `(plan_id, sort_order)`, damit eine Planreihenfolge eindeutig bleibt.
   - `V18__workflow_improvements.sql` legt `taste_preference`, `dish_feedback` und
     `pantry_removal` an (jeweils mit `household_id`).
+  - `V21__shopping_days.sql` ergaenzt `user_profile.shopping_days` (zuletzt gewaehlter
+    Einkaufszeitraum).
 - Seed-Daten ausschliesslich ueber einen `dev`-Profil-Runner anlegen.
 
 ## Akzeptanzkriterien
