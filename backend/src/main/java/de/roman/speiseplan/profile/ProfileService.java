@@ -49,6 +49,11 @@ public class ProfileService {
     }
 
     @Transactional
+    public void setHouseholdSize(int size) {
+        loadOrCreate().setHouseholdSize(size);
+    }
+
+    @Transactional
     public UserProfile loadOrCreate() {
         long householdId = HouseholdContext.currentId();
         return userProfileRepository.findById(householdId)

@@ -155,9 +155,17 @@
   65% { transform: scale(1.15); }
 }
 
-/* Pages fade into each other below the tab bar; the photo of a tapped dish grows into its page. */
+/*
+ * Pages fade into each other below the tab bar; the photo of a tapped dish grows into its page,
+ * today's photo of the setup (`start-photo`) into the start screen.
+ */
 ::view-transition {
   pointer-events: none;
+}
+
+/* With a name of its own the tab bar would be drawn above an open dialog. */
+:root:has(dialog:modal) .tab-bar {
+  view-transition-name: none;
 }
 
 ::view-transition-old(root),
@@ -165,13 +173,16 @@
   animation-duration: 180ms;
 }
 
-::view-transition-group(dish-photo) {
+::view-transition-group(dish-photo),
+::view-transition-group(start-photo) {
   animation-duration: 340ms;
   animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 ::view-transition-old(dish-photo),
-::view-transition-new(dish-photo) {
+::view-transition-new(dish-photo),
+::view-transition-old(start-photo),
+::view-transition-new(start-photo) {
   width: 100%;
   height: 100%;
   overflow: clip;

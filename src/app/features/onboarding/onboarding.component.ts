@@ -1,130 +1,151 @@
+import { AsyncPipe, NgTemplateOutlet } from '@angular/common';
 import {
-  AfterViewInit, ChangeDetectionStrategy, Component, ElementRef, Injector, OnInit, ViewChild, afterNextRender,
+  AfterViewInit, ChangeDetectionStrategy, Component, ElementRef, Injector, NgZone, OnDestroy, OnInit, ViewChild,
+  afterNextRender,
 } from '@angular/core';
 import { Router } from '@angular/router';
-import { Observable, catchError, concat, defer, last, of, shareReplay, switchMap } from 'rxjs';
+import { Subscription, shareReplay, switchMap } from 'rxjs';
+import { BackendStatusService } from '../../core/backend-status.service';
 import { toAbsoluteImageUrl } from '../../core/image-url';
-import { Profile, StarterDish, StarterPlan, StarterPlans } from '../../core/models';
+import { Home, StarterKit } from '../../core/models';
 import { OnboardingService } from '../../core/onboarding.service';
-import { ProfileApiService } from '../../core/profile-api.service';
-import { RecommendationApiService } from '../../core/recommendation-api.service';
+import { HOME_SNAPSHOT, SnapshotCacheService } from '../../core/snapshot-cache.service';
 import { StarterPlanApiService } from '../../core/starter-plan-api.service';
+import { prefersReducedMotion } from '../../shared/motion';
 import { StepperComponent } from '../../shared/stepper.component';
-import { SwipeDeckComponent } from '../../shared/swipe-deck.component';
+import { SwipeActionsDirective } from '../../shared/swipe-actions.directive';
+import { STARTER_DISHES } from './starter-dishes';
+import { Diet, DraftPlan, Goal, buildPlan, swapDish } from './starter-plan';
 
-type Step = 'taste' | 'plans' | 'dishes' | 'done';
+type Step = 'goal' | 'diet' | 'plan';
 
-interface Deck {
-  kept: StarterDish[];
-  /** The dish in question first, then the rest of the plan. */
-  open: StarterDish[];
-  alternatives: StarterDish[];
+interface Answer {
+  label: string;
+  hint?: string;
+  /** Liked tags that keep later suggestions in line with the answer. */
+  tags: string[];
+  icon: string[];
 }
 
-const STEPS: Step[] = ['taste', 'plans', 'dishes', 'done'];
+interface GoalAnswer extends Answer {
+  id: Goal;
+  /** Likely household, so most people can leave the number alone. */
+  persons: number;
+}
 
-/** `excludes`: choices that contradict this one and are switched off with it. */
-const TASTES = [
-  { tag: 'schnell', label: 'Schnell', excludes: [], icon: ['M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20', 'M12 6v6l4 2'] },
+interface DietAnswer extends Answer {
+  id: Diet;
+}
+
+/** Long enough to see which answer was tapped, short enough not to wait. */
+const ADVANCE_MS = 220;
+
+const GOALS: GoalAnswer[] = [
   {
-    tag: 'familie', label: 'Familie', excludes: [],
+    id: 'time', label: 'Zeit sparen', hint: 'Schnell auf dem Tisch', tags: ['schnell'], persons: 2,
+    icon: ['M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20', 'M12 6v6l4 2'],
+  },
+  {
+    id: 'family', label: 'Familie', hint: 'Schmeckt Groß und Klein', tags: ['familie'], persons: 4,
     icon: ['M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2', 'M9 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8', 'M22 21v-2a4 4 0 0 0-3-3.87', 'M16 3.13a4 4 0 0 1 0 7.75'],
   },
   {
-    tag: 'vegetarisch', label: 'Vegetarisch', excludes: ['vegan', 'fisch', 'fleisch'],
-    icon: ['M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z', 'M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12'],
-  },
-  {
-    tag: 'vegan', label: 'Vegan', excludes: ['vegetarisch', 'fisch', 'fleisch'],
+    id: 'protein', label: 'Viel Eiweiß', hint: 'Für Sport und Muskeln', tags: ['eiweißreich'], persons: 1,
     icon: [
-      'M7 20h10', 'M10 20c5.5-2.5.8-6.4 3-10',
-      'M9.5 9.4c1.1.8 1.8 2.2 2.3 3.7-2 .4-3.5.4-4.8-.3-1.2-.6-2.3-1.9-3-4.2 2.8-.5 4.4 0 5.5.8z',
-      'M14.1 6a7 7 0 0 0-1.1 4c1.9-.1 3.3-.6 4.3-1.4 1-1 1.6-2.3 1.7-4.6-2.7.1-4 1-4.9 2z',
+      'M14.4 14.4 9.6 9.6',
+      'M18.657 21.485a2 2 0 1 1-2.829-2.828l-1.767 1.768a2 2 0 1 1-2.829-2.829l6.364-6.364a2 2 0 1 1 2.829 2.829l-1.768 1.767a2 2 0 1 1 2.828 2.829z',
+      'm21.5 21.5-1.4-1.4', 'M3.9 3.9 2.5 2.5',
+      'M6.404 12.768a2 2 0 1 1-2.829-2.829l1.768-1.767a2 2 0 1 1-2.828-2.829l2.828-2.828a2 2 0 1 1 2.829 2.828l1.767-1.768a2 2 0 1 1 2.829 2.829z',
     ],
   },
+];
+
+const DIETS: DietAnswer[] = [
+  { id: 'all', label: 'Alles', tags: [], icon: ['M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2', 'M7 2v20', 'M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7'] },
   {
-    tag: 'fisch', label: 'Fisch', excludes: ['vegetarisch', 'vegan'],
+    id: 'fish', label: 'Fisch, kein Fleisch', tags: ['vegetarisch', 'fisch'],
     icon: [
       'M6.5 12c.94-3.46 4.94-6 8.5-6 3.56 0 6.06 2.54 7 6-.94 3.47-3.44 6-7 6s-7.56-2.53-8.5-6Z', 'M18 12v.5',
       'M7 10.67C7 8 5.58 5.97 2.73 5.5c-1 1.5-1 5 .23 6.5-1.24 1.5-1.24 5-.23 6.5C5.58 18.03 7 16 7 13.33',
     ],
   },
   {
-    tag: 'fleisch', label: 'Fleisch', excludes: ['vegetarisch', 'vegan'],
+    id: 'vegetarian', label: 'Vegetarisch', tags: ['vegetarisch'],
+    icon: ['M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z', 'M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12'],
+  },
+  {
+    id: 'vegan', label: 'Vegan', tags: ['vegan'],
     icon: [
-      'M12.5 6a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5',
-      'M12.5 2a6.5 6.5 0 0 0-6.22 4.6c-1.1 3.13-.78 3.9-3.18 6.08A3 3 0 0 0 5 18c4 0 8.4-1.8 11.4-4.3A6.5 6.5 0 0 0 12.5 2Z',
-      'm18.5 6 2.19 4.5a6.48 6.48 0 0 1 .31 2 6.49 6.49 0 0 1-2.6 5.2C15.4 20.2 11 22 7 22a3 3 0 0 1-2.68-1.66L2.4 16.5',
+      'M7 20h10', 'M10 20c5.5-2.5.8-6.4 3-10',
+      'M9.5 9.4c1.1.8 1.8 2.2 2.3 3.7-2 .4-3.5.4-4.8-.3-1.2-.6-2.3-1.9-3-4.2 2.8-.5 4.4 0 5.5.8z',
+      'M14.1 6a7 7 0 0 0-1.1 4c1.9-.1 3.3-.6 4.3-1.4 1-1 1.6-2.3 1.7-4.6-2.7.1-4 1-4.9 2z',
     ],
   },
 ];
 
 /**
- * First start: pick a taste, take over a matching plan, swap what does not fit. Nothing is saved before the
- * last tap, so every step can be undone.
+ * First start: two questions, then a finished plan that only needs a yes. The days on top always show the
+ * plan as it stands, and nothing is saved before the last tap.
  */
 @Component({
   selector: 'app-onboarding',
   templateUrl: './onboarding.component.html',
   styleUrl: './onboarding.component.scss',
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [StepperComponent, SwipeDeckComponent],
+  imports: [AsyncPipe, NgTemplateOutlet, StepperComponent, SwipeActionsDirective],
 })
-export class OnboardingComponent implements OnInit, AfterViewInit {
-  readonly steps = STEPS;
-  readonly tastes = TASTES;
+export class OnboardingComponent implements OnInit, AfterViewInit, OnDestroy {
+  readonly steps: Step[] = ['goal', 'diet', 'plan'];
+  readonly goals = GOALS;
+  readonly diets = DIETS;
+  readonly days = upcomingDays();
   readonly image = toAbsoluteImageUrl;
+  readonly firstStart = this.onboarding.isFirstStart();
 
   @ViewChild('dialog') private dialog!: ElementRef<HTMLDialogElement>;
-  @ViewChild(SwipeDeckComponent) swipeDeck?: SwipeDeckComponent;
 
-  step: Step = 'taste';
+  step: Step = 'goal';
   backward = false;
-  selectedTags = new Set<string>();
-  starter: StarterPlans | null = null;
-  plansFailed = false;
-  /** Null while the user keeps the plan that is already active. */
-  plan: StarterPlan | null = null;
-  deck: Deck = { kept: [], open: [], alternatives: [] };
-  history: Deck[] = [];
-  nothingKept = false;
-  householdSize = 2;
+  goal: GoalAnswer | null = null;
+  diet: DietAnswer | null = null;
+  kit: StarterKit | null = null;
+  plan: DraftPlan = buildPlan(STARTER_DISHES, 'time', 'all');
+  /** The last swap, as long as it can be undone. */
+  swapped: { name: string; before: DraftPlan } | null = null;
+  persons = 2;
   saving = false;
-  errorMessage = '';
+  failed = false;
 
-  // Shared: saving waits for answers that are still on their way (sleeping backend).
-  private readonly profile$: Observable<Profile> = this.profileApi.getProfile().pipe(shareReplay(1));
-  private readonly likedTags$ = this.recommendationApi.getTaste().pipe(
-    switchMap((taste) => of(taste.likedTags)),
-    catchError(() => of([] as string[])),
-    shareReplay(1),
-  );
-  private householdTouched = false;
-  private tasteTouched = false;
-  private plansRequest = 0;
+  // Shared: saving waits for the answer that may still be on its way (sleeping backend).
+  private readonly kit$ = this.starterPlanApi.getKit().pipe(shareReplay(1));
+  private personsTouched = false;
+  private planBasis: unknown[] = [];
+  private advance?: ReturnType<typeof setTimeout>;
+  private saveRequest?: Subscription;
 
   constructor(
     readonly onboarding: OnboardingService,
-    private readonly profileApi: ProfileApiService,
-    private readonly recommendationApi: RecommendationApiService,
+    readonly backendStatus: BackendStatusService,
     private readonly starterPlanApi: StarterPlanApiService,
+    private readonly snapshots: SnapshotCacheService,
     private readonly router: Router,
     private readonly injector: Injector,
+    private readonly zone: NgZone,
   ) {}
 
   ngOnInit(): void {
-    this.profile$.subscribe({
-      next: (profile) => {
-        if (!this.householdTouched) {
-          this.householdSize = Math.max(1, profile.householdSize);
+    this.kit$.subscribe({
+      next: (kit) => {
+        this.kit = kit;
+        if (!this.firstStart && !this.personsTouched) {
+          this.persons = kit.householdSize;
+        }
+        if (this.step !== 'plan') {
+          this.updatePlan();
         }
       },
+      // The bundled dishes are enough until saving asks again.
       error: () => undefined,
-    });
-    this.likedTags$.subscribe((likedTags) => {
-      if (!this.tasteTouched) {
-        this.selectedTags = new Set(TASTES.map((taste) => taste.tag).filter((tag) => likedTags.includes(tag)));
-      }
     });
   }
 
@@ -133,143 +154,97 @@ export class OnboardingComponent implements OnInit, AfterViewInit {
     this.focusHeading();
   }
 
-  toggleTaste(taste: (typeof TASTES)[number]): void {
-    this.tasteTouched = true;
-    if (this.selectedTags.delete(taste.tag)) {
-      return;
+  ngOnDestroy(): void {
+    clearTimeout(this.advance);
+    // Leaving while the server is still waking up must not start the plan later.
+    this.saveRequest?.unsubscribe();
+  }
+
+  chooseGoal(goal: GoalAnswer): void {
+    this.goal = goal;
+    if (this.firstStart && !this.personsTouched) {
+      this.persons = goal.persons;
     }
-    taste.excludes.forEach((tag) => this.selectedTags.delete(tag));
-    this.selectedTags.add(taste.tag);
+    this.advanceTo('diet');
   }
 
-  showPlans(): void {
-    this.goTo('plans');
-    this.loadPlans();
-  }
-
-  loadPlans(): void {
-    const request = ++this.plansRequest;
-    this.starter = null;
-    this.plansFailed = false;
-    this.starterPlanApi.getStarterPlans([...this.selectedTags]).subscribe({
-      next: (starter) => {
-        if (request === this.plansRequest) {
-          this.starter = starter;
-        }
-      },
-      error: () => {
-        if (request === this.plansRequest) {
-          this.plansFailed = true;
-        }
-      },
-    });
-  }
-
-  averageMinutes(plan: StarterPlan): number {
-    const minutes = plan.dishes.flatMap((dish) => dish.prepMinutes ?? []);
-    return minutes.length ? Math.round(minutes.reduce((sum, value) => sum + value, 0) / minutes.length / 5) * 5 : 0;
-  }
-
-  choosePlan(plan: StarterPlan): void {
-    const names = new Set(plan.dishes.map((dish) => dish.name));
-    this.plan = plan;
-    this.history = [];
-    this.nothingKept = false;
-    this.deck = {
-      kept: [],
-      open: plan.dishes,
-      alternatives: (this.starter?.alternatives ?? []).filter((dish) => !names.has(dish.name)),
-    };
-    this.goTo('dishes');
-  }
-
-  keepActivePlan(): void {
-    this.plan = null;
-    this.goTo('done');
-  }
-
-  decide(keep: boolean): void {
-    const [dish, ...rest] = this.deck.open;
-    const [replacement, ...alternatives] = this.deck.alternatives;
-    if (keep) {
-      this.applyDeck({ ...this.deck, kept: [...this.deck.kept, dish], open: rest });
-    } else if (replacement) {
-      this.applyDeck({ ...this.deck, open: [replacement, ...rest], alternatives });
-    } else {
-      this.applyDeck({ ...this.deck, open: rest });
-    }
-  }
-
-  keepRest(): void {
-    this.applyDeck({ ...this.deck, kept: [...this.deck.kept, ...this.deck.open], open: [] });
-  }
-
-  undo(): void {
-    this.deck = this.history.pop() ?? this.deck;
-  }
-
-  setHouseholdSize(size: number): void {
-    this.householdTouched = true;
-    this.householdSize = size;
-  }
-
-  dayLabel(index: number): string {
-    if (index < 2) {
-      return index ? 'Morgen' : 'Heute';
-    }
-    const date = new Date();
-    date.setDate(date.getDate() + index);
-    return new Intl.DateTimeFormat('de-DE', { weekday: 'long' }).format(date);
+  chooseDiet(diet: DietAnswer): void {
+    this.diet = diet;
+    this.advanceTo('plan');
   }
 
   back(): void {
-    this.errorMessage = '';
-    if (this.step === 'done' && this.plan) {
-      this.undo();
-      this.goTo('dishes', true);
-    } else if (this.step === 'done' || this.step === 'dishes') {
-      this.goTo('plans', true);
-    } else {
-      this.goTo('taste', true);
-    }
+    clearTimeout(this.advance);
+    this.failed = false;
+    this.morph(() => this.goTo(this.step === 'plan' ? 'diet' : 'goal', true));
   }
 
-  finish(): void {
+  swap(index: number): void {
+    this.swapped = { name: this.plan.dishes[index].name, before: this.plan };
+    this.plan = swapDish(this.plan, index);
+  }
+
+  undoSwap(): void {
+    this.plan = this.swapped?.before ?? this.plan;
+    this.swapped = null;
+  }
+
+  setPersons(persons: number): void {
+    this.personsTouched = true;
+    this.persons = persons;
+  }
+
+  start(): void {
     if (this.saving) {
       return;
     }
     this.saving = true;
-    this.errorMessage = '';
-    const saveTaste = this.likedTags$.pipe(switchMap((likedTags) => this.recommendationApi.setLikedTags([
-      ...likedTags.filter((tag) => !TASTES.some((taste) => taste.tag === tag)),
-      ...this.selectedTags,
-    ])));
-    const saveProfile = this.profile$.pipe(
-      switchMap((profile) => this.profileApi.updateProfile({ ...profile, householdSize: this.householdSize })));
-    // The plan comes last: trying again after an error must not create it twice.
-    const savePlan = defer(() => this.plan
-      ? this.starterPlanApi.create(this.plan.name, this.deck.kept.map((dish) => dish.id), this.plan.sourcePlanId)
-      : of(null));
-    concat(saveTaste, saveProfile, savePlan).pipe(last()).subscribe({
-      next: () => {
-        this.onboarding.complete();
-        void this.router.navigate(['/']);
-      },
+    this.failed = false;
+    this.saveRequest = this.kit$.pipe(switchMap((kit) => {
+      const ids = new Map(kit.dishes.map((dish) => [dish.name, dish.id]));
+      return this.starterPlanApi.create({
+        name: [this.goal!, this.diet!].filter(({ tags }) => tags.length).map(({ label }) => label).join(' · '),
+        dishIds: this.plan.dishes.flatMap((dish) => ids.get(dish.name) ?? []),
+        householdSize: this.persons,
+        likedTags: [...this.goal!.tags, ...this.diet!.tags],
+        shoppingList: this.firstStart,
+      });
+    })).subscribe({
+      next: (home) => this.finish(home),
       error: () => {
         this.saving = false;
-        this.errorMessage = 'Das hat nicht geklappt. Prüfe deine Verbindung und tippe noch einmal.';
+        this.failed = true;
       },
     });
   }
 
-  private applyDeck(deck: Deck): void {
-    this.history.push(this.deck);
-    this.deck = deck;
-    if (deck.open.length) {
-      return;
+  private finish(home: Home): void {
+    this.snapshots.write(HOME_SNAPSHOT, home);
+    if (this.router.url === '/') {
+      this.morph(() => this.onboarding.complete(home), '.meal-card.featured img');
+    } else {
+      this.onboarding.complete(home);
+      void this.router.navigate(['/']);
     }
-    this.nothingKept = !deck.kept.length;
-    this.goTo(this.nothingKept ? 'plans' : 'done', this.nothingKept);
+  }
+
+  /** Swaps survive as long as the answers stay the same. */
+  private updatePlan(): void {
+    const pool = this.kit?.dishes ?? STARTER_DISHES;
+    const basis = [pool, this.goal, this.diet];
+    if (basis.some((part, index) => part !== this.planBasis[index])) {
+      this.planBasis = basis;
+      this.plan = buildPlan(pool, this.goal?.id ?? 'time', this.diet?.id ?? 'all');
+      this.swapped = null;
+    }
+  }
+
+  private advanceTo(step: Step): void {
+    clearTimeout(this.advance);
+    this.advance = setTimeout(() => this.morph(() => {
+      this.updatePlan();
+      this.goTo(step);
+    }), ADVANCE_MS);
   }
 
   private goTo(step: Step, backward = false): void {
@@ -278,10 +253,41 @@ export class OnboardingComponent implements OnInit, AfterViewInit {
     this.focusHeading();
   }
 
+  /** Fades to the next state while today's photo grows into its new place. */
+  private morph(change: () => void, target?: string): void {
+    if (!('startViewTransition' in document) || prefersReducedMotion()) {
+      change();
+      return;
+    }
+    let photo: HTMLElement | null = null;
+    const transition = document.startViewTransition(() => {
+      this.zone.run(change);
+      photo = target ? document.querySelector<HTMLElement>(target) : null;
+      photo?.style.setProperty('view-transition-name', 'start-photo');
+    });
+    // A skipped transition (slow device, hidden tab) still applies the change.
+    transition.ready.catch(() => undefined);
+    void transition.finished.finally(() => photo?.style.removeProperty('view-transition-name'));
+  }
+
   private focusHeading(): void {
     afterNextRender(
       () => this.dialog.nativeElement.querySelector('h1')?.focus({ preventScroll: true }),
       { injector: this.injector },
     );
   }
+}
+
+/** Labels of the next seven days: "Heute", "Morgen", then the weekday. */
+function upcomingDays(): { short: string; long: string }[] {
+  return Array.from({ length: 7 }, (_, offset) => {
+    if (offset < 2) {
+      const label = offset ? 'Morgen' : 'Heute';
+      return { short: label, long: label };
+    }
+    const date = new Date();
+    date.setDate(date.getDate() + offset);
+    const weekday = (style: 'short' | 'long') => new Intl.DateTimeFormat('de-DE', { weekday: style }).format(date);
+    return { short: weekday('short'), long: weekday('long') };
+  });
 }

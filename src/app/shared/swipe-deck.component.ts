@@ -34,8 +34,6 @@ export class SwipeDeckComponent implements AfterViewInit {
   /** Cards that show up behind the current one, depending on the decision. */
   readonly nextAfterYes = input<SwipeCard | null>(null);
   readonly nextAfterNo = input<SwipeCard | null>(null);
-  readonly yesLabel = input('Mag ich');
-  readonly noLabel = input('Nein');
   /** Nudges the card once to show that it can be moved. */
   readonly hint = input(false);
   readonly decided = output<boolean>();

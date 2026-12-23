@@ -144,8 +144,7 @@ public class UseSoonService {
     private List<UseSoonDto.DishSuggestion> suggest(
             Map<String, Double> openUrgency, List<ScheduledMeal> planned, List<PantryItem> pantryItems,
             String ownerEmail) {
-        Set<Long> excluded = new HashSet<>(tasteService.hiddenDishIds());
-        excluded.addAll(recommendationService.dislikedDishIds(ownerEmail));
+        Set<Long> excluded = new HashSet<>(recommendationService.dislikedDishIds(ownerEmail));
         // Dishes of the next days are already accounted for in the planned use
         planned.forEach(meal -> excluded.add(meal.dish().getId()));
         // Only dishes that contain one of the expiring ingredients are loaded, not the whole catalog.
@@ -161,6 +160,7 @@ public class UseSoonService {
                 .findAllById(dishIngredientRepository.findDishIdsByIngredientIdIn(matchingIngredientIds))
                 .stream()
                 .filter(dish -> !excluded.contains(dish.getId()))
+                .filter(tasteService.suggestible())
                 .toList();
         if (dishes.isEmpty()) {
             return List.of();

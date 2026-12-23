@@ -30,7 +30,7 @@ const variants = new Map<string, string>([
   ['Cremige Schinken-Nudeln', 'nudeln'], ['Tagliatelle mit Flusskrebsen', 'garnelen'],
   ['Pizza-Toast', 'ofenpizza'], ['Bratreis', 'pfanne'], ['Fleischbällchen-Suppe', 'eintopf'],
   ['Tofucurry mit Frühlingsgemüse', 'curry'], ['Chili sin Carne', 'suppe'],
-  ['Tomaten-Basilikum-Spaghetti', 'pesto'],
+  ['Tomaten-Basilikum-Spaghetti', 'pesto'], ['Schwarze-Bohnen-Wraps', 'salat'],
 ]);
 
 export function toAbsoluteImageUrl(path: string, name?: string): string {

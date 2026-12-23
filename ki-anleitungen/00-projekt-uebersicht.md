@@ -195,8 +195,8 @@ POST   /api/plan-entries/{entryId}/missing-to-shopping-list
 GET    /api/schedule?days=7                  (max. 14)
 POST   /api/schedule/shopping-list?days=     (Standard: Einkaufsfenster; days wird gemerkt)
 
-GET    /api/starter-plans?tags=              (passende Plaene + Ersatzgerichte fuer die Einrichtung)
-POST   /api/starter-plans                    { name, dishIds, sourcePlanId? }
+GET    /api/starter-plans                    (alle Gerichte je Name einmal, mit Eiweiss und Tags, fuer die Einrichtung)
+POST   /api/starter-plans                    { name, dishIds, householdSize, likedTags, shoppingList }   (Antwort wie /api/home)
 
 GET    /api/staples
 POST   /api/staples

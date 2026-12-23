@@ -27,6 +27,9 @@ Erweiterungen, damit sie bei Bedarf gezielt nachgezogen werden können.
   davon" (Abzug 3 je Tag) und – ohne Anmeldung – aus dem Kochprotokoll des Haushalts
   (Gewicht 4, Halbwertszeit 30 Tage). Angemeldete Nutzer behalten zusätzlich ihr
   persönliches Profil.
+- **Ernährung als feste Grenze** (`TasteService.suggestible()`): "vegan" und "vegetarisch"
+  (mit "fisch" zusammen: kein Fleisch) filtern Empfehlungen, Ersatzgerichte und "Bald
+  verbrauchen". Gerichte ganz ohne Tags (selbst angelegt) bleiben erlaubt.
 - **"Weniger davon"** (`POST /api/recommendations/dishes/{id}/less`): blendet das Gericht
   für den Haushalt aus allen Vorschlägen aus und senkt das Gewicht seiner Tags. Getrennt
   von der Sternebewertung.
@@ -116,9 +119,9 @@ Erweiterungen, damit sie bei Bedarf gezielt nachgezogen werden können.
 
 ## Cold-Start-Onboarding
 
-- Umgesetzt: Die Einrichtung beim ersten Start fragt "Was isst du gern?" und belegt das
-  Haushaltsprofil mit den gewählten Tags vor. Offen: die Auswahl später in den
-  Einstellungen ändern.
+- Umgesetzt: Die Einrichtung beim ersten Start fragt nach Ziel und Ernährung und belegt das
+  Haushaltsprofil mit den passenden Tags vor. Beides lässt sich in den Einstellungen neu
+  wählen.
 
 ## Weitere Oberflächen
 

@@ -1,4 +1,5 @@
-import { test as baseTest } from '@playwright/test';
+import { Page, test as baseTest } from '@playwright/test';
+import { STARTER_DISHES } from '../src/app/features/onboarding/starter-dishes';
 import { API_URL, expect, openTab, test } from './fixtures';
 
 test.describe('Hauptanwendungsfälle', () => {
@@ -408,64 +409,146 @@ test.describe('Hauptanwendungsfälle', () => {
 });
 
 baseTest.describe('Einrichtung beim ersten Start', () => {
-  baseTest('Vorlieben wählen, Plan übernehmen, ein Gericht tauschen; erst am Ende wird gespeichert', async ({ page, request }) => {
-    const before = await (await request.get(`${API_URL}/profile`)).json();
-    const plansBefore: { id: number }[] = await (await request.get(`${API_URL}/plans`)).json();
+  const answer = (page: Page, name: string) => page.getByRole('dialog').getByRole('button', { name }).click();
+  const firstDish = (page: Page) => page.getByRole('dialog').locator('.week strong').first();
+  let restore: () => Promise<void>;
+
+  baseTest.beforeEach(async ({ request }) => {
+    const read = async (path: string) => (await request.get(`${API_URL}/${path}`)).json();
+    const [profile, taste, plans, items] = await Promise.all(['profile', 'taste', 'plans', 'shopping-list'].map(read));
+    const added = (now: { id: number }[], before: { id: number }[]) =>
+      now.filter(({ id }) => !before.some((known) => known.id === id));
+    restore = async () => {
+      for (const plan of added(await read('plans'), plans)) {
+        await request.delete(`${API_URL}/plans/${plan.id}`);
+      }
+      for (const plan of plans.filter((entry: { active: boolean }) => entry.active)) {
+        await request.put(`${API_URL}/plans/${plan.id}/settings`, { data: { active: true } });
+      }
+      for (const item of added(await read('shopping-list'), items)) {
+        await request.delete(`${API_URL}/shopping-list/${item.id}`);
+      }
+      await request.put(`${API_URL}/profile`, { data: profile });
+      await request.put(`${API_URL}/taste`, { data: { likedTags: taste.likedTags } });
+    };
+  });
+
+  baseTest.afterEach(() => restore());
+
+  baseTest('Zwei Antworten, ein fertiger Plan, ein Gericht tauschen; erst am Ende wird gespeichert', async ({ page, request }) => {
     const writes: string[] = [];
     page.on('request', (sent) => {
       if (sent.url().startsWith(API_URL) && !['GET', 'OPTIONS'].includes(sent.method())) {
         writes.push(sent.url());
       }
     });
-    try {
-      await page.goto('/');
-      const dialog = page.getByRole('dialog');
-      await expect(dialog.getByRole('heading', { name: 'Was isst du gern?' })).toBeVisible();
-      await dialog.getByRole('button', { name: 'Vegetarisch' }).click();
-      await dialog.getByRole('button', { name: 'Vegan' }).click();
-      await expect(dialog.getByRole('button', { name: 'Vegetarisch' })).toHaveAttribute('aria-pressed', 'false');
-      await dialog.getByRole('button', { name: 'Passende Pläne zeigen' }).click();
+    await page.goto('/');
+    const dialog = page.getByRole('dialog');
+    await answer(page, 'Familie');
+    await expect(dialog.getByRole('heading', { name: 'Was isst du?' })).toBeVisible();
+    await dialog.getByRole('button', { name: 'Zurück' }).click();
+    await expect(dialog.getByRole('button', { name: 'Familie' })).toHaveAttribute('aria-pressed', 'true');
+    await answer(page, 'Zeit sparen');
+    await answer(page, 'Vegan');
 
-      await expect(dialog.getByRole('heading', { name: 'Such dir einen Plan aus' })).toBeVisible();
-      await dialog.locator('button.plan').first().click();
+    await expect(dialog.getByRole('heading', { name: 'Dein Plan steht' })).toBeVisible();
+    await expect(dialog.locator('.week li')).toHaveCount(7);
+    const rejected = await firstDish(page).innerText();
+    await dialog.getByRole('button', { name: `${rejected} tauschen` }).click();
+    await expect(firstDish(page)).not.toHaveText(rejected);
+    await dialog.getByRole('button', { name: 'Rückgängig' }).click();
+    await expect(firstDish(page)).toHaveText(rejected);
+    await dialog.getByRole('button', { name: `${rejected} tauschen` }).click();
+    await expect(firstDish(page)).not.toHaveText(rejected);
+    const accepted = await firstDish(page).innerText();
+    await expect(dialog.getByText('2 Personen')).toBeVisible();
+    await dialog.getByRole('button', { name: 'Eine Person mehr' }).click();
+    expect(writes).toEqual([]);
 
-      await expect(dialog.getByRole('heading', { name: 'Passt das für dich?' })).toBeVisible();
-      const dishName = dialog.locator('app-swipe-deck h2');
-      const rejected = (await dishName.innerText()).trim();
-      await dialog.getByRole('button', { name: /Tauschen/ }).click();
-      await expect(dishName).not.toHaveText(rejected);
-      await dialog.getByRole('button', { name: 'Rückgängig' }).click();
-      await expect(dishName).toHaveText(rejected);
-      await dialog.getByRole('button', { name: /Tauschen/ }).click();
-      await expect(dishName).not.toHaveText(rejected);
-      const accepted = (await dishName.innerText()).trim();
-      await dialog.getByRole('button', { name: /übernehmen$/ }).click();
+    await dialog.getByRole('button', { name: 'Plan starten' }).click();
+    await expect(dialog).toBeHidden();
+    const next = page.locator('article.meal-card.featured');
+    await expect(next).toContainText(accepted);
+    await expect(next).toContainText(/Alles da|Auf der Liste/);
+    expect(writes).toHaveLength(1);
 
-      await expect(dialog.getByRole('heading', { name: 'Dein Plan steht' })).toBeVisible();
-      await expect(dialog).toContainText(accepted);
-      await expect(dialog).not.toContainText(rejected);
-      await dialog.getByRole('button', { name: 'Eine Person mehr' }).click();
-      expect(writes).toEqual([]);
-      await dialog.getByRole('button', { name: "Los geht's" }).click();
-      await expect(dialog).toBeHidden();
-      await expect(page.locator('article.meal-card.featured')).toContainText(accepted);
+    const profile = await (await request.get(`${API_URL}/profile`)).json();
+    expect(profile.householdSize).toBe(3);
+    const taste = await (await request.get(`${API_URL}/taste`)).json();
+    expect(taste.likedTags).toEqual(expect.arrayContaining(['schnell', 'vegan']));
 
-      const after = await (await request.get(`${API_URL}/profile`)).json();
-      expect(after.householdSize).toBe(Math.max(1, before.householdSize) + 1);
-      const taste = await (await request.get(`${API_URL}/taste`)).json();
-      expect(taste.likedTags).toEqual(['vegan']);
+    // Not shown again
+    await page.reload();
+    await expect(page.locator('#meal-schedule-title')).toBeVisible();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+  });
 
-      // Not shown again
-      await page.reload();
-      await expect(page.locator('#meal-schedule-title')).toBeVisible();
-      await expect(page.getByRole('dialog')).toHaveCount(0);
-    } finally {
-      const plans: { id: number }[] = await (await request.get(`${API_URL}/plans`)).json();
-      for (const plan of plans.filter(({ id }) => !plansBefore.some((known) => known.id === id))) {
-        await request.delete(`${API_URL}/plans/${plan.id}`);
+  baseTest('Der Plan steht sofort, auch wenn der Server noch aufwacht', async ({ page }) => {
+    let wakeUp!: () => void;
+    const awake = new Promise<void>((resolve) => (wakeUp = resolve));
+    await page.route('**/api/starter-plans', async (route) => {
+      if (route.request().method() === 'GET') {
+        await awake;
       }
-      await request.put(`${API_URL}/profile`, { data: before });
-      await request.put(`${API_URL}/taste`, { data: { likedTags: [] } });
+      await route.continue();
+    });
+    await page.goto('/');
+    const dialog = page.getByRole('dialog');
+    await answer(page, 'Viel Eiweiß');
+    await answer(page, 'Alles');
+    const today = await firstDish(page).innerText();
+    await dialog.getByRole('button', { name: 'Plan starten' }).click();
+    await expect(dialog.getByText('Der Server startet gerade.')).toBeVisible({ timeout: 10_000 });
+    wakeUp();
+    await expect(dialog).toBeHidden();
+    await expect(page.locator('article.meal-card.featured')).toContainText(today);
+  });
+
+  baseTest('Neu wählen in den Einstellungen: Personen bleiben, die Einkaufsliste auch', async ({ page, request }) => {
+    const read = async (path: string) => (await request.get(`${API_URL}/${path}`)).json();
+    const profile = await read('profile');
+    await request.put(`${API_URL}/profile`, { data: { ...profile, householdSize: 5 } });
+    const items = await read('shopping-list');
+    await page.addInitScript(() => localStorage.setItem('speiseplan_onboarding_completed', 'true'));
+    await page.goto('/#/settings');
+    const reopen = page.getByRole('button', { name: 'Ziel und Ernährung neu wählen' });
+    const dialog = page.getByRole('dialog');
+    await reopen.click();
+    await dialog.getByRole('button', { name: 'Abbrechen' }).click();
+    await expect(dialog).toHaveCount(0);
+
+    await reopen.click();
+    await answer(page, 'Familie');
+    await answer(page, 'Vegetarisch');
+    await expect(dialog.getByText('5 Personen')).toBeVisible();
+    const today = await firstDish(page).innerText();
+    await dialog.getByRole('button', { name: 'Plan starten' }).click();
+    await expect(page.locator('article.meal-card.featured')).toContainText(today);
+    expect((await read('profile')).householdSize).toBe(5);
+    expect(await read('shopping-list')).toEqual(items);
+  });
+
+  baseTest('Überspringen speichert nichts; wer später beginnt, bekommt trotzdem passende Vorgaben', async ({ page }) => {
+    await page.goto('/');
+    const dialog = page.getByRole('dialog');
+    await dialog.getByRole('button', { name: 'Überspringen' }).click();
+    await expect(dialog).toHaveCount(0);
+    await page.goto('/#/settings');
+    await page.reload();
+    const open = page.getByRole('button', { name: 'Ziel und Ernährung neu wählen' });
+    await expect(open).toBeVisible();
+    await expect(dialog).toHaveCount(0);
+    await open.click();
+    await answer(page, 'Familie');
+    await answer(page, 'Alles');
+    await expect(dialog.getByText('4 Personen')).toBeVisible();
+  });
+
+  baseTest('Die mitgelieferten Gerichte entsprechen denen des Servers', async ({ request }) => {
+    const { dishes } = await (await request.get(`${API_URL}/starter-plans`)).json();
+    const server = new Map(dishes.map(({ id, ...dish }: { id: number; name: string }) => [dish.name, dish]));
+    for (const dish of STARTER_DISHES) {
+      expect(server.get(dish.name), dish.name).toEqual(dish);
     }
   });
 });

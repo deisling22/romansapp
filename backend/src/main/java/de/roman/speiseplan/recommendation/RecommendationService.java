@@ -238,9 +238,8 @@ public class RecommendationService {
     // --- dishes -------------------------------------------------------------------------------
 
     private List<DishCatalogEntryDto> recommendDishes(String ownerEmail, Map<String, Double> tasteProfile) {
-        Set<Long> hiddenDishIds = tasteService.hiddenDishIds();
         List<Dish> dishes = dishRepository.findAll().stream()
-                .filter(dish -> !hiddenDishIds.contains(dish.getId()))
+                .filter(tasteService.suggestible())
                 .toList();
         if (dishes.isEmpty()) {
             return List.of();

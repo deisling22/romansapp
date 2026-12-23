@@ -1,5 +1,7 @@
 package de.roman.speiseplan.starter;
 
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
@@ -10,22 +12,20 @@ public final class StarterPlanDtos {
     private StarterPlanDtos() {
     }
 
-    /** {@code alternatives} replace rejected dishes; they may overlap with the dishes of a plan. */
-    public record StarterPlansDto(
-            List<StarterPlanDto> plans, List<StarterDishDto> alternatives, List<String> activePlanNames) {
+    /** Everything the setup needs, so it can build and change the plan without asking again. */
+    public record StarterKitDto(List<StarterDishDto> dishes, List<String> activePlanNames, int householdSize) {
     }
 
-    /** {@code sourcePlanId} and {@code creatorName} are null for the mix from the whole catalog. */
-    public record StarterPlanDto(
-            Long sourcePlanId, String name, String creatorName, List<StarterDishDto> dishes) {
-    }
-
-    public record StarterDishDto(Long id, String name, String imageUrl, Integer prepMinutes) {
+    /** {@code protein} in grams per serving. */
+    public record StarterDishDto(
+            Long id, String name, String imageUrl, Integer prepMinutes, int protein, List<String> tags) {
     }
 
     public record CreateStarterPlanRequest(
             @NotBlank @Size(max = 120) String name,
             @NotEmpty @Size(max = 14) List<@NotNull Long> dishIds,
-            Long sourcePlanId) {
+            @Min(1) @Max(20) int householdSize,
+            @NotNull List<String> likedTags,
+            boolean shoppingList) {
     }
 }

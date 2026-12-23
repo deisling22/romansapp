@@ -39,6 +39,8 @@ header {
 }
 
 .icon-button {
+  display: grid;
+  place-items: center;
   width: 44px;
   color: var(--label);
 }
@@ -89,26 +91,21 @@ svg {
 }
 
 .content {
-  display: grid;
+  display: flex;
   flex: 1;
-  align-content: start;
-  gap: 14px;
+  flex-direction: column;
+  gap: 8px;
   min-height: 0;
-  padding: 16px 20px;
+  padding: 20px 20px 12px;
   overflow: hidden auto;
   overscroll-behavior: contain;
 }
 
-.content.deck {
-  display: flex;
-  flex-direction: column;
-  overflow: visible;
-}
-
 h1 {
-  margin: 0 0 6px;
-  font: var(--text-large-title);
+  margin: 0;
+  font: var(--text-title1);
   outline: 0;
+  text-wrap: balance;
 }
 
 h2 {
@@ -116,146 +113,11 @@ h2 {
   font: var(--text-headline);
 }
 
-footer {
-  display: grid;
-  gap: 10px;
-  padding: 12px 20px 4px;
-}
-
-footer.split {
-  grid-template-columns: auto auto;
-  justify-content: space-between;
-}
-
-.primary {
-  @include ios.button-filled;
-  width: 100%;
-}
-
-.quiet {
-  @include ios.button-plain;
-  font: var(--text-headline);
-}
-
-.quiet:disabled {
-  opacity: 0.35;
-}
-
-.note {
+.lead {
   margin: 0;
   color: var(--label-2);
-  font: var(--text-subhead);
-}
-
-.tastes {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
-}
-
-.tastes button {
-  position: relative;
-  display: grid;
-  align-content: center;
-  justify-items: center;
-  gap: 12px;
-  min-height: 132px;
-  border: 2px solid transparent;
-  border-radius: var(--radius-m);
-  background: var(--surface-2);
-  color: var(--label);
-  cursor: pointer;
-  font: var(--text-headline);
-  transition: transform 0.15s ease, background-color 0.15s ease;
-  animation: pop-in 300ms ease-out calc(var(--i) * 40ms) backwards;
-}
-
-.tastes svg {
-  width: 40px;
-  height: 40px;
-  stroke-width: 1.6;
-}
-
-.tastes button:active,
-.plan:active {
-  transform: scale(0.97);
-}
-
-.tastes [aria-pressed='true'] {
-  border-color: var(--ink);
-  background: var(--yuzu);
-  color: var(--ink);
-}
-
-.tastes [aria-pressed='true'] svg {
-  animation: wiggle 320ms ease-out;
-}
-
-.check {
-  position: absolute;
-  top: 10px;
-  right: 12px;
-  opacity: 0;
-  transform: scale(0.4);
-  transition: transform 0.2s cubic-bezier(0.2, 0.9, 0.3, 1.6), opacity 0.1s;
-}
-
-[aria-pressed='true'] .check {
-  opacity: 1;
-  transform: none;
-}
-
-.plan {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 12px;
-  width: 100%;
-  padding: 0 0 14px;
-  border: 0;
-  border-bottom: 1px solid var(--separator);
-  background: transparent;
-  color: var(--label);
-  cursor: pointer;
-  text-align: left;
-  transition: transform 0.15s ease;
-  animation: pop-in 320ms ease-out calc(var(--i) * 70ms) backwards;
-}
-
-.skeleton {
-  height: 172px;
-  border: 0;
-  border-radius: var(--radius-m);
-  background: var(--surface-2);
-  animation: pulse 1.2s ease-in-out infinite alternate;
-}
-
-.photos {
-  display: grid;
-  grid-column: 1 / -1;
-  grid-auto-columns: minmax(0, 1fr);
-  grid-auto-flow: column;
-  gap: 3px;
-  height: 112px;
-  overflow: hidden;
-  border-radius: var(--radius-m);
-}
-
-.photos img,
-.slot img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  background: var(--surface-2);
-}
-
-.plan-copy {
-  display: grid;
-  gap: 2px;
-}
-
-.plan strong {
-  font: var(--text-headline);
+  font: var(--text-callout);
+  text-wrap: pretty;
 }
 
 small {
@@ -263,63 +125,251 @@ small {
   font: var(--text-footnote);
 }
 
-.take {
-  padding: 11px 14px;
-  border-radius: 12px;
+/* The plan as it stands, one photo per day. It rolls in once and then rests. */
+.days {
+  display: flex;
+  flex: none;
+  gap: 8px;
+  margin: 0;
+  padding: 12px 20px 0;
+  overflow: hidden;
+  list-style: none;
+  mask-image: linear-gradient(90deg, #000 80%, transparent);
+}
+
+.days li {
+  position: relative;
+  flex: none;
+  height: clamp(112px, 25dvh, 230px);
+  overflow: hidden;
+  aspect-ratio: 3 / 5;
+  border-radius: var(--radius-m);
+  background: var(--surface-2);
+}
+
+.roll li {
+  animation: roll-in 900ms cubic-bezier(0.16, 1, 0.3, 1) calc(var(--i) * 70ms) backwards;
+}
+
+.days li:first-child,
+.today img {
+  view-transition-name: start-photo;
+}
+
+.days img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  animation: photo-in 420ms ease-out calc(var(--i) * 45ms) backwards;
+}
+
+.days span {
+  position: absolute;
+  bottom: 8px;
+  left: 8px;
+  padding: 3px 9px;
+  border-radius: var(--radius-pill);
+  background: var(--bg);
+  color: var(--label);
+  font: var(--text-caption-strong);
+}
+
+/* On very small screens the answers matter more than the preview. */
+@media (max-height: 620px) {
+  .days {
+    display: none;
+  }
+}
+
+/* A question always sits right above its answers, within reach of the thumb. */
+.question h1,
+:not(.question) > .answers {
+  margin-top: auto;
+}
+
+.answers {
+  display: grid;
+  gap: 10px;
+  padding-top: 12px;
+}
+
+.answers button {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 64px;
+  padding: 10px 18px;
+  border: 0;
+  border-radius: var(--radius-m);
+  background: var(--surface-2);
+  color: var(--label);
+  cursor: pointer;
+  text-align: left;
+  transition: transform 0.15s ease, background-color 0.15s ease;
+  animation: pop-in 320ms ease-out calc(var(--i) * 50ms) backwards;
+}
+
+.answers button:active {
+  transform: scale(0.97);
+}
+
+.answers svg {
+  flex: none;
+  width: 30px;
+  height: 30px;
+}
+
+.answers span,
+.copy {
+  display: grid;
+  min-width: 0;
+}
+
+strong {
+  font: var(--text-headline);
+}
+
+.answers [aria-pressed='true'],
+.answers [aria-pressed='true'] small {
   background: var(--yuzu);
   color: var(--ink);
+}
+
+.answers [aria-pressed='true'] svg {
+  animation: wiggle 220ms ease-out;
+}
+
+.week {
+  display: grid;
+  gap: 2px;
+  margin: 8px 0 12px;
+  padding: 0;
+  list-style: none;
+}
+
+.week li {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 68px;
+  animation: pop-in 320ms ease-out calc(var(--i) * 45ms) backwards;
+}
+
+.week img {
+  @include ios.thumb(56px);
+}
+
+.week img,
+.copy {
+  animation: swap-in 260ms ease-out;
+}
+
+.copy {
+  flex: 1;
+}
+
+.week .today {
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.today img {
+  width: 100%;
+  height: clamp(140px, 24dvh, 220px);
+  border-radius: var(--radius-m);
+}
+
+.today strong {
+  font: var(--text-title3);
+}
+
+.swap {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--label-2);
+  cursor: pointer;
   font: var(--text-subhead-strong);
 }
 
-.slots {
-  display: flex;
-  gap: 6px;
+.today .swap {
+  padding: 0 14px;
+  background: var(--surface-2);
+  color: var(--label);
 }
 
-.slot {
-  box-sizing: border-box;
-  flex: 1;
-  max-width: 48px;
-  height: 40px;
-  overflow: hidden;
-  border: 1.5px dashed var(--separator);
-  border-radius: 10px;
+.swap svg {
+  width: 20px;
+  height: 20px;
+  transition: transform 0.3s ease;
 }
 
-.slot.current {
-  border: 2px solid var(--tint);
+.swap:active svg {
+  transform: rotate(180deg);
 }
 
-.slot.filled {
-  border: 0;
-  animation: slot-in 280ms cubic-bezier(0.2, 0.9, 0.3, 1.4);
-}
-
-.preview {
+.later {
   display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 6px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.preview li {
+.later img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: var(--radius-s);
+  object-fit: cover;
+}
+
+footer {
+  display: grid;
+  gap: 10px;
+  padding: 10px 20px 4px;
+  border-top: 1px solid var(--separator);
+}
+
+.message {
   display: flex;
   align-items: center;
-  gap: 14px;
-  padding: 7px 0;
-  animation: pop-in 320ms ease-out calc(var(--i) * 60ms) backwards;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 24px;
+  margin: 0;
+  color: var(--label-2);
+  font: var(--text-footnote);
 }
 
-.preview img {
-  @include ios.thumb(52px);
+.message .clip {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.preview span {
-  display: grid;
+.message button {
+  @include ios.button-plain;
+  margin: -10px 0;
+  font: var(--text-subhead-strong);
 }
 
-.preview strong {
-  font: var(--text-headline);
+.primary {
+  @include ios.button-filled;
+  width: 100%;
 }
 
 @keyframes step-in {
@@ -330,14 +380,18 @@ small {
   from { opacity: 0; transform: translateY(14px); }
 }
 
-@keyframes slot-in {
-  from { opacity: 0; transform: translateY(26px) scale(1.5); }
+@keyframes roll-in {
+  from { transform: translateX(min(100vw, 560px)); }
+}
+
+@keyframes photo-in {
+  from { opacity: 0; transform: scale(1.12); }
+}
+
+@keyframes swap-in {
+  from { opacity: 0; transform: translateX(28px); }
 }
 
 @keyframes wiggle {
   40% { transform: scale(1.2) rotate(-6deg); }
-}
-
-@keyframes pulse {
-  to { opacity: 0.45; }
 }

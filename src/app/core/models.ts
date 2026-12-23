@@ -59,25 +59,28 @@ export interface EntryPosition {
 }
 
 export interface StarterDish {
-  id: number;
   name: string;
   imageUrl: string;
   prepMinutes: number | null;
+  /** Grams per serving. */
+  protein: number;
+  tags: string[];
 }
 
-export interface StarterPlan {
-  /** Null for the mix from the whole catalog. */
-  sourcePlanId: number | null;
-  name: string;
-  creatorName: string | null;
-  dishes: StarterDish[];
-}
-
-export interface StarterPlans {
-  plans: StarterPlan[];
-  /** Matching dishes to swap in; may also contain dishes of the plans. */
-  alternatives: StarterDish[];
+/** Everything the setup needs to build and change a plan on its own. */
+export interface StarterKit {
+  dishes: (StarterDish & { id: number })[];
   activePlanNames: string[];
+  householdSize: number;
+}
+
+export interface StarterSelection {
+  name: string;
+  dishIds: number[];
+  householdSize: number;
+  likedTags: string[];
+  /** Also puts the ingredients of the next days on the shopping list. */
+  shoppingList: boolean;
 }
 
 export interface ReplacementSuggestion {
@@ -389,11 +392,6 @@ export interface IngredientAvailability {
 export interface DishAvailability {
   servings: number;
   ingredients: IngredientAvailability[];
-}
-
-export interface Taste {
-  availableTags: string[];
-  likedTags: string[];
 }
 
 export interface PlanRecommendation {

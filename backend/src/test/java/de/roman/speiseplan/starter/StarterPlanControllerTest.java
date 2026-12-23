@@ -1,30 +1,28 @@
 package de.roman.speiseplan.starter;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import de.roman.speiseplan.dish.DishRepository;
-import de.roman.speiseplan.recommendation.ContentTagResolver;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
+import java.util.function.Predicate;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
 @SpringBootTest
 @AutoConfigureMockMvc
+@Transactional
 class StarterPlanControllerTest {
     @Autowired
     private MockMvc mockMvc;
@@ -32,106 +30,109 @@ class StarterPlanControllerTest {
     @Autowired
     private ObjectMapper objectMapper;
 
-    @Autowired
-    private DishRepository dishRepository;
-
     @Test
-    void offersDistinctShortPlansWithoutAnyPreference() throws Exception {
-        JsonNode starter = starterPlans("");
-
-        assertThat(starter.get("plans").size()).isEqualTo(3);
-        Set<Set<String>> dishSets = new HashSet<>();
-        for (JsonNode plan : starter.get("plans")) {
-            List<String> names = names(plan.get("dishes"));
-            assertThat(names).hasSizeBetween(4, 7).doesNotHaveDuplicates();
-            dishSets.add(new HashSet<>(names));
-        }
-        assertThat(dishSets).hasSize(3);
-        assertThat(names(starter.get("alternatives"))).hasSize(24).doesNotHaveDuplicates();
+    void offersEveryDishOnceAndEnoughForEachDiet() throws Exception {
+        assertThat(poolNames(tags -> true)).hasSizeGreaterThan(60).doesNotHaveDuplicates();
+        assertThat(poolNames(StarterPlanControllerTest::isVegan)).hasSizeGreaterThanOrEqualTo(7);
+        assertThat(poolNames(StarterPlanControllerTest::isMeatless)).hasSizeGreaterThanOrEqualTo(20);
+        assertThat(getJson("/api/starter-plans").get("dishes").valueStream()
+                        .filter(dish -> strings(dish.get("tags")).contains("eiweißreich")))
+                .hasSizeGreaterThanOrEqualTo(14)
+                .allSatisfy(dish -> assertThat(dish.get("protein").asInt()).isGreaterThanOrEqualTo(30));
     }
 
     @Test
-    void dietsAreNeverMixedWithOtherDishes() throws Exception {
-        for (String diet : List.of("vegan", "vegetarisch")) {
-            JsonNode starter = starterPlans(diet + ",schnell");
-            assertThat(starter.get("plans").size()).isPositive();
-            List<JsonNode> dishes = new ArrayList<>();
-            starter.get("alternatives").forEach(dishes::add);
-            starter.get("plans").forEach(plan -> plan.get("dishes").forEach(dishes::add));
-            assertThat(dishes).allSatisfy(dish -> assertThat(ContentTagResolver.splitTags(
-                    dishRepository.findById(dish.get("id").asLong()).orElseThrow().getTags()))
-                    .containsAnyOf("vegan", diet));
-        }
-        assertThat(names(starterPlans("vegan").get("alternatives"))).hasSizeGreaterThan(7);
+    void theSetupBecomesTheOnlyActivePlanAndIsReadyForShopping() throws Exception {
+        send(put("/api/taste"), "{\"likedTags\":[\"familie\",\"suppe\"]}", HttpStatus.OK);
+        List<Long> dishIds = getJson("/api/starter-plans").get("dishes").valueStream()
+                .filter(dish -> isVegan(strings(dish.get("tags"))))
+                .map(dish -> dish.get("id").asLong())
+                .limit(7)
+                .toList();
+
+        JsonNode home = send(post("/api/starter-plans"), body("Mein Start", dishIds), HttpStatus.CREATED);
+
+        // Another test may already have cooked today, then the plan starts tomorrow
+        List<JsonNode> meals = home.get("schedule").get("days").valueStream()
+                .map(day -> day.get("meals").get(0))
+                .filter(meal -> meal.get("status").stringValue().equals("PLANNED"))
+                .toList();
+        assertThat(meals).hasSizeGreaterThanOrEqualTo(6);
+        assertThat(meals).extracting(meal -> meal.get("dishId").asLong())
+                .containsExactlyElementsOf(dishIds.subList(0, meals.size()));
+        int shoppingDays = home.get("schedule").get("shoppingWindowDays").asInt();
+        assertThat(meals).filteredOn(meal -> meal.get("dayOffset").asInt() < shoppingDays).isNotEmpty().allSatisfy(
+                meal -> assertThat(meal.get("ingredientStatus").stringValue()).isIn("AVAILABLE", "ON_LIST"));
+        JsonNode kit = getJson("/api/starter-plans");
+        assertThat(strings(kit.get("activePlanNames"))).containsExactly("Mein Start");
+        assertThat(kit.get("householdSize").asInt()).isEqualTo(3);
+        assertThat(strings(getJson("/api/taste").get("likedTags"))).containsExactly("schnell", "suppe", "vegan");
     }
 
     @Test
-    void theSwipedSelectionBecomesTheOnlyActivePlanInItsOrder() throws Exception {
-        List<Long> previouslyActive = activePlanIds();
-        JsonNode source = starterPlans("familie").get("plans").get(0);
-        List<Long> dishIds = new ArrayList<>();
-        source.get("dishes").forEach(dish -> dishIds.add(dish.get("id").asLong()));
-        Collections.reverse(dishIds);
-
-        String created = mockMvc.perform(post("/api/starter-plans")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"name\":\"Mein Start\",\"sourcePlanId\":" + source.get("sourcePlanId")
-                                + ",\"dishIds\":" + dishIds + "}"))
-                .andExpect(status().isCreated())
-                .andReturn().getResponse().getContentAsString();
-        long planId = objectMapper.readTree(created).get("id").asLong();
-
-        assertThat(activePlanIds()).containsExactly(planId);
-        List<Long> storedIds = new ArrayList<>();
-        read(mockMvc.perform(get("/api/plans/{id}/dishes", planId)).andReturn().getResponse().getContentAsString())
-                .forEach(dish -> storedIds.add(dish.get("id").asLong()));
-        assertThat(storedIds).containsExactlyElementsOf(dishIds);
-        assertThat(names(starterPlans("").get("activePlanNames"))).containsExactly("Mein Start");
-
-        mockMvc.perform(delete("/api/plans/{id}", planId)).andExpect(status().isNoContent());
-        for (Long id : previouslyActive) {
-            mockMvc.perform(put("/api/plans/{id}/settings", id)
-                            .contentType(MediaType.APPLICATION_JSON)
-                            .content("{\"active\":true}"))
-                    .andExpect(status().isOk());
-        }
+    void theDietAppliesToEverySuggestion() throws Exception {
+        assertSuggestions("[\"vegan\"]", StarterPlanControllerTest::isVegan);
+        assertSuggestions("[\"vegetarisch\",\"fisch\"]", tags -> isMeatless(tags)
+                || tags.contains("fisch") && !tags.contains("fleisch"));
     }
 
     @Test
     void rejectsAnEmptyOrUnknownSelection() throws Exception {
-        mockMvc.perform(post("/api/starter-plans")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"name\":\"Leer\",\"dishIds\":[]}"))
-                .andExpect(status().isBadRequest());
-        mockMvc.perform(post("/api/starter-plans")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"name\":\"Unbekannt\",\"dishIds\":[999999]}"))
-                .andExpect(status().isNotFound());
+        send(post("/api/starter-plans"), body("Leer", List.of()), HttpStatus.BAD_REQUEST);
+        send(post("/api/starter-plans"), body("Unbekannt", List.of(999999L)), HttpStatus.NOT_FOUND);
     }
 
-    private JsonNode starterPlans(String tags) throws Exception {
-        return read(mockMvc.perform(get("/api/starter-plans").param("tags", tags))
+    private void assertSuggestions(String likedTags, Predicate<List<String>> fits) throws Exception {
+        send(put("/api/taste"), "{\"likedTags\":" + likedTags + "}", HttpStatus.OK);
+        // Own dishes without any tag stay available for every diet
+        List<String> allowed = names(getJson("/api/dishes"), tags -> tags.isEmpty() || fits.test(tags));
+        long entryId = getJson("/api/schedule").at("/days/0/meals/0/planEntryId").asLong();
+        assertThat(names(getJson("/api/recommendations").get("dishes"))).isNotEmpty().isSubsetOf(allowed);
+        assertThat(names(getJson("/api/plan-entries/" + entryId + "/replacement-suggestions")))
+                .isNotEmpty().doesNotHaveDuplicates().isSubsetOf(allowed);
+    }
+
+    private static String body(String name, List<Long> dishIds) {
+        return "{\"name\":\"" + name + "\",\"dishIds\":" + dishIds + ",\"householdSize\":3,"
+                + "\"likedTags\":[\"schnell\",\"vegan\",\"unbekannt\"],\"shoppingList\":true}";
+    }
+
+    private List<String> poolNames(Predicate<List<String>> fits) throws Exception {
+        return names(getJson("/api/starter-plans").get("dishes"), fits);
+    }
+
+    private JsonNode getJson(String url) throws Exception {
+        return objectMapper.readTree(mockMvc.perform(get(url))
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString());
     }
 
-    private List<Long> activePlanIds() throws Exception {
-        List<Long> ids = new ArrayList<>();
-        read(mockMvc.perform(get("/api/plans")).andReturn().getResponse().getContentAsString()).forEach(plan -> {
-            if (plan.get("active").asBoolean()) {
-                ids.add(plan.get("id").asLong());
-            }
-        });
-        return ids;
+    private JsonNode send(MockHttpServletRequestBuilder request, String body, HttpStatus expected) throws Exception {
+        return objectMapper.readTree(mockMvc.perform(request.contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().is(expected.value()))
+                .andReturn().getResponse().getContentAsString());
     }
 
-    private JsonNode read(String json) {
-        return objectMapper.readTree(json);
+    private static boolean isVegan(List<String> tags) {
+        return tags.contains("vegan");
     }
 
-    private static List<String> names(JsonNode items) {
-        List<String> names = new ArrayList<>();
-        items.forEach(item -> names.add(item.isString() ? item.stringValue() : item.get("name").stringValue()));
-        return names;
+    private static boolean isMeatless(List<String> tags) {
+        return isVegan(tags) || tags.contains("vegetarisch");
+    }
+
+    private static List<String> names(JsonNode dishes) {
+        return dishes.valueStream().map(dish -> dish.get("name").stringValue()).toList();
+    }
+
+    private static List<String> names(JsonNode dishes, Predicate<List<String>> fits) {
+        return dishes.valueStream()
+                .filter(dish -> fits.test(strings(dish.get("tags"))))
+                .map(dish -> dish.get("name").stringValue())
+                .toList();
+    }
+
+    private static List<String> strings(JsonNode values) {
+        return values.valueStream().map(JsonNode::stringValue).toList();
     }
 }

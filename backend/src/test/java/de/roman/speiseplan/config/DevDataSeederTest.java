@@ -14,9 +14,9 @@ import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.SmartInitializingSingleton;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.CommandLineRunner;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -39,7 +39,7 @@ class DevDataSeederTest {
 
     @Autowired
     @Qualifier("seedDemoData")
-    private CommandLineRunner seedDemoData;
+    private SmartInitializingSingleton seedDemoData;
 
     @Test
     @Transactional
@@ -76,7 +76,7 @@ class DevDataSeederTest {
         }
         long creatorCount = creatorRepository.count();
         long planCount = mealPlanRepository.count();
-        seedDemoData.run();
+        seedDemoData.afterSingletonsInstantiated();
         assertThat(creatorRepository.count()).isEqualTo(creatorCount);
         assertThat(mealPlanRepository.count()).isEqualTo(planCount);
         assertThat(planEntryRepository.findByPlanIdOrderBySortOrderAsc(published.getId())).hasSize(48);

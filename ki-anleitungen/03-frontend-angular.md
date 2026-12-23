@@ -77,9 +77,18 @@ Massgeblich sind die "Leitlinien fuer den Kreislauf" in `00-projekt-uebersicht.m
   "Heute einplanen" (bzw. naechster offener Tag), "Fehlendes auf Liste", "Weniger davon".
 - **Plaene:** Im Plan fuehrt "Aus Gerichten waehlen" in den Katalog (`/dishes?plan=<id>`).
 - **Einrichtung beim ersten Start (`features/onboarding`, wird erst bei Bedarf geladen):**
-  Vorlieben antippen -> passenden Plan uebernehmen -> Gerichte per Wischen behalten oder
-  tauschen (`shared/swipe-deck.component.ts`) -> Personenzahl. Gespeichert wird erst mit
-  "Los geht's"; bis dahin ist jeder Schritt umkehrbar. Danach ist "Heute" gefuellt.
+  drei Antippen bis zum laufenden Plan: Ziel (Zeit, Familie, Eiweiss) -> Ernaehrung ->
+  "Plan starten". Jede Antwort fuehrt von selbst weiter; die Fotos oben zeigen immer den
+  Plan, wie er gerade steht. Getauscht wird nur, was nicht passt (Knopf oder Wischen nach
+  links, mit "Rueckgaengig"). Gespeichert wird erst mit "Plan starten", in einer Anfrage;
+  deren Antwort ist der fertige Startbildschirm.
+  Die Auswahl (`starter-plan.ts`) laeuft im Browser: Ernaehrung filtert streng, das Ziel
+  sortiert, aehnliche Gerichte liegen nie an zwei Tagen hintereinander. 14 Gerichte, bei
+  kleiner Auswahl 7. `starter-dishes.ts` ist eine Kopie der Server-Gerichte, damit der Plan
+  auch bei schlafendem Server sofort steht; ein e2e-Test vergleicht beide.
+  Personenzahl beim ersten Start nach Ziel (2, 4 oder 1), spaeter der gespeicherte Wert; nur
+  beim ersten Start wird auch die Einkaufsliste gefuellt. Wer ueberspringt, bekommt diese
+  Vorgaben beim naechsten Mal. Erneut waehlen: Einstellungen.
 - **Bewegung (`shared/motion.ts`):** Listenzeilen mit `data-flip` gleiten an ihren neuen Platz
   (`injectGlide()` vor der Aenderung aufrufen). Seiten blenden ineinander, das Foto eines
   angetippten Gerichts waechst in seine Seite (`appGrowPhoto` am Link). `<details>` oeffnet

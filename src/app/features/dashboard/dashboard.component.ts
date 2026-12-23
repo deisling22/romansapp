@@ -74,8 +74,8 @@ export class DashboardComponent implements OnInit {
     this.loadRecommendations();
     // A purchase that finishes after the user came back here changes what is "alles da".
     this.outbox.booked$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.load());
-    this.onboarding.completed$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
-      this.load();
+    this.onboarding.completed$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((home) => {
+      this.onScheduleChanged(home);
       this.loadRecommendations();
     });
   }

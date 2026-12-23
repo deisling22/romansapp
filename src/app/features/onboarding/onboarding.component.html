@@ -1,13 +1,17 @@
-<dialog
-  #dialog
-  closedby="none"
-  aria-labelledby="onboarding-title"
-  (cancel)="$event.preventDefault()"
-  (keydown.arrowleft)="swipeDeck?.choose(false)"
-  (keydown.arrowright)="swipeDeck?.choose(true)">
+<ng-template #answerContent let-answer>
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    @for (path of answer.icon; track path) { <path [attr.d]="path" /> }
+  </svg>
+  <span>
+    <strong>{{ answer.label }}</strong>
+    @if (answer.hint) { <small>{{ answer.hint }}</small> }
+  </span>
+</ng-template>
+
+<dialog #dialog closedby="none" aria-labelledby="onboarding-title" (cancel)="$event.preventDefault()">
   <div class="frame">
     <header>
-      @if (step !== 'taste') {
+      @if (step !== 'goal') {
         <button type="button" class="icon-button" aria-label="Zurück" [disabled]="saving" (click)="back()">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg>
         </button>
@@ -19,135 +23,112 @@
           <span [class.reached]="index <= steps.indexOf(step)"></span>
         }
       </div>
-      @if (step !== 'done' || errorMessage) {
-        <button type="button" class="skip" (click)="onboarding.complete()">Überspringen</button>
-      }
+      <button type="button" class="skip" (click)="onboarding.complete()">{{ firstStart ? 'Überspringen' : 'Abbrechen' }}</button>
     </header>
+
+    @if (step !== 'plan') {
+      <ol class="days" [class.roll]="!goal" aria-hidden="true">
+        @for (dish of plan.dishes.slice(0, days.length); track $index) {
+          <li [style.--i]="$index">
+            @for (current of [dish]; track current.name) {
+              <img [src]="image(current.imageUrl, current.name)" alt="" />
+            }
+            <span>{{ days[$index].short }}</span>
+          </li>
+        }
+      </ol>
+    }
 
     @for (current of [step]; track current) {
       <div class="step" [class.backward]="backward">
         @switch (current) {
-          @case ('taste') {
+          @case ('goal') {
             <div class="content">
-              <h1 id="onboarding-title" tabindex="-1">Was isst du gern?</h1>
-              <div class="tastes" role="group" aria-labelledby="onboarding-title">
-                @for (taste of tastes; track taste.tag) {
-                  <button type="button" [attr.aria-pressed]="selectedTags.has(taste.tag)" [style.--i]="$index" (click)="toggleTaste(taste)">
-                    <svg viewBox="0 0 24 24" aria-hidden="true">
-                      @for (path of taste.icon; track path) { <path [attr.d]="path" /> }
-                    </svg>
-                    {{ taste.label }}
-                    <span class="check" aria-hidden="true">✓</span>
+              <h1 id="onboarding-title" tabindex="-1">Nie wieder überlegen, was es heute gibt</h1>
+              <p class="lead">Dein Essensplan läuft endlos weiter. Du siehst jeden Tag, was dran ist und ob alle Zutaten da sind.</p>
+              <div class="answers" role="group" aria-labelledby="onboarding-question">
+                <h2 id="onboarding-question">Was ist dir am wichtigsten?</h2>
+                @for (answer of goals; track answer.id) {
+                  <button type="button" [attr.aria-pressed]="answer === goal" [style.--i]="$index" (click)="chooseGoal(answer)">
+                    <ng-container [ngTemplateOutlet]="answerContent" [ngTemplateOutletContext]="{ $implicit: answer }" />
                   </button>
                 }
               </div>
             </div>
-            <footer>
-              <button type="button" class="primary" (click)="showPlans()">
-                {{ selectedTags.size ? 'Passende Pläne zeigen' : 'Ich esse alles' }}
-              </button>
-            </footer>
           }
 
-          @case ('plans') {
-            <div class="content">
-              <h1 id="onboarding-title" tabindex="-1">Such dir einen Plan aus</h1>
-              @if (nothingKept) {
-                <p class="note" role="status">Da war nichts dabei. Vielleicht passt ein anderer Plan.</p>
-              }
-              @if (plansFailed) {
-                <p class="note" role="alert">Die Pläne konnten nicht geladen werden.</p>
-                <button type="button" class="primary" (click)="loadPlans()">Erneut versuchen</button>
-              } @else if (!starter) {
-                <p class="visually-hidden" role="status">Pläne werden geladen</p>
-                @for (row of [0, 1, 2]; track row) { <div class="plan skeleton" aria-hidden="true"></div> }
-              } @else {
-                @for (option of starter.plans; track $index) {
-                  <button type="button" class="plan" [style.--i]="$index" (click)="choosePlan(option)">
-                    <span class="photos">
-                      @for (dish of option.dishes.slice(0, 4); track dish.id) {
-                        <img [src]="image(dish.imageUrl, dish.name)" alt="" />
-                      }
-                    </span>
-                    <span class="plan-copy">
-                      <strong>{{ option.name }}</strong>
-                      <small>
-                        {{ option.dishes.length }} {{ option.dishes.length === 1 ? 'Gericht' : 'Gerichte' }}
-                        @if (averageMinutes(option)) { · im Schnitt {{ averageMinutes(option) }} Min. }
-                        @if (option.creatorName) { · von {{ option.creatorName }} }
-                      </small>
-                    </span>
-                    <span class="take">Plan übernehmen</span>
+          @case ('diet') {
+            <div class="content question">
+              <h1 id="onboarding-title" tabindex="-1">Was isst du?</h1>
+              <p class="lead">Auch spätere Gerichtvorschläge halten sich daran.</p>
+              <div class="answers" role="group" aria-labelledby="onboarding-title">
+                @for (answer of diets; track answer.id) {
+                  <button type="button" [attr.aria-pressed]="answer === diet" [style.--i]="$index" (click)="chooseDiet(answer)">
+                    <ng-container [ngTemplateOutlet]="answerContent" [ngTemplateOutletContext]="{ $implicit: answer }" />
                   </button>
-                } @empty {
-                  <p class="note">Dafür gibt es noch keine Gerichte. Geh einen Schritt zurück und wähle weniger aus.</p>
-                }
-                @if (starter.activePlanNames.length) {
-                  <button type="button" class="quiet" (click)="keepActivePlan()">
-                    Bei „{{ starter.activePlanNames.join('“ und „') }}“ bleiben
-                  </button>
-                }
-              }
-            </div>
-          }
-
-          @case ('dishes') {
-            <div class="content deck">
-              <h1 id="onboarding-title" tabindex="-1">Passt das für dich?</h1>
-              <div class="slots" role="img" [attr.aria-label]="deck.kept.length + ' von ' + (deck.kept.length + deck.open.length) + ' Gerichten gewählt'">
-                @for (dish of deck.kept; track dish.id) {
-                  <span class="slot filled"><img [src]="image(dish.imageUrl, dish.name)" alt="" /></span>
-                }
-                @for (dish of deck.open; track dish.id) {
-                  <span class="slot" [class.current]="$first"></span>
                 }
               </div>
-              @if (deck.open[0]; as dish) {
-                <app-swipe-deck
-                  [card]="dish"
-                  [nextAfterYes]="deck.open[1] ?? null"
-                  [nextAfterNo]="deck.alternatives[0] ?? deck.open[1] ?? null"
-                  yesLabel="Behalten"
-                  [noLabel]="deck.alternatives.length ? 'Tauschen' : 'Weglassen'"
-                  [hint]="!history.length"
-                  (decided)="decide($event)" />
-              }
             </div>
-            <footer class="split">
-              <button type="button" class="quiet" [disabled]="!history.length" (click)="undo()">Rückgängig</button>
-              <button type="button" class="quiet" (click)="keepRest()">{{ history.length ? 'Rest übernehmen' : 'Alle übernehmen' }}</button>
-            </footer>
           }
 
           @default {
             <div class="content">
-              <h1 id="onboarding-title" tabindex="-1">{{ plan ? 'Dein Plan steht' : 'Fast fertig' }}</h1>
-              @if (plan) {
-                <ol class="preview">
-                  @for (dish of deck.kept; track dish.id) {
-                    <li [style.--i]="$index">
-                      <img [src]="image(dish.imageUrl, dish.name)" alt="" />
-                      <span><small>{{ dayLabel($index) }}</small><strong>{{ dish.name }}</strong></span>
-                    </li>
-                  }
-                </ol>
-                @if (starter?.activePlanNames?.length) {
-                  <p class="note">Dein bisheriger Plan macht Pause. Du findest ihn unter „Meine Pläne“.</p>
+              <h1 id="onboarding-title" tabindex="-1">Dein Plan steht</h1>
+              <p class="lead">{{ plan.dishes.length }} Gerichte, danach geht es von vorn los. Was dir nicht passt, tauschst du jetzt oder später.</p>
+              <ol class="week">
+                @for (dish of plan.dishes.slice(0, days.length); track $index; let index = $index) {
+                  <li [class.today]="$first" [style.--i]="$index" appSwipeActions [swipeLeftLabel]="plan.spare.length ? 'Tauschen' : ''" (swipedLeft)="swap($index)">
+                    @for (current of [dish]; track current.name) {
+                      <img [src]="image(current.imageUrl, current.name)" alt="" draggable="false" />
+                      <span class="copy">
+                        <small>{{ days[index].long }}@if (goal?.id === 'protein') { · {{ current.protein }} g Eiweiß }@if (current.prepMinutes) { · {{ current.prepMinutes }} Min. }</small>
+                        <strong>{{ current.name }}</strong>
+                      </span>
+                    }
+                    @if (plan.spare.length) {
+                      <button type="button" class="swap" [attr.aria-label]="dish.name + ' tauschen'" (click)="swap($index)">
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                          <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8M21 3v5h-5M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16M8 16H3v5" />
+                        </svg>
+                        @if ($first) { Tauschen }
+                      </button>
+                    }
+                  </li>
                 }
+              </ol>
+              @if (plan.dishes.length > days.length) {
+                <h2>Die Woche darauf</h2>
+                <ul class="later">
+                  @for (dish of plan.dishes.slice(days.length); track dish.name) {
+                    <li><img [src]="image(dish.imageUrl, dish.name)" [alt]="dish.name" [title]="dish.name" /></li>
+                  }
+                </ul>
               }
             </div>
             <footer>
-              <h2>Für wie viele kochst du?</h2>
+              <p class="message" role="status">
+                @if (failed) {
+                  <span>Das hat nicht geklappt. Prüfe deine Verbindung und tippe noch einmal.</span>
+                } @else if (saving && (backendStatus.waking$ | async)) {
+                  <span>Der Server startet gerade. Das dauert nach einer Pause ein bis zwei Minuten.</span>
+                } @else if (swapped && !saving) {
+                  <span class="clip">„{{ swapped.name }}“ ist raus.</span>
+                  <button type="button" (click)="undoSwap()">Rückgängig</button>
+                } @else if (firstStart) {
+                  <span>Die Einkaufsliste für die nächsten Tage ist gleich dabei.</span>
+                } @else if (kit?.activePlanNames?.length) {
+                  <span>„{{ kit!.activePlanNames.join('“ und „') }}“ pausiert und bleibt unter „Meine Pläne“.</span>
+                }
+              </p>
               <app-stepper
                 label="Personen im Haushalt"
                 singular="Person"
                 plural="Personen"
                 decreaseLabel="Eine Person weniger"
                 increaseLabel="Eine Person mehr"
-                [value]="householdSize"
-                (valueChange)="setHouseholdSize($event)" />
-              @if (errorMessage) { <p class="note" role="alert">{{ errorMessage }}</p> }
-              <button type="button" class="primary" [disabled]="saving" (click)="finish()">{{ saving ? 'Wird gespeichert …' : "Los geht's" }}</button>
+                [value]="persons"
+                (valueChange)="setPersons($event)" />
+              <button type="button" class="primary" [disabled]="saving" (click)="start()">{{ saving ? 'Plan wird gestartet …' : 'Plan starten' }}</button>
             </footer>
           }
         }

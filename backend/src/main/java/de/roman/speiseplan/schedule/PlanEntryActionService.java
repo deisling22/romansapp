@@ -12,6 +12,7 @@ import de.roman.speiseplan.plan.PlanEntry;
 import de.roman.speiseplan.plan.PlanEntryRepository;
 import de.roman.speiseplan.plan.PortionCalculator;
 import de.roman.speiseplan.profile.ProfileService;
+import de.roman.speiseplan.recommendation.TasteService;
 import de.roman.speiseplan.schedule.ScheduleDtos.EntryPositionDto;
 import de.roman.speiseplan.schedule.ScheduleDtos.ReplacementSuggestionDto;
 import de.roman.speiseplan.schedule.ScheduleService.IngredientNeed;
@@ -24,6 +25,7 @@ import de.roman.speiseplan.shopping.ShoppingListService;
 import de.roman.speiseplan.shopping.StapleItem;
 import de.roman.speiseplan.shopping.StapleItemRepository;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -46,6 +48,7 @@ public class PlanEntryActionService {
     private final ShoppingListService shoppingListService;
     private final ScheduleService scheduleService;
     private final ProfileService profileService;
+    private final TasteService tasteService;
 
     public PlanEntryActionService(
             PlanEntryRepository planEntryRepository,
@@ -55,7 +58,8 @@ public class PlanEntryActionService {
             StapleItemRepository stapleItemRepository,
             ShoppingListService shoppingListService,
             ScheduleService scheduleService,
-            ProfileService profileService) {
+            ProfileService profileService,
+            TasteService tasteService) {
         this.planEntryRepository = planEntryRepository;
         this.dishRepository = dishRepository;
         this.dishIngredientRepository = dishIngredientRepository;
@@ -64,6 +68,7 @@ public class PlanEntryActionService {
         this.shoppingListService = shoppingListService;
         this.scheduleService = scheduleService;
         this.profileService = profileService;
+        this.tasteService = tasteService;
     }
 
     /** Swaps the dishes, so positions, cooked state and meal slots stay where they are. */
@@ -144,16 +149,17 @@ public class PlanEntryActionService {
     public List<ReplacementSuggestionDto> replacementSuggestions(Long entryId) {
         PlanEntry entry = requireOwnEntry(entryId);
         double portions = PortionCalculator.mealPortions(profileService.getProfile(), entry.getPlan(), entry.getMealSlot());
+        List<Dish> catalog = dishRepository.search(null, null);
         List<MealPlan> activePlans = scheduleService.activePlans();
-        Set<Long> activePlanDishIds = activePlans.isEmpty()
-                ? Set.of()
-                : planEntryRepository.findByPlanIdInOrderBySortOrderAsc(activePlans.stream().map(MealPlan::getId).toList())
-                        .stream()
-                        .map(planEntry -> planEntry.getDish().getId())
-                        .collect(Collectors.toSet());
-        List<Dish> candidates = dishRepository.search(null, null).stream()
-                .filter(dish -> !dish.getId().equals(entry.getDish().getId()))
-                .filter(dish -> !activePlanDishIds.contains(dish.getId()))
+        // Copied plans bring the same dish several times, so names decide
+        Set<String> names = new HashSet<>(Set.of(nameKey(entry.getDish())));
+        if (!activePlans.isEmpty()) {
+            planEntryRepository.findByPlanIdInOrderBySortOrderAsc(activePlans.stream().map(MealPlan::getId).toList())
+                    .forEach(planEntry -> names.add(nameKey(planEntry.getDish())));
+        }
+        List<Dish> candidates = catalog.stream()
+                .filter(tasteService.suggestible())
+                .filter(dish -> names.add(nameKey(dish)))
                 .toList();
         if (candidates.isEmpty()) {
             return List.of();
@@ -183,6 +189,10 @@ public class PlanEntryActionService {
                         .thenComparing(ReplacementSuggestionDto::name, String.CASE_INSENSITIVE_ORDER))
                 .limit(MAX_SUGGESTIONS)
                 .toList();
+    }
+
+    private static String nameKey(Dish dish) {
+        return dish.getName().trim().toLowerCase();
     }
 
     @Transactional

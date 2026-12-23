@@ -15,7 +15,7 @@ import de.roman.speiseplan.plan.MealPlanRepository;
 import de.roman.speiseplan.plan.PlanEntry;
 import de.roman.speiseplan.plan.PlanEntryRepository;
 import de.roman.speiseplan.recommendation.ContentTagResolver;
-import org.springframework.boot.CommandLineRunner;
+import org.springframework.beans.factory.SmartInitializingSingleton;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Profile;
@@ -33,8 +33,24 @@ import java.util.stream.Stream;
 @Configuration
 @Profile("dev")
 public class DevDataSeeder {
+    private static final int HIGH_PROTEIN_GRAMS = 30;
+    private static final Map<String, String> DIET_TAGS = Map.of(
+            "Kartoffel-Möhren-Puffer", ",vegetarisch",
+            "Käsespätzle mit Röstzwiebeln", ",vegetarisch",
+            "Gnocchi-Spinat-Pfanne", ",vegetarisch",
+            "Pfannkuchen mit Apfelmus", ",vegetarisch",
+            "Gebratener Reis mit Ei", ",vegetarisch",
+            "Tomaten-Mozzarella-Couscous", ",vegetarisch",
+            "Brokkoli-Käse-Nudeln", ",vegetarisch",
+            "Fischstäbchen mit Kartoffelstampf", ",fisch");
+
+    private static String withProteinTag(String tags, double proteinPerServing) {
+        return proteinPerServing >= HIGH_PROTEIN_GRAMS ? tags + ",eiweißreich" : tags;
+    }
+
+    /** Runs before the server accepts requests: a waking server must not answer with half of the dishes. */
     @Bean
-    CommandLineRunner seedDemoData(
+    SmartInitializingSingleton seedDemoData(
             CreatorRepository creatorRepository,
             MealPlanRepository mealPlanRepository,
             DishRepository dishRepository,
@@ -43,7 +59,7 @@ public class DevDataSeeder {
             DishIngredientRepository dishIngredientRepository,
             PrepStepRepository prepStepRepository,
             TransactionTemplate transactions) {
-        return arguments -> {
+        return () -> {
             SeedRepositories repositories = new SeedRepositories(
                 dishRepository, dishIngredientRepository, prepStepRepository, mealPlanRepository, planEntryRepository);
             if (mealPlanRepository.count() > 0) {
@@ -259,7 +275,9 @@ public class DevDataSeeder {
             newDish.setDescription(recipe.description());
             newDish.setPrepMinutes(recipe.prepMinutes());
             newDish.setServings(recipe.servings());
-            newDish.setTags(recipe.tags());
+            double protein = recipe.ingredients().stream()
+                .mapToDouble(entry -> entry.quantity() * entry.proteinPer100() / 100).sum() / recipe.servings();
+            newDish.setTags(withProteinTag(recipe.tags(), protein));
             Dish dish = dishRepository.save(newDish);
 
             for (RomansPlanSeedData.IngredientData data : recipe.ingredients()) {
@@ -344,7 +362,10 @@ public class DevDataSeeder {
                 dish.setDescription(seed.description());
                 dish.setPrepMinutes(seed.prepMinutes());
                 dish.setServings(4);
-                dish.setTags("familie,schnell,beliebt");
+                double protein = seed.ingredients().stream()
+                    .mapToDouble(entry -> entry.quantity() * entry.proteinPer100() / 100).sum() / dish.getServings();
+                dish.setTags(withProteinTag(
+                    "familie,schnell,beliebt" + DIET_TAGS.getOrDefault(seed.name(), ""), protein));
                 dish = dishRepository.save(dish);
 
                 for (IngredientSeed ingredientSeed : seed.ingredients()) {

@@ -38,7 +38,8 @@ die H2-Daten (Neustart = frisch geseedete Datenbank).
 - **Aufwachen:** gemessen 215-221 s bis zur ersten Antwort vor der Docker-Optimierung,
   danach ca. 100 s. Die App ueberbrueckt das: letzter Stand nach ca. 1 s sichtbar, lesende
   Requests werden wiederholt, Hinweis "Der Server startet gerade ..." nach 5 s, keine
-  Fehlermeldung (siehe `03-frontend-angular.md`).
+  Fehlermeldung (siehe `03-frontend-angular.md`). Die Beispieldaten entstehen, bevor der
+  Server Anfragen annimmt; schon die erste Antwort ist deshalb vollstaendig.
 - **Docker-Image:** entpacktes Jar-Layout (`-Djarmode=tools ... extract`) statt Fat-Jar und
   `-XX:TieredStopAtLevel=1`. Lokal als CPU-Sekunden bis zur ersten Antwort gemessen:
   12,9 s -> 5,5 s; CPU je Request in den ersten Minuten 12,5 ms -> 5,4 ms. Diese

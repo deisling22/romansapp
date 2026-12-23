@@ -25,8 +25,7 @@ public class DashboardController {
     public HomeDto getHome(
             @RequestParam(defaultValue = "7") @Min(4) @Max(ScheduleService.MAX_DAYS) int days,
             @AuthenticationPrincipal(errorOnInvalidType = false) OAuth2User user) {
-        Object email = user == null ? null : user.getAttributes().get("email");
-        return homeService.home(days, user == null ? null : email == null ? user.getName() : email.toString());
+        return homeService.home(days, user);
     }
 
     @GetMapping("/api/dashboard")

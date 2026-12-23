@@ -13,8 +13,8 @@
     @for (current of [card()]; track current.id) {
       <article #front class="card front" [class.hint]="hint()">
         <img [src]="image(current.imageUrl, current.name)" alt="" draggable="false" />
-        <span class="badge yes" [attr.data-label]="yesLabel()" aria-hidden="true"></span>
-        <span class="badge no" [attr.data-label]="noLabel()" aria-hidden="true"></span>
+        <span class="badge yes" data-label="Mag ich" aria-hidden="true"></span>
+        <span class="badge no" data-label="Nein" aria-hidden="true"></span>
         <div class="caption">
           <h2>{{ current.name }}</h2>
           @if (current.prepMinutes) { {{ current.prepMinutes }} Min. }
@@ -30,6 +30,6 @@
   }
 </div>
 <div class="choices">
-  <button type="button" (click)="choose(false)"><span aria-hidden="true">←</span> {{ noLabel() }}</button>
-  <button type="button" class="yes" (click)="choose(true)">{{ yesLabel() }} <span aria-hidden="true">→</span></button>
+  <button type="button" (click)="choose(false)"><span aria-hidden="true">←</span> Nein</button>
+  <button type="button" class="yes" (click)="choose(true)">Mag ich <span aria-hidden="true">→</span></button>
 </div>

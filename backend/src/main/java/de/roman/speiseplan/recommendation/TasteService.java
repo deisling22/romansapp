@@ -11,7 +11,9 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -31,6 +33,10 @@ public class TasteService {
     private static final int MAX_AVAILABLE_TAGS = 18;
     /** Labels that mark where a dish comes from, not what it tastes like. */
     private static final Set<String> NON_TASTE_TAGS = Set.of("romansplan", "beliebt", "neu");
+    private static final String VEGAN = "vegan";
+    private static final String VEGETARIAN = "vegetarisch";
+    private static final String FISH = "fisch";
+    private static final String MEAT = "fleisch";
 
     private final TastePreferenceRepository tastePreferenceRepository;
     private final DishFeedbackRepository dishFeedbackRepository;
@@ -82,6 +88,37 @@ public class TasteService {
     }
 
     @Transactional(readOnly = true)
+    public List<String> likedTags() {
+        return tastePreferenceRepository.findAll().stream()
+                .filter(TastePreference::isLiked)
+                .map(TastePreference::getTag)
+                .sorted()
+                .toList();
+    }
+
+    /** What may be suggested: nothing the household has hidden and nothing outside its diet. */
+    @Transactional(readOnly = true)
+    public Predicate<Dish> suggestible() {
+        Set<Long> hidden = hiddenDishIds();
+        List<String> liked = likedTags();
+        return dish -> !hidden.contains(dish.getId())
+                && fitsDiet(ContentTagResolver.splitTags(dish.getTags()), liked);
+    }
+
+    /** A diet is a promise, so the dish must carry the tag; "vegetarisch" together with "fisch" means no meat. */
+    private static boolean fitsDiet(List<String> dishTags, List<String> liked) {
+        // Dishes added by hand usually have no tags at all
+        if (dishTags.isEmpty()) {
+            return true;
+        }
+        if (liked.contains(VEGAN)) {
+            return dishTags.contains(VEGAN);
+        }
+        return !liked.contains(VEGETARIAN) || dishTags.contains(VEGETARIAN) || dishTags.contains(VEGAN)
+                || liked.contains(FISH) && dishTags.contains(FISH) && !dishTags.contains(MEAT);
+    }
+
+    @Transactional(readOnly = true)
     public TasteDto getTaste() {
         Map<String, Long> frequency = dishRepository.findAll().stream()
                 .flatMap(dish -> ContentTagResolver.splitTags(dish.getTags()).stream())
@@ -94,12 +131,13 @@ public class TasteService {
                 .limit(MAX_AVAILABLE_TAGS)
                 .map(Map.Entry::getKey)
                 .toList();
-        List<String> likedTags = tastePreferenceRepository.findAll().stream()
-                .filter(TastePreference::isLiked)
-                .map(TastePreference::getTag)
-                .sorted()
-                .toList();
-        return new TasteDto(availableTags, likedTags);
+        return new TasteDto(availableTags, likedTags());
+    }
+
+    /** Exchanges the liked tags within the group and leaves all other preferences alone. */
+    @Transactional
+    public void replaceLikedTags(Set<String> group, List<String> tags) {
+        setLikedTags(Stream.concat(likedTags().stream().filter(tag -> !group.contains(tag)), tags.stream()).toList());
     }
 
     @Transactional

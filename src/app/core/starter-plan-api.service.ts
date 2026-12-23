@@ -1,8 +1,8 @@
 import { Injectable } from '@angular/core';
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment';
-import { MealPlan, StarterPlans } from './models';
+import { Home, StarterKit, StarterSelection } from './models';
 
 @Injectable({ providedIn: 'root' })
 export class StarterPlanApiService {
@@ -10,12 +10,12 @@ export class StarterPlanApiService {
 
   constructor(private readonly http: HttpClient) {}
 
-  getStarterPlans(tags: string[]): Observable<StarterPlans> {
-    return this.http.get<StarterPlans>(this.url, { params: new HttpParams().set('tags', tags.join(',')) });
+  getKit(): Observable<StarterKit> {
+    return this.http.get<StarterKit>(this.url);
   }
 
-  /** The new plan becomes the only active one; the previous plans stay in the list. */
-  create(name: string, dishIds: number[], sourcePlanId: number | null): Observable<MealPlan> {
-    return this.http.post<MealPlan>(this.url, { name, dishIds, sourcePlanId });
+  /** The new plan becomes the only active one; the answer is the start screen that already shows it. */
+  create(selection: StarterSelection): Observable<Home> {
+    return this.http.post<Home>(this.url, selection);
   }
 }
