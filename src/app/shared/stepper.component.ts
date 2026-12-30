@@ -1,18 +1,20 @@
+import { DecimalPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, input, model } from '@angular/core';
 
 /** Minus, value, plus: for small numbers that are quicker to nudge than to type. */
 @Component({
   selector: 'app-stepper',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [DecimalPipe],
   template: `
-    <button type="button" [attr.aria-label]="decreaseLabel()" [disabled]="value() <= min()" (click)="value.set(value() - 1)">−</button>
+    <button type="button" [attr.aria-label]="decreaseLabel()" [disabled]="value() <= min()" (click)="value.set(value() - step())">−</button>
     <span class="value" aria-live="polite">
       @for (current of [value()]; track current) {
-        <span>{{ current }}</span>
+        <span>{{ current | number:'1.0-1' }}</span>
       }
       {{ value() === 1 ? singular() : plural() }}
     </span>
-    <button type="button" [attr.aria-label]="increaseLabel()" [disabled]="value() >= max()" (click)="value.set(value() + 1)">+</button>
+    <button type="button" [attr.aria-label]="increaseLabel()" [disabled]="value() >= max()" (click)="value.set(value() + step())">+</button>
   `,
   styles: `
     :host {
@@ -47,6 +49,7 @@ export class StepperComponent {
   readonly value = model.required<number>();
   readonly min = input(1);
   readonly max = input(12);
+  readonly step = input(1);
   readonly label = input.required<string>();
   readonly singular = input('');
   readonly plural = input('');

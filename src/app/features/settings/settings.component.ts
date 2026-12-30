@@ -27,6 +27,7 @@ export class SettingsComponent implements OnInit {
     bodyHeightCm: this.formBuilder.control<number | null>(null),
     nutritionTrackingEnabled: [false],
     calorieGoal: this.formBuilder.control<number | null>(null, [Validators.min(0)]),
+    proteinGoal: this.formBuilder.control<number | null>(null, [Validators.min(1)]),
     age: this.formBuilder.control<number | null>(null, [Validators.min(0)]),
     sex: this.formBuilder.control<'MALE' | 'FEMALE' | null>(null),
     activityLevel: this.formBuilder.control<number | null>(null),
@@ -67,6 +68,7 @@ export class SettingsComponent implements OnInit {
           bodyHeightCm: profile.bodyHeightCm,
           nutritionTrackingEnabled: profile.nutritionTrackingEnabled,
           calorieGoal: profile.calorieGoal,
+          proteinGoal: profile.proteinGoal ?? null,
           age: profile.age,
           sex: profile.sex,
           activityLevel: profile.activityLevel,
@@ -82,6 +84,12 @@ export class SettingsComponent implements OnInit {
         this.loading = false;
       },
     });
+  }
+
+  /** What applies as long as no goal is entered: 2 g per kg of body weight. */
+  get usualProteinGoal(): number | null {
+    const weight = this.form.controls.bodyWeightKg.value;
+    return weight ? Math.round(weight * 2) : null;
   }
 
   // Mifflin-St Jeor: BMR = 10*kg + 6.25*cm - 5*Alter + (Mann: +5 / Frau: -161), TDEE = BMR * Aktivitätsfaktor.

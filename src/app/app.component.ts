@@ -5,6 +5,9 @@ import { of } from 'rxjs';
 import { Router } from '@angular/router';
 import { ConnectivityService } from './core/connectivity.service';
 import { ShoppingListOutboxService } from './core/shopping-list-outbox.service';
+import { MealLogService, tracksMeals } from './core/meal-log.service';
+import { Home } from './core/models';
+import { HOME_SNAPSHOT, SnapshotCacheService } from './core/snapshot-cache.service';
 import { NotificationService } from './core/notification.service';
 import { RecipeSyncService } from './core/recipe-sync.service';
 import { CreatorNotificationService } from './core/creator-notification.service';
@@ -24,6 +27,8 @@ import { resolveSharedImport } from './core/shared-import';
 export class AppComponent {
   updateAvailable = false;
   menuOpen = false;
+  /** Snacks can be entered from every screen, but only by households that track what they eat. */
+  tracking = false;
   /** Needed once per device, so it is not part of the initial bundle. */
   readonly onboardingComponent$ = this.onboarding.visible$.pipe(switchMap((visible) => visible
     ? import('./features/onboarding/onboarding.component').then((module) => module.OnboardingComponent)
@@ -35,8 +40,10 @@ export class AppComponent {
     private readonly onboarding: OnboardingService,
     readonly backendStatus: BackendStatusService,
     private readonly swUpdate: SwUpdate,
-    // injected eagerly so its online-listener is registered as soon as the app starts
+    // injected eagerly so their online-listeners are registered as soon as the app starts
     private readonly shoppingListOutbox: ShoppingListOutboxService,
+    readonly mealLog: MealLogService,
+    private readonly snapshots: SnapshotCacheService,
     private readonly recipeSync: RecipeSyncService,
     private readonly creatorNotifications: CreatorNotificationService,
     private readonly gamification: GamificationService,
@@ -73,6 +80,7 @@ export class AppComponent {
 
   toggleMenu(): void {
     this.menuOpen = !this.menuOpen;
+    this.tracking = tracksMeals(this.snapshots.read<Home>(HOME_SNAPSHOT));
   }
 
   closeMenu(): void {

@@ -1,0 +1,719 @@
+<!doctype html>
+<html lang="de">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sportler-Tag · Entwurf für „Heute“</title>
+<style>
+/* Farben, Schriftstufen und Radien stammen aus src/styles.scss, damit sich der Entwurf direkt übertragen lässt. */
+:root {
+  --font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro', system-ui, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-rounded: ui-rounded, 'SF Pro Rounded', var(--font-family);
+  --text-large-title: 700 2.125rem/1.2 var(--font-family);
+  --text-title2: 700 1.375rem/1.25 var(--font-family);
+  --text-title3: 600 1.25rem/1.25 var(--font-family);
+  --text-headline: 600 1.0625rem/1.3 var(--font-family);
+  --text-body: 400 1.0625rem/1.35 var(--font-family);
+  --text-subhead: 400 0.9375rem/1.35 var(--font-family);
+  --text-subhead-strong: 600 0.9375rem/1.35 var(--font-family);
+  --text-footnote: 400 0.8125rem/1.35 var(--font-family);
+  --text-caption: 400 0.75rem/1.3 var(--font-family);
+  --text-caption-strong: 600 0.75rem/1.3 var(--font-family);
+  --text-number: 700 1.375rem/1.1 var(--font-rounded);
+
+  --yuzu: #faed8f;
+  --ink: #0f261f;
+  --tint: #98520b;
+  --green: #1a7a43;
+  --label: var(--ink);
+  --label-2: #506159;
+  --label-3: #65746c;
+  --separator: #dce3da;
+  --bg: #fffef8;
+  --surface-2: #f1f3ea;
+  --fill-strong: rgba(120, 120, 128, 0.2);
+  --shadow-float: 0 10px 30px rgba(0, 0, 0, 0.14), 0 1px 3px rgba(0, 0, 0, 0.08);
+  /* Neu: Anteil des Tagesziels, der noch im Plan steht. */
+  --planned: var(--yuzu);
+  --page: #e9ede8;
+  color-scheme: light;
+}
+:root[data-theme='dark'] {
+  --tint: #ffb962;
+  --green: #30d158;
+  --label: #f7f8eb;
+  --label-2: #b6cabb;
+  --label-3: #a1b4a8;
+  --separator: #3b4d43;
+  --bg: #17251f;
+  --surface-2: #26392f;
+  --fill-strong: rgba(120, 120, 128, 0.36);
+  --shadow-float: 0 10px 30px rgba(0, 0, 0, 0.6);
+  --planned: #6f6a3c;
+  --page: #101512;
+  color-scheme: dark;
+}
+:root[data-contrast] {
+  --tint: var(--label);
+  --label-2: var(--label);
+  --label-3: var(--label);
+  --separator: var(--label);
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--label); font: var(--text-body); -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent; }
+h1, h2, p, ol, ul { margin: 0; padding: 0; }
+ol, ul { list-style: none; }
+button, input { font: inherit; color: inherit; }
+button { padding: 0; border: 0; background: none; cursor: pointer; text-align: left; user-select: none; }
+button:active { opacity: 0.6; }
+:focus-visible { outline: 3px solid var(--tint); outline-offset: 2px; }
+svg { display: block; width: 24px; height: 24px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+img { display: block; object-fit: cover; }
+
+/* ---------- Rahmen des Entwurfs ---------- */
+.board-head, .stage { max-width: 1290px; margin: auto; padding: 24px 32px; }
+.board-head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 16px; padding-bottom: 0; }
+.board-head small, .board-head p { color: var(--label-2); font: var(--text-subhead); }
+.board-head h1 { font: var(--text-large-title); }
+.board-head nav { display: flex; flex-wrap: wrap; gap: 8px; }
+.board-head nav > * { display: grid; place-items: center; min-height: 44px; padding: 0 16px; border-radius: 8px; background: var(--bg); color: var(--label); font: var(--text-subhead-strong); text-decoration: none; }
+.board-head nav [aria-pressed='true'] { background: var(--yuzu); color: var(--ink); }
+.stage { display: grid; grid-template-columns: 393px minmax(0, 1fr); gap: 56px; align-items: start; }
+.try { position: sticky; top: 24px; }
+.moments { --s: 0.58; display: grid; grid-template-columns: repeat(auto-fill, calc(393px * var(--s))); gap: 28px 32px; }
+.moment { cursor: pointer; }
+.moment > h2 { font: var(--text-headline); }
+.moment > h2 button { font: inherit; }
+.moment > h2 button::before { margin-right: 6px; color: var(--tint); content: attr(data-number); }
+.moment > p { min-height: 4.1em; margin: 2px 0 12px; color: var(--label-2); font: var(--text-footnote); }
+.frame { width: calc(393px * var(--s)); height: calc(852px * var(--s)); overflow: hidden; border-radius: calc(36px * var(--s)); }
+.frame .phone { transform: scale(var(--s)); transform-origin: 0 0; }
+.credits { max-width: 1290px; margin: auto; padding: 0 32px 32px; color: var(--label-2); font: var(--text-footnote); }
+.credits a { color: inherit; }
+
+/* ---------- App ---------- */
+.phone { position: relative; display: flex; flex-direction: column; width: 393px; height: 852px; overflow: hidden; border-radius: 36px; background: var(--bg); color: var(--label); box-shadow: 0 12px 40px rgba(20, 45, 32, 0.1); }
+.statusbar { display: flex; justify-content: space-between; padding: 17px 30px 6px; font: var(--text-subhead-strong); }
+.statusbar i { width: 25px; height: 12px; margin-top: 4px; border: 1.5px solid; border-radius: 4px; box-shadow: inset 0 0 0 1.5px var(--bg), inset 20px 0 0 var(--label); }
+.scroll { flex: 1; overflow: auto; padding: 4px 16px 20px; overscroll-behavior: contain; scrollbar-width: none; }
+
+.page-header { display: flex; align-items: end; justify-content: space-between; margin: 4px 4px 14px; }
+.page-header p { color: var(--label-2); font: var(--text-subhead-strong); }
+.page-header h1 { font: var(--text-large-title); }
+.page-header span { padding-bottom: 5px; color: var(--tint); }
+
+/* Tagesziel: jede Mahlzeit ist ein Abschnitt des Balkens. */
+.goals { display: grid; gap: 12px; margin: 0 4px 14px; font-variant-numeric: tabular-nums; }
+.goal-head { display: flex; justify-content: space-between; margin-bottom: 6px; font: var(--text-subhead-strong); }
+.goal-head span:last-child { color: var(--label-2); font: var(--text-subhead); }
+.goal-head b { color: var(--label); font-weight: 600; }
+.minor .goal-head { margin-bottom: 4px; }
+.bar { position: relative; display: flex; gap: 3px; height: 12px; }
+.bar u { position: absolute; top: -4px; bottom: -4px; width: 2px; border-radius: 1px; background: var(--label); box-shadow: 0 0 0 2px var(--bg); }
+.minor .bar { height: 6px; }
+.bar i { border-radius: 3px; background: var(--fill-strong); }
+.bar i:first-child { border-top-left-radius: 6px; border-bottom-left-radius: 6px; }
+.bar i:last-of-type { border-top-right-radius: 6px; border-bottom-right-radius: 6px; }
+.bar .planned { background: var(--planned); }
+.bar .eaten { background: linear-gradient(var(--tint), var(--tint)) no-repeat 0 0 / 100% 100% var(--planned); }
+.legend { display: grid; grid-template-columns: repeat(3, 1fr); margin-top: 8px; }
+.legend div { display: grid; }
+.legend strong { font: var(--text-number); }
+.legend b { font-weight: inherit; }
+.legend span { display: flex; align-items: center; gap: 5px; color: var(--label-2); font: var(--text-footnote); }
+.legend span::before { width: 9px; height: 9px; border-radius: 3px; background: var(--fill-strong); content: ''; }
+.legend .eaten::before { background: var(--tint); }
+.legend .planned::before { background: var(--planned); }
+.legend .reached, .legend .reached span { color: var(--green); font-weight: 600; }
+.legend .reached span::before { display: none; }
+.legend svg { width: 24px; height: 24px; stroke-width: 3; }
+
+/* Der Tag als Checkliste. */
+.day > li { position: relative; }
+.meal { display: flex; align-items: center; }
+.meal::before, .add::before { position: absolute; top: 0; bottom: 0; left: 16px; width: 2px; background: var(--separator); content: ''; }
+.day > li:first-child::before { top: 50%; }
+.day > li:last-child::before { bottom: 50%; }
+.check { position: relative; display: grid; flex: none; width: 44px; height: 52px; margin-left: -5px; place-items: center; }
+.circle { display: grid; width: 26px; height: 26px; place-items: center; border: 1.5px solid var(--label-3); border-radius: 50%; background: var(--bg); color: transparent; }
+.circle svg { width: 15px; height: 15px; stroke-width: 3; }
+.done .circle { border-color: var(--label); background: var(--label); color: var(--bg); }
+.open { display: flex; flex: 1; align-items: center; gap: 12px; min-width: 0; padding: 7px 4px 7px 5px; }
+.thumb { display: grid; flex: none; width: 48px; height: 48px; place-items: center; border-radius: 12px; background: var(--surface-2); color: var(--label-2); }
+.copy { display: grid; flex: 1; gap: 1px; min-width: 0; }
+.slot { color: var(--tint); font: var(--text-caption-strong); }
+.copy strong { overflow: hidden; font: var(--text-headline); text-overflow: ellipsis; }
+.figures { display: grid; justify-items: end; color: var(--label-2); font: var(--text-caption); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.figures b { color: var(--label); font: var(--text-headline); }
+.done .open { padding-block: 5px; }
+.done .thumb { width: 40px; height: 40px; border-radius: 10px; }
+.done .slot, .done strong { color: var(--label-2); }
+.done strong { font: var(--text-subhead-strong); }
+.done .figures b { color: var(--tint); font: var(--text-subhead-strong); }
+
+.next { display: grid; gap: 12px; margin: 6px 0; padding: 14px; border-radius: 20px; background: var(--surface-2); }
+.next .open { gap: 14px; padding: 0; }
+.next .thumb { width: 88px; height: 88px; border-radius: 16px; }
+.next .copy { gap: 3px; }
+.next .copy strong { font: var(--text-title2); }
+.facts { color: var(--label-2); font: var(--text-subhead); font-variant-numeric: tabular-nums; }
+.facts b { color: var(--label); }
+.either { display: grid; grid-auto-columns: 1fr; grid-auto-flow: column; gap: 3px; padding: 3px; border-radius: 13px; background: var(--fill-strong); }
+.either button { min-height: 44px; padding: 0 8px; border-radius: 10px; font: var(--text-subhead-strong); text-align: center; }
+.either [aria-pressed='true'] { background: var(--bg); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.14); }
+.missing { display: flex; align-items: center; justify-content: space-between; min-height: 44px; margin-block: -8px; padding-inline: 2px; font: var(--text-subhead); }
+.missing button { min-height: 44px; color: var(--tint); font: var(--text-subhead-strong); }
+.actions { display: flex; gap: 8px; }
+.primary, .secondary { display: flex; flex: 1; align-items: center; justify-content: center; gap: 8px; min-height: 52px; padding: 10px 14px; border-radius: 14px; background: var(--yuzu); color: var(--ink); font: var(--text-headline); transition: transform 0.15s ease; }
+.primary:active, .secondary:active { opacity: 1; transform: scale(0.97); }
+.primary svg { width: 20px; height: 20px; stroke-width: 2.6; }
+.secondary { flex: none; background: var(--bg); color: var(--label); }
+.primary:disabled { opacity: 0.4; }
+
+.add button { display: flex; align-items: center; width: 100%; min-height: 56px; }
+.add .circle { border-style: dashed; border-color: var(--tint); color: var(--tint); }
+.add .check { height: 44px; }
+.add .copy { padding-left: 5px; }
+.add strong { color: var(--tint); }
+.add small { color: var(--label-2); font: var(--text-footnote); }
+.finished { padding: 14px 4px 6px; color: var(--label-2); font: var(--text-subhead); }
+
+.ahead { margin-top: 22px; }
+.ahead h2 { margin: 0 4px 4px; font: var(--text-title3); }
+.ahead details + details { border-top: 0.5px solid var(--separator); }
+.ahead summary { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 0 4px; cursor: pointer; list-style: none; }
+.ahead summary::-webkit-details-marker { display: none; }
+.ahead summary > strong { flex: 1; font: var(--text-headline); }
+.ahead summary > svg { width: 18px; height: 18px; color: var(--label-3); transition: transform 0.24s ease; }
+.ahead [open] summary > svg { transform: rotate(90deg); }
+.stack { display: flex; flex-shrink: 1; min-width: 34px; overflow: hidden; }
+.stack .thumb { width: 34px; height: 34px; border: 2px solid var(--bg); border-radius: 50%; }
+.stack svg { width: 16px; height: 16px; }
+.stack .thumb + .thumb { margin-left: -10px; }
+.ahead li { display: flex; justify-content: space-between; padding: 6px 34px 6px 4px; color: var(--label-2); font: var(--text-subhead); }
+.unchanged { margin-top: 20px; padding: 14px; border: 1px dashed var(--label-3); border-radius: 12px; color: var(--label-2); font: var(--text-footnote); }
+
+.tab-bar { display: flex; align-items: center; gap: 4px; padding: 4px 12px max(20px, env(safe-area-inset-bottom)); border-top: 1px solid var(--separator); background: var(--bg); }
+.tab-bar span { display: grid; flex: 1; min-width: 0; justify-items: center; align-content: center; gap: 2px; min-height: 54px; color: var(--label-2); font: var(--text-caption-strong); }
+.tab-bar .active { box-shadow: inset 0 3px var(--yuzu); color: var(--label); }
+.tab-bar button { display: grid; flex: none; width: 44px; height: 44px; place-items: center; border-radius: 50%; background: var(--yuzu); color: var(--ink); }
+.tab-bar button svg { stroke-width: 2.4; }
+
+.toast { position: absolute; right: 12px; bottom: 92px; left: 12px; z-index: 3; display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 6px 6px 6px 16px; border: 0.5px solid var(--separator); border-radius: 16px; background: var(--bg); box-shadow: var(--shadow-float); font: var(--text-subhead); }
+.toast span { flex: 1; }
+.toast button { min-height: 44px; padding: 0 10px; color: var(--tint); font: var(--text-subhead-strong); }
+
+.backdrop { position: absolute; inset: 0; z-index: 4; background: rgba(0, 0, 0, 0.32); }
+.sheet, .menu { position: absolute; z-index: 5; background: var(--bg); box-shadow: var(--shadow-float); }
+.sheet { right: 0; bottom: 0; left: 0; display: grid; gap: 14px; max-height: 88%; overflow: auto; padding: 8px 16px max(24px, env(safe-area-inset-bottom)); border-radius: 22px 22px 0 0; scrollbar-width: none; }
+.sheet::before { width: 36px; height: 5px; margin: auto; border-radius: 3px; background: var(--fill-strong); content: ''; }
+.sheet header { display: flex; align-items: center; gap: 12px; }
+.sheet h2 { font: var(--text-title2); }
+.close { display: grid; flex: none; width: 44px; height: 44px; place-items: center; margin: 0 -8px 0 auto; color: var(--label-2); }
+.close svg { transform: rotate(45deg); }
+.sheet input { width: 100%; min-height: 48px; padding: 10px 14px; border: 0.5px solid var(--separator); border-radius: 12px; background: var(--surface-2); }
+.sheet input::placeholder { color: var(--label-3); }
+.sheet input::-webkit-search-cancel-button { display: none; }
+.hint { padding: 0 4px; color: var(--label-2); font: var(--text-footnote); }
+.hint + .choices { margin-top: -8px; }
+#found .choices { margin-top: 0; }
+.choices li + li, .options > * + * { border-top: 0.5px solid var(--separator); }
+.choices button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 62px; padding: 7px 4px; }
+.choices .plus { display: grid; width: 32px; height: 32px; place-items: center; border-radius: 50%; background: var(--surface-2); color: var(--tint); }
+.choices .plus svg { width: 18px; height: 18px; stroke-width: 2.4; }
+.fields { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.fields label { display: grid; gap: 4px; color: var(--label-2); font: var(--text-footnote); }
+.fields .hint, .fields .primary { grid-column: 1 / -1; }
+.portion { display: grid; grid-template-columns: 52px 1fr 52px; align-items: center; padding: 4px; border-radius: 14px; background: var(--surface-2); text-align: center; }
+.portion button { display: grid; height: 48px; place-items: center; border-radius: 11px; background: var(--bg); color: var(--tint); }
+.portion button:disabled { opacity: 0.4; }
+.portion strong { font: var(--text-headline); }
+.options button { display: block; width: 100%; min-height: 50px; padding: 0 4px; }
+.menu { right: 12px; bottom: 92px; display: grid; width: 250px; padding: 6px 0; border: 0.5px solid var(--separator); border-radius: 16px; }
+.menu p { padding: 6px 16px 2px; color: var(--label-2); font: var(--text-caption-strong); }
+.menu button { min-height: 46px; padding: 0 16px; font: var(--text-headline); }
+.menu span { padding: 9px 16px; border-top: 0.5px solid var(--separator); color: var(--label-3); font: var(--text-subhead); }
+
+@media (max-width: 1080px) {
+  .stage { grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 40px; }
+  .try { position: static; }
+  .moments { width: 100%; justify-content: center; }
+}
+/* Auf dem Handy bleibt nur die App übrig: So lässt sich die Daumenreichweite testen. */
+@media (max-width: 599px) {
+  body { background: var(--bg); }
+  .board-head, .moments, .credits, .live .statusbar { display: none; }
+  .stage { display: block; justify-items: normal; padding: 0; }
+  .phone { width: 100%; height: 100dvh; border-radius: 0; box-shadow: none; }
+  .scroll { padding-top: max(12px, env(safe-area-inset-top)); }
+}
+/* Kleine iPhones: Der Hinweis unten darf „Gegessen“ nicht verdecken. */
+@media (max-width: 599px) and (max-height: 700px) {
+  .page-header { margin-bottom: 8px; }
+  .page-header p { display: none; }
+  .goals { gap: 8px; margin-bottom: 8px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .bar .just { animation: fill 520ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+  .just .circle { animation: pop 420ms cubic-bezier(0.2, 0.9, 0.3, 1.5); }
+  .live .toast { animation: rise 240ms cubic-bezier(0.2, 0.9, 0.3, 1.15); }
+  .live .sheet.enter { animation: slide 280ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+  .live .backdrop.enter { animation: fade 180ms ease-out; }
+  .live .menu { animation: rise 200ms cubic-bezier(0.2, 0.9, 0.3, 1.1); }
+}
+@keyframes fill { from { background-size: 0 100%; } }
+@keyframes pop { from { opacity: 0; transform: scale(0.3) rotate(-12deg); } }
+@keyframes rise { from { opacity: 0; transform: translateY(20px); } }
+@keyframes slide { from { transform: translateY(100%); } }
+@keyframes fade { from { opacity: 0; } }
+</style>
+
+<header class="board-head">
+  <div><small>Ewiger Speiseplan · Entwurf für „Heute“</small><h1>Sportler-Tag</h1><p>Das große Handy ist bedienbar. Ein Tipp auf einen der sechs Momente lädt ihn dort.</p></div>
+  <nav aria-label="Darstellung">
+    <button type="button" data-set="theme" aria-pressed="false">Dunkel</button>
+    <button type="button" data-set="contrast" aria-pressed="false">Hoher Kontrast</button>
+    <a href="board.html">Designboard</a>
+  </nav>
+</header>
+<div class="stage">
+  <div class="try"></div>
+  <div class="moments"></div>
+</div>
+<p class="credits">Fotos: Unsplash ·
+  <a href="https://images.unsplash.com/photo-1497888329096-51c27beff665">Haferbowl</a> ·
+  <a href="https://images.unsplash.com/photo-1502741224143-90386d7f8c82">Shake</a> ·
+  <a href="https://images.unsplash.com/photo-1488477181946-6428a0291777">Quark</a> ·
+  <a href="https://images.unsplash.com/photo-1588166524941-3bf61a9c41db">Hähnchen mit Reis</a> ·
+  <a href="https://images.unsplash.com/photo-1467003909585-2f8a72700288">Lachs</a></p>
+
+<script>
+const paths = {
+  check: '<path d="M20 6 9 17l-5-5"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  minus: '<path d="M5 12h14"/>',
+  chevron: '<path d="m9 18 6-6-6-6"/>',
+  home: '<path d="M3.5 10.5 12 3.5l8.5 7V20a1 1 0 0 1-1 1H15v-6H9v6H4.5a1 1 0 0 1-1-1z"/>',
+  dishes: '<path d="M7 3v8m-2.5-8v5a2.5 2.5 0 0 0 5 0V3M7 11v10M17 21V3c-2.2 1.2-3.5 3.6-3.5 7v3H17"/>',
+  cart: '<path d="M3 4h2.5l2.2 11h10.6l2-8H6.6"/><circle cx="9" cy="19.5" r="1.5"/><circle cx="17" cy="19.5" r="1.5"/>',
+  pantry: '<rect x="4" y="3.5" width="16" height="17" rx="2.5"/><path d="M4 12h16M10 8h4M10 16h4"/>',
+};
+const icon = (name) => `<svg viewBox="0 0 24 24" aria-hidden="true">${paths[name]}</svg>`;
+
+/* Beispielwerte je Portion. */
+const goals = { protein: 160, kcal: 2000 };
+const dishes = {
+  oats: { name: 'Overnight Oats', photo: 'oats.jpg', protein: 35, kcal: 530 },
+  shake: { name: 'Protein-Shake', photo: 'shake.jpg', protein: 33, kcal: 285, snack: true },
+  quark: { name: 'Quark mit Obst', photo: 'quark.jpg', protein: 31, kcal: 245, snack: true },
+  chicken: { name: 'Hähnchen mit Reis', photo: 'haehnchen-reis.jpg', protein: 62, kcal: 800, minutes: 30 },
+  salmon: { name: 'Lachs mit Zitronenkartoffeln', photo: 'lachs.jpg', protein: 36, kcal: 540, minutes: 35 },
+  bar: { name: 'Proteinriegel', protein: 20, kcal: 210, snack: true },
+  eggs: { name: 'Zwei gekochte Eier', protein: 16, kcal: 172, snack: true },
+  banana: { name: 'Banane', protein: 1, kcal: 105, snack: true },
+};
+const time = (hours, minutes) => hours * 60 + minutes;
+const startOfDay = () => ({
+  now: time(7, 30),
+  meals: [
+    { id: 'breakfast', slot: 'Frühstück', time: time(7, 30), dish: 'oats', portions: 1 },
+    { id: 'lunch', slot: 'Mittagessen', time: time(12, 40), dish: 'shake', portions: 1, either: ['shake', 'quark'] },
+    { id: 'dinner', slot: 'Abendessen', time: time(19, 10), dish: 'chicken', portions: 1, swap: ['salmon'], missing: 'Reis' },
+  ],
+});
+const daysAhead = [
+  ['Morgen', ['oats', 'shake', 'chicken']],
+  ['Übermorgen', ['oats', 'quark', 'salmon', 'shake']],
+];
+
+const number = (value) => Math.round(value).toLocaleString('de-DE');
+const clock = (minutes) => `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
+const safe = (text) => String(text).replace(/[&<>"]/g, (sign) => `&#${sign.charCodeAt(0)};`);
+const value = (meal, key) => Math.round(dishes[meal.dish][key] * meal.portions);
+const total = (meals, key) => meals.reduce((sum, meal) => sum + value(meal, key), 0);
+const gapOf = (state) => Math.max(0, goals.protein - total(state.meals, 'protein'));
+const eatenText = (meal) => `${dishes[meal.dish].name}: +${value(meal, 'protein')}\u00a0g\u00a0Protein`;
+const portions = (count) => `${count.toLocaleString('de-DE')} ${count === 1 ? 'Portion' : 'Portionen'}`;
+const thumb = (dish) => dish.photo
+  ? `<img class="thumb" src="${dish.photo}" alt="">`
+  : `<span class="thumb">${icon('dishes')}</span>`;
+
+/* Eine vergessene Mahlzeit hält den Tag nicht auf: Nach drei Stunden rückt die nächste nach. */
+function nextMeal({ meals, now }) {
+  const open = meals.filter((meal) => meal.at === undefined);
+  return open.find((meal) => meal.time + 180 > now) ?? open[0];
+}
+
+function goalBar(state, key, unit) {
+  const eaten = state.meals.filter((meal) => meal.at !== undefined);
+  const open = state.meals.filter((meal) => meal.at === undefined);
+  const [done, planned] = [total(eaten, key), total(open, key)];
+  const gap = Math.max(0, goals[key] - done - planned);
+  const part = (kind) => (meal) => `<i class="${kind} ${meal.id === state.just ? 'just' : ''}" style="flex:${value(meal, key)} 0 0"></i>`;
+  const share = goals[key] / (done + planned);
+  const bar = `<div class="bar" aria-hidden="true">${eaten.map(part('eaten')).join('')}${open.map(part('planned')).join('')}${gap ? `<i style="flex:${gap} 0 0"></i>` : ''}${share < 0.97 ? `<u style="left:${share * 100}%"></u>` : ''}</div>`;
+  if (key === 'kcal') {
+    return `<div class="minor"><div class="goal-head"><span>Kalorien</span><span><b data-count="${key}">${number(done)}</b> von ${number(goals[key])} ${unit}</span></div>${bar}</div>`;
+  }
+  const reached = (text) => `<div class="reached">${icon('check')}<span>${text}</span></div>`;
+  return `<div><div class="goal-head"><span>Protein</span><span>Ziel ${goals[key]} ${unit}</span></div>${bar}
+    <div class="legend">
+      <div><strong><b data-count="${key}">${number(done)}</b> ${unit}</strong><span class="eaten">gegessen</span></div>
+      ${planned ? `<div><strong>${number(planned)} ${unit}</strong><span class="planned">geplant</span></div>` : ''}
+      ${gap ? `<div><strong>${number(gap)} ${unit}</strong><span>fehlen</span></div>` : reached(planned ? 'reicht fürs Ziel' : 'Ziel erreicht')}
+    </div></div>`;
+}
+
+function mealRow(meal, state) {
+  const dish = dishes[meal.dish];
+  const done = meal.at !== undefined;
+  const missed = !done && meal.time + 180 <= state.now;
+  const detail = done ? clock(meal.at) : missed ? 'noch offen' : meal.missing ? `${meal.missing} fehlt` : meal.listed ? `${meal.listed} auf der Liste` : '';
+  return `<li class="meal ${done ? 'done' : ''} ${meal.id === state.just ? 'just' : ''}" data-flip="${meal.id}">
+    <button type="button" class="check" data-do="tick:${meal.id}" aria-pressed="${done}" aria-label="${safe(dish.name)} gegessen"><span class="circle">${icon('check')}</span></button>
+    <button type="button" class="open" data-do="detail:${meal.id}">
+      ${thumb(dish)}
+      <span class="copy"><span class="slot">${meal.slot}${detail ? ` · ${safe(detail)}` : ''}</span><strong>${safe(dish.name)}</strong></span>
+      <span class="figures"><b>${value(meal, 'protein')} g</b>${number(value(meal, 'kcal'))} kcal</span>
+    </button>
+  </li>`;
+}
+
+/* Ab der fünften erledigten Mahlzeit bleibt der Knopf so an seinem Platz. */
+function foldedRow(meals) {
+  return `<li class="meal done" data-flip="folded">
+    <button type="button" class="check" data-do="unfold" aria-label="Alle gegessenen Mahlzeiten zeigen"><span class="circle">${icon('check')}</span></button>
+    <button type="button" class="open" data-do="unfold"><span class="stack">${meals.map((meal) => thumb(dishes[meal.dish])).join('')}</span>
+      <span class="copy"><strong>${meals.length} gegessen</strong></span>
+      <span class="figures"><b>${total(meals, 'protein')} g</b>${number(total(meals, 'kcal'))} kcal</span></button></li>`;
+}
+
+function nextCard(meal) {
+  const dish = dishes[meal.dish];
+  return `<li class="next" data-flip="${meal.id}">
+    <button type="button" class="open" data-do="detail:${meal.id}">
+      ${thumb(dish)}
+      <span class="copy"><span class="slot">Als Nächstes · ${meal.slot}</span><strong>${safe(dish.name)}</strong>
+      <span class="facts"><b>${value(meal, 'protein')} g</b> Protein · ${number(value(meal, 'kcal'))} kcal${meal.portions === 1 ? '' : `<br>${portions(meal.portions)}`}</span></span>
+    </button>
+    ${meal.either ? `<div class="either" role="group" aria-label="Was isst du?">${meal.either.map((key) =>
+      `<button type="button" data-do="pick:${meal.id}:${key}" aria-pressed="${key === meal.dish}">${dishes[key].name}</button>`).join('')}</div>` : ''}
+    ${meal.missing ? `<div class="missing"><span>${meal.missing} fehlt noch.</span><button type="button" data-do="list:${meal.id}">Auf die Liste</button></div>` : ''}
+    ${meal.listed ? `<div class="missing"><span>${meal.listed} steht auf der Einkaufsliste.</span></div>` : ''}
+    <div class="actions">
+      <button type="button" class="primary" data-do="tick:${meal.id}" data-main aria-label="Gegessen: ${safe(dish.name)}">${icon('check')}Gegessen</button>
+      ${dish.minutes ? `<button type="button" class="secondary" data-do="cook:${meal.id}">Kochen · ${dish.minutes} Min.</button>` : ''}
+    </div>
+  </li>`;
+}
+
+const prepareCard = () => `<li class="next" data-flip="prepare">
+  <div class="open">${thumb(dishes.oats)}
+    <span class="copy"><span class="slot">Für morgen vorbereiten</span><strong>Overnight Oats</strong>
+    <span class="facts">5 Min. · über Nacht in den Kühlschrank</span></span></div>
+  <div class="actions"><button type="button" class="primary" data-do="prepared" data-main>${icon('check')}Vorbereitet</button></div>
+</li>`;
+
+function today(state) {
+  const next = nextMeal(state);
+  const gap = gapOf(state);
+  const [, best] = snacks(gap)[0];
+  const eaten = state.meals.filter((meal) => meal.at !== undefined);
+  const folded = eaten.length > 4 && !state.unfolded ? eaten.slice(0, -2) : [];
+  const visible = state.meals.filter((meal) => !folded.includes(meal));
+  const date = new Intl.DateTimeFormat('de-DE', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date());
+  return `<header class="page-header"><div><p>${date}</p><h1>Heute</h1></div><span>Meine Pläne</span></header>
+    <section class="goals" aria-label="Tagesziel">${goalBar(state, 'protein', 'g')}${goalBar(state, 'kcal', 'kcal')}</section>
+    <ol class="day">
+      ${folded.length ? foldedRow(folded) : ''}${visible.map((meal) => meal === next ? nextCard(meal) : mealRow(meal, state)).join('')}
+      ${next || state.prepared ? '' : prepareCard()}
+      <li class="add" data-flip="add"><button type="button" data-do="add:eaten"><span class="check"><span class="circle">${icon('plus')}</span></span>
+        <span class="copy"><strong>Snack eintragen</strong>${gap ? `<small>z. B. ${safe(best.name)}, ${best.protein} g Protein</small>` : ''}</span></button></li>
+    </ol>
+    ${state.prepared && !next ? '<p class="finished">Alles erledigt. Morgen geht es mit Overnight Oats weiter.</p>' : ''}
+    <section class="ahead"><h2>Die nächsten Tage</h2>${daysAhead.map(([day, keys]) => {
+      const sum = keys.reduce((protein, key) => protein + dishes[key].protein, 0);
+      return `<details><summary><strong>${day}</strong><span class="stack">${keys.map((key) => thumb(dishes[key])).join('')}</span>
+        <span class="figures"><b>${sum} g</b>${sum < goals.protein ? `${goals.protein - sum} g fehlen` : 'reicht fürs Ziel'}</span>${icon('chevron')}</summary>
+        <ul>${keys.map((key) => `<li><span>${dishes[key].name}</span><span>${dishes[key].protein} g</span></li>`).join('')}</ul></details>`;
+    }).join('')}</section>
+    <p class="unchanged">Darunter bleibt alles wie bisher: Nächster Einkauf, Bald verbrauchen, Vorrat, Wochenverlauf und Für dich.</p>`;
+}
+
+/* Was die Lücke schließt, steht oben; ohne Lücke gilt die gewohnte Reihenfolge. */
+function snacks(gap, query = '') {
+  const distance = (dish) => Math.abs(dish.protein - gap) + (dish.protein < gap ? 5 : 0);
+  return Object.entries(dishes)
+    .filter(([, dish]) => dish.snack && dish.name.toLowerCase().includes(query.trim().toLowerCase()))
+    .sort(([, first], [, second]) => gap ? distance(first) - distance(second) : 0);
+}
+
+function addSheet(state) {
+  const { mode, query } = state.sheet;
+  const gap = gapOf(state);
+  const found = snacks(gap, query);
+  return `<header><h2 id="sheet-title">Snack eintragen</h2>${closeButton}</header>
+    <div class="either" role="group" aria-label="Wann">${[['eaten', 'Gegessen'], ['later', 'Für später']].map(([key, label]) =>
+      `<button type="button" data-do="mode:${key}" aria-pressed="${key === mode}">${label}</button>`).join('')}</div>
+    <input type="search" id="query" aria-label="Snack suchen oder neu eintragen" placeholder="Suchen oder neu eintragen" autocomplete="off" value="${safe(query)}">
+    <div id="found">${foundList(found, query, gap)}</div>`;
+}
+
+const foundList = (found, query, gap) => found.length
+  ? `<p class="hint">${gap && !query ? `Passt zu den ${gap} g, die noch fehlen` : 'Zuletzt gegessen'}</p>
+    <ul class="choices">${found.map(([key, dish]) => `<li><button type="button" data-do="log:${key}">${thumb(dish)}
+      <span class="copy"><strong>${safe(dish.name)}</strong></span>
+      <span class="figures"><b>${dish.protein} g</b>${dish.kcal} kcal</span><span class="plus">${icon('plus')}</span></button></li>`).join('')}</ul>`
+  : `<form class="fields"><p class="hint">„${safe(query.trim())}“ ist neu. Die Angaben stehen auf der Packung.</p>
+      <label>Protein in g<input name="protein" type="number" inputmode="decimal" min="0" max="300" step="any" required></label>
+      <label>Kalorien<input name="kcal" type="number" inputmode="numeric" min="0" max="3000" required></label>
+      <button class="primary">${icon('check')}Eintragen und merken</button></form>`;
+
+const closeButton = `<button type="button" class="close" data-do="close" aria-label="Schließen">${icon('plus')}</button>`;
+
+function detailSheet(state) {
+  const meal = state.meals.find(({ id }) => id === state.sheet.id);
+  const dish = dishes[meal.dish];
+  const others = [...(meal.either ?? []), ...(meal.swap ?? [])].filter((key) => key !== meal.dish);
+  return `<header>${thumb(dish)}<div class="copy"><span class="slot">${meal.slot}</span><h2 id="sheet-title">${safe(dish.name)}</h2></div>${closeButton}</header>
+    <div class="portion">
+      <button type="button" data-do="portion:${meal.id}:-0.5" aria-label="Halbe Portion weniger" ${meal.portions <= 0.5 ? 'disabled' : ''}>${icon('minus')}</button>
+      <div><strong aria-live="polite">${portions(meal.portions)}</strong><div class="facts"><b>${value(meal, 'protein')} g</b> Protein · ${number(value(meal, 'kcal'))} kcal</div></div>
+      <button type="button" data-do="portion:${meal.id}:0.5" aria-label="Halbe Portion mehr" ${meal.portions >= 4 ? 'disabled' : ''}>${icon('plus')}</button>
+    </div>
+    ${others.length ? `<p class="hint">Tauschen gegen</p><ul class="choices">${others.map((key) => {
+      const difference = Math.round(dishes[key].protein * meal.portions) - value(meal, 'protein');
+      return `<li><button type="button" data-do="pick:${meal.id}:${key}">${thumb(dishes[key])}<span class="copy"><strong>${dishes[key].name}</strong></span>
+        <span class="figures"><b>${Math.round(dishes[key].protein * meal.portions)} g</b>${difference > 0 ? '+' : '−'}${Math.abs(difference)} g</span></button></li>`;
+    }).join('')}</ul>` : ''}
+    <div class="options">
+      ${meal.missing ? `<button type="button" data-do="list:${meal.id}">${meal.missing} auf die Einkaufsliste</button>` : ''}
+      ${meal.at === undefined
+        ? `<button type="button" data-do="skip:${meal.id}">Heute auslassen</button>`
+        : `<button type="button" data-do="tick:${meal.id}">Doch nicht gegessen</button>`}
+    </div>`;
+}
+
+const quickMenu = `<p>Eintragen</p><button type="button" data-do="add:eaten">Snack</button>
+  <span>Rezept scannen</span><span>Rezept per Link</span><span>Kassenbon importieren</span><span>Weitere wie bisher …</span>`;
+
+const shell = `<div class="statusbar"><span class="time"></span><i></i></div>
+  <main class="scroll"></main>
+  <nav class="tab-bar" aria-label="Hauptnavigation"><span class="active">${icon('home')}Heute</span><span>${icon('dishes')}Gerichte</span><span>${icon('cart')}Einkauf</span><span>${icon('pantry')}Vorrat</span>
+    <button type="button" data-do="menu" aria-label="Eintragen und weitere Bereiche">${icon('plus')}</button></nav>
+  <div class="layer"></div><div class="message" role="status"></div>`;
+
+function createPhone(state, live) {
+  const phone = document.createElement('div');
+  phone.className = `phone ${live ? 'live' : ''}`;
+  phone.innerHTML = shell;
+  phone.inert = !live;
+  draw(phone, state);
+  return phone;
+}
+
+function draw(phone, state, entering = false) {
+  const find = (selector) => phone.querySelector(selector);
+  find('.time').textContent = clock(state.now);
+  find('.scroll').innerHTML = today(state);
+  const enter = entering ? 'enter' : '';
+  const sheet = state.sheet && (state.sheet.id ? detailSheet(state) : addSheet(state));
+  find('.layer').innerHTML = sheet
+    ? `<div class="backdrop ${enter}" data-do="close"></div><section class="sheet ${enter}" role="dialog" aria-modal="true" aria-labelledby="sheet-title">${sheet}</section>`
+    : state.menu ? `<div class="backdrop ${enter}" data-do="close"></div><div class="menu">${quickMenu}</div>` : '';
+  find('.message').innerHTML = state.toast
+    ? `<div class="toast"><span>${safe(state.toast.text)}</span>${state.toast.undo ? '<button type="button" data-do="undo">Rückgängig</button>' : ''}</div>` : '';
+  for (const part of ['.scroll', '.tab-bar']) find(part).inert = Boolean(sheet || state.menu);
+}
+
+/* ---------- Bedienung ---------- */
+const actions = {
+  tick(state, id) {
+    const meal = state.meals.find((entry) => entry.id === id);
+    const name = dishes[meal.dish].name;
+    state.sheet = undefined;
+    if (meal.at !== undefined) {
+      delete meal.at;
+      return `${name} ist wieder offen.`;
+    }
+    state.now = meal.at = Math.max(state.now, meal.time);
+    delete meal.missing;
+    delete meal.listed;
+    state.just = id;
+    return eatenText(meal);
+  },
+  pick(state, id, dish) {
+    const meal = state.meals.find((entry) => entry.id === id);
+    if (!meal.either && !meal.swap?.includes(meal.dish)) meal.swap = [...(meal.swap ?? []), meal.dish];
+    meal.dish = dish;
+    if (state.sheet) { state.sheet = undefined; return `${dishes[dish].name} ist ${meal.at === undefined ? 'eingeplant' : 'eingetragen'}.`; }
+  },
+  portion(state, id, step) { state.meals.find((meal) => meal.id === id).portions += Number(step); },
+  skip(state, id) {
+    const index = state.meals.findIndex((meal) => meal.id === id);
+    const [meal] = state.meals.splice(index, 1);
+    state.sheet = undefined;
+    return `${dishes[meal.dish].name} heute ausgelassen.`;
+  },
+  list(state, id) {
+    const meal = state.meals.find((entry) => entry.id === id);
+    meal.listed = meal.missing;
+    delete meal.missing;
+    state.sheet = undefined;
+    return `${meal.listed} steht auf der Einkaufsliste.`;
+  },
+  log(state, key) {
+    const later = state.sheet.mode === 'later';
+    const slot = state.now < time(15, 30) ? time(15, 30) : time(21, 0);
+    const meal = { id: `snack-${state.snackCount = (state.snackCount ?? 0) + 1}`, slot: 'Snack', time: later ? slot : state.now, dish: key, portions: 1, swap: ['shake', 'quark'].filter((other) => other !== key) };
+    if (!later) { meal.at = state.now; state.just = meal.id; }
+    state.meals.push(meal);
+    state.meals.sort((first, second) => (first.at ?? first.time) - (second.at ?? second.time));
+    state.sheet = undefined;
+    return later ? `${dishes[key].name} ist für später eingeplant.` : eatenText(meal);
+  },
+  shop(state) { for (const meal of state.meals) { delete meal.missing; delete meal.listed; } },
+  prepared(state) { state.prepared = true; return 'Overnight Oats sind vorbereitet.'; },
+  detail(state, id) { state.sheet = { id }; },
+  add(state, mode) { state.menu = false; state.sheet = { mode, query: '' }; },
+  mode(state, mode) { state.sheet.mode = mode; },
+  menu(state) { state.menu = true; },
+  unfold(state) { state.unfolded = true; },
+  close(state) { state.sheet = undefined; state.menu = false; },
+  cook: () => 'Öffnet den Kochmodus wie bisher. „Fertig – gekocht“ hakt ab.',
+};
+
+
+const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+let state = startOfDay();
+let live = createPhone(state, true);
+let toastTimer;
+let opener;
+document.querySelector('.try').append(live);
+
+function run(command, ...parameters) {
+  const before = structuredClone(state);
+  const overlayWasOpen = Boolean(before.sheet || before.menu);
+  const glide = recordFlip(live);
+  delete state.just;
+  delete state.toast;
+  if (command === 'undo') state = before.toast.undo;
+  else {
+    const text = actions[command](state, ...parameters);
+    if (text) state.toast = { text, undo: command === 'cook' ? undefined : { ...before, toast: undefined, sheet: undefined, menu: false } };
+  }
+  draw(live, state, !overlayWasOpen);
+  glide();
+  for (const key of ['protein', 'kcal']) {
+    const eaten = ({ meals }) => total(meals.filter((meal) => meal.at !== undefined), key);
+    countUp(live.querySelector(`[data-count=${key}]`), eaten(before), eaten(state));
+  }
+  const pressed = [command, ...parameters].join(':');
+  if (!overlayWasOpen) opener = pressed;
+  focusAfter(pressed, Boolean(state.sheet) !== Boolean(before.sheet) || Boolean(state.menu) !== Boolean(before.menu));
+  clearTimeout(toastTimer);
+  if (state.toast) toastTimer = setTimeout(() => { delete state.toast; live.querySelector('.message').innerHTML = ''; }, 6000);
+}
+
+/* Nach jedem Schritt landet der Fokus dort, wo es weitergeht. */
+function focusAfter(pressed, overlayChanged) {
+  const overlay = live.querySelector('.sheet, .menu');
+  const target = overlay
+    ? (!overlayChanged && overlay.querySelector(`[data-do="${pressed}"]:enabled`)) || overlay.querySelector('button:not(.close)')
+    : live.querySelector(`[data-do="${pressed === 'close' ? opener : pressed}"]:not(.check, .primary)`) ?? live.querySelector('[data-main]') ?? live.querySelector('.add button');
+  target.focus({ preventScroll: true, focusVisible: false });
+}
+
+live.addEventListener('click', (event) => {
+  const target = event.target.closest('[data-do]');
+  if (target && !target.disabled) run(...target.dataset.do.split(':'));
+});
+document.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape' && (state.sheet || state.menu)) run('close');
+});
+live.addEventListener('input', (event) => {
+  if (event.target.id !== 'query') return;
+  state.sheet.query = event.target.value;
+  const next = document.createElement('div');
+  next.innerHTML = addSheet(state);
+  live.querySelector('#found').replaceWith(next.querySelector('#found'));
+});
+live.addEventListener('submit', (event) => {
+  event.preventDefault();
+  const data = new FormData(event.target);
+  const key = `own-${Object.keys(dishes).length}`;
+  dishes[key] = { name: state.sheet.query.trim() || 'Snack', protein: Number(data.get('protein')), kcal: Number(data.get('kcal')), snack: true };
+  run('log', key);
+});
+
+/* Wie recordFlip() in src/app/shared/motion.ts: Zeilen gleiten an ihren neuen Platz. */
+function recordFlip(container) {
+  const items = () => [...container.querySelectorAll('[data-flip]')];
+  const before = new Map(items().map((item) => [item.dataset.flip, item.getBoundingClientRect()]));
+  return () => {
+    if (reduced.matches) return;
+    for (const item of items()) {
+      const from = before.get(item.dataset.flip);
+      const to = item.getBoundingClientRect();
+      if (!from) item.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220 });
+      else if (Math.abs(from.top - to.top) > 1) {
+        item.animate([{ transform: `translateY(${from.top - to.top}px)` }, { transform: 'none' }], { duration: 300, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' });
+      }
+    }
+  };
+}
+
+function countUp(element, from, to) {
+  if (from === to || reduced.matches) return;
+  const start = performance.now();
+  const step = (now) => {
+    const progress = Math.min(1, Math.max(0, (now - start) / 520));
+    element.textContent = number(from + (to - from) * (1 - (1 - progress) ** 3));
+    if (progress < 1 && element.isConnected) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+
+/* ---------- Die sechs Momente ---------- */
+const play = (now, ...steps) => {
+  const moment = startOfDay();
+  for (const [command, ...parameters] of steps) actions[command](moment, ...parameters);
+  delete moment.just;
+  return { ...moment, now };
+};
+const noon = [['tick', 'breakfast']];
+const afternoon = [...noon, ['tick', 'lunch']];
+const evening = [...afternoon, ['add', 'later'], ['log', 'quark'], ['tick', 'snack-1'], ['shop']];
+const moments = [
+  ['Morgens', 'Die nächste Mahlzeit steht groß da. Schon jetzt ist zu sehen, dass der Plan 30 g zu wenig hat.', () => play(time(7, 30))],
+  ['Mittags', 'Shake oder Quark? Beides steht im Plan, ein Tipp wechselt.', () => play(time(12, 40), ...noon)],
+  ['Snack eintragen', 'Was die Lücke füllt, steht oben. Antippen genügt, ein Formular gibt es nur für Neues.', () => play(time(14, 15), ...afternoon, ['add', 'later'])],
+  ['Menge und Tausch', 'Ein Tipp auf die Zeile öffnet Portion, Tausch und Auslassen. Beim Tausch steht der Unterschied dabei.', () => play(time(12, 40), ...noon, ['detail', 'dinner'])],
+  ['Abends', 'Kochen und Abhaken liegen nebeneinander. Der ganze Tag passt auf einen Bildschirm.', () => play(time(19, 0), ...evening)],
+  ['Geschafft', 'Nach dem Essen kommt das Nächste: die Overnight Oats für morgen.', () => play(time(20, 30), ...evening, ['tick', 'dinner'])],
+];
+document.querySelector('.moments').append(...moments.map(([title, text, build], index) => {
+  const tile = document.createElement('article');
+  tile.className = 'moment';
+  tile.innerHTML = `<h2><button type="button" data-number="${index + 1}">${title}</button></h2><p>${text}</p><div class="frame"></div>`;
+  tile.querySelector('.frame').append(createPhone(build(), false));
+  tile.addEventListener('click', () => {
+    clearTimeout(toastTimer);
+    state = build();
+    draw(live, state);
+    live.querySelector('.scroll').scrollTop = 0;
+    if (innerWidth <= 1080) live.scrollIntoView({ behavior: reduced.matches ? 'instant' : 'smooth', block: 'start' });
+  });
+  return tile;
+}));
+
+for (const button of document.querySelectorAll('[data-set]')) {
+  button.addEventListener('click', () => {
+    const on = button.getAttribute('aria-pressed') !== 'true';
+    button.setAttribute('aria-pressed', on);
+    if (button.dataset.set === 'theme') document.documentElement.dataset.theme = on ? 'dark' : 'light';
+    else document.documentElement.toggleAttribute('data-contrast', on);
+  });
+}
+</script>
+</html>

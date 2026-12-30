@@ -25,6 +25,7 @@ public class ProfileService {
         profile.setBodyHeightCm(request.bodyHeightCm());
         profile.setNutritionTrackingEnabled(request.nutritionTrackingEnabled());
         profile.setCalorieGoal(request.calorieGoal());
+        profile.setProteinGoal(request.proteinGoal());
         profile.setAge(request.age());
         profile.setSex(request.sex());
         profile.setActivityLevel(request.activityLevel());
@@ -74,7 +75,8 @@ public class ProfileService {
                 profile.getShoppingTripsPerWeek(),
                 profile.isCostTrackingEnabled(),
                 profile.getWeeklyBudgetEur(),
-                shoppingDays(profile));
+                shoppingDays(profile),
+                profile.getProteinGoal());
     }
 
     private static int shoppingDays(UserProfile profile) {

@@ -86,7 +86,7 @@ export class GamificationService {
     });
   }
 
-  async record(type: GamificationEventType, referenceId?: string, eventId = crypto.randomUUID()): Promise<void> {
+  async record(type: GamificationEventType, referenceId?: string, eventId: string = crypto.randomUUID()): Promise<void> {
     if (!this.auth.getToken()) {
       return;
     }

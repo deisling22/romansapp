@@ -1,4 +1,5 @@
 import { Injectable } from '@angular/core';
+import { Subject } from 'rxjs';
 
 const PREFIX = 'speiseplan_snapshot_';
 export const HOME_SNAPSHOT = 'home';
@@ -9,6 +10,9 @@ export const HOME_SNAPSHOT = 'home';
  */
 @Injectable({ providedIn: 'root' })
 export class SnapshotCacheService {
+  private readonly clearedSubject = new Subject<void>();
+  readonly cleared$ = this.clearedSubject.asObservable();
+
   read<T>(key: string): T | null {
     try {
       const raw = localStorage.getItem(PREFIX + key);
@@ -35,5 +39,6 @@ export class SnapshotCacheService {
     } catch {
       // nothing to clear
     }
+    this.clearedSubject.next();
   }
 }

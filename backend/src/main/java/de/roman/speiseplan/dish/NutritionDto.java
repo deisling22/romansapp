@@ -8,5 +8,7 @@ public record NutritionDto(
         Double vitaminDMcg,
         Double vitaminKMcg,
         Double vitaminB12Mcg,
-        Double folateMcg) {
+        Double folateMcg,
+        Double calories,
+        Double proteinGrams) {
 }

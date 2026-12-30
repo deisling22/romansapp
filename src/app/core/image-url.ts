@@ -20,6 +20,9 @@ const demoPhotos = new Map<string, string>([
   ['1528207776546-365bb710ee93', 'pfannkuchen'], ['1547592180-85f173990554', 'couscous'],
   ['1543353071-873f17a7a088', 'gemuese'], ['1621996346565-e3dbc646d9a9', 'pesto'],
   ['1603105037880-880cd4edfb0d', 'fladenbrot'], ['1571997478779-2adcbbe9ab2f', 'nudeln'],
+  ['1497888329096-51c27beff665', 'oats'], ['1502741224143-90386d7f8c82', 'shake'],
+  ['1488477181946-6428a0291777', 'quark'], ['1587486913049-53fc88980cfc', 'eier'],
+  ['1481349518771-20055b2a7b24', 'banane'], ['1508061253366-f7da158b6d46', 'mandeln'],
 ]);
 
 const variants = new Map<string, string>([
@@ -33,7 +36,14 @@ const variants = new Map<string, string>([
   ['Tomaten-Basilikum-Spaghetti', 'pesto'], ['Schwarze-Bohnen-Wraps', 'salat'],
 ]);
 
+/** Snacks may be entered without a photo and without a connection, so this one is part of the code. */
+const NO_PHOTO = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 88 88">'
+  + '<path fill="#f1f3ea" d="M0 0h88v88H0z"/><path fill="none" stroke="#65746c" stroke-linecap="round" '
+  + 'stroke-linejoin="round" stroke-width="2.4" '
+  + 'd="M35 28v11m-3.5-11v7a3.5 3.5 0 0 0 7 0v-7M35 39v21M51 60V28c-3.5 1.7-5.2 5-5.2 10v5H51"/></svg>')}`;
+
 export function toAbsoluteImageUrl(path: string, name?: string): string {
+  if (!path) return NO_PHOTO;
   const seed = /^https:\/\/images\.unsplash\.com\/photo-([\da-f-]+)\?auto=format&fit=crop&w=900&q=80$/.exec(path);
   const photo = seed && demoPhotos.get(seed[1]);
   if (photo) return `assets/recipes/${variants.get(name ?? '') ?? photo}.webp`;

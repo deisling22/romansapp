@@ -3,6 +3,7 @@ package de.roman.speiseplan.schedule;
 import de.roman.speiseplan.dish.Dish;
 import de.roman.speiseplan.dish.DishIngredient;
 import de.roman.speiseplan.dish.DishIngredientRepository;
+import de.roman.speiseplan.dish.DishNutritionCalculator;
 import de.roman.speiseplan.ingredient.IngredientMatcher;
 import de.roman.speiseplan.pantry.PantryItem;
 import de.roman.speiseplan.pantry.PantryItemRepository;
@@ -16,6 +17,7 @@ import de.roman.speiseplan.plan.PlanEntryRepository;
 import de.roman.speiseplan.plan.PortionCalculator;
 import de.roman.speiseplan.profile.ProfileDto;
 import de.roman.speiseplan.profile.ProfileService;
+import de.roman.speiseplan.recommendation.ContentTagResolver;
 import de.roman.speiseplan.schedule.ScheduleDtos.MissingIngredientDto;
 import de.roman.speiseplan.schedule.ScheduleDtos.ScheduleDayDto;
 import de.roman.speiseplan.schedule.ScheduleDtos.ScheduleDto;
@@ -34,6 +36,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -45,6 +48,8 @@ import org.springframework.transaction.annotation.Transactional;
 public class ScheduleService {
     public static final int MAX_DAYS = 14;
     static final double EPSILON = 0.01;
+    /** Up to here a dish is put together rather than cooked. */
+    private static final int QUICK_MINUTES = 5;
 
     private final MealPlanRepository mealPlanRepository;
     private final PlanEntryRepository planEntryRepository;
@@ -95,7 +100,9 @@ public class ScheduleService {
             Dish dish,
             double portions,
             boolean cooksLeftovers,
-            List<IngredientNeed> needs) {
+            List<IngredientNeed> needs,
+            /** Only for meals that were already eaten. */
+            CookLog log) {
     }
 
     /**
@@ -105,7 +112,8 @@ public class ScheduleService {
     public record Schedule(
             LocalDate startDate, int days, List<ScheduledMeal> meals,
             Map<String, Double> pantryLeft, Map<String, Double> listLeft,
-            List<PantryItem> pantryItems, List<ShoppingListItem> shoppingItems, List<CookLog> cookedToday) {
+            List<PantryItem> pantryItems, List<ShoppingListItem> shoppingItems, List<CookLog> cookedToday,
+            Map<Long, List<DishIngredient>> ingredientsByDish) {
     }
 
     @Transactional(readOnly = true)
@@ -115,7 +123,7 @@ public class ScheduleService {
 
     @Transactional(readOnly = true)
     public ScheduleDto toDto(Schedule schedule) {
-        int windowDays = profileService.getProfile().shoppingDays();
+        ProfileDto profile = profileService.getProfile();
         ScheduledMeal next = schedule.meals().stream()
             .filter(meal -> meal.status() == MealStatus.PLANNED)
             .findFirst().orElse(null);
@@ -124,11 +132,11 @@ public class ScheduleService {
             int currentOffset = offset;
             List<ScheduledMealDto> meals = schedule.meals().stream()
                     .filter(meal -> meal.dayOffset() == currentOffset)
-                    .map(meal -> toDto(meal, meal == next))
+                    .map(meal -> toDto(meal, meal == next, schedule, profile))
                     .toList();
             dayDtos.add(new ScheduleDayDto(offset, schedule.startDate().plusDays(offset), meals));
         }
-        return new ScheduleDto(dayDtos, windowDays);
+        return new ScheduleDto(dayDtos, profile.shoppingDays());
     }
 
     @Transactional(readOnly = true)
@@ -145,7 +153,7 @@ public class ScheduleService {
         Map<Long, Long> firstEntryByDish = new LinkedHashMap<>();
         // Even when short and long plans alternate, inspect enough turns for ten distinct dishes.
         for (ScheduledMeal meal : computeDays(10 * plans.size() + 1).meals()) {
-            if (meal.status() == MealStatus.PLANNED) {
+            if (meal.status() == MealStatus.PLANNED && !meal.slot().isSnack()) {
                 firstEntryByDish.putIfAbsent(meal.dish().getId(), meal.planEntryId());
                 if (firstEntryByDish.size() == 10) {
                     break;
@@ -171,15 +179,19 @@ public class ScheduleService {
                 ? List.of()
                 : planEntryRepository.findByPlanIdInOrderBySortOrderAsc(plans.stream().map(MealPlan::getId).toList());
         Map<MealSlot, SlotQueue> queues = buildQueues(plans, entries);
-        Map<Long, List<DishIngredient>> ingredientsByDish = entries.isEmpty()
-                ? Map.of()
-                : dishIngredientRepository
-                        .findByDishIdIn(entries.stream().map(entry -> entry.getDish().getId()).distinct().toList())
-                        .stream()
-                        .collect(Collectors.groupingBy(ingredient -> ingredient.getDish().getId()));
 
         List<CookLog> recentLogs = cookLogRepository
                 .findByCookedAtGreaterThanEqualAndCookedAtLessThanOrderByCookedAtAsc(startOfYesterday, startOfTomorrow);
+        // Planned dishes plus everything eaten since yesterday, which includes the leftovers
+        List<Long> dishIds = Stream.concat(
+                        entries.stream().map(PlanEntry::getDish), recentLogs.stream().map(CookLog::getDish))
+                .map(Dish::getId)
+                .distinct()
+                .toList();
+        Map<Long, List<DishIngredient>> ingredientsByDish = dishIds.isEmpty()
+                ? Map.of()
+                : dishIngredientRepository.findByDishIdIn(dishIds).stream()
+                        .collect(Collectors.groupingBy(ingredient -> ingredient.getDish().getId()));
         Map<MealSlot, List<CookLog>> todayLogs = new EnumMap<>(MealSlot.class);
         Dish pendingLeftover = null;
         for (CookLog log : recentLogs) {
@@ -202,20 +214,21 @@ public class ScheduleService {
         for (int offset = 0; offset < days; offset++) {
             Dish leftoverForTomorrow = null;
             for (MealSlot slot : MealSlot.values()) {
-                if (offset == 0 && todayLogs.containsKey(slot)) {
-                    for (CookLog log : todayLogs.get(slot)) {
-                        meals.add(new ScheduledMeal(
-                                offset, slot, MealStatus.COOKED, log.getPlanEntryId(), plansById.get(log.getPlanId()),
-                                log.getDish(), 0, log.isLeftovers(), List.of()));
-                        if (slot == MealSlot.DINNER && log.isLeftovers()) {
-                            leftoverForTomorrow = log.getDish();
-                        }
+                List<CookLog> logs = offset == 0 ? todayLogs.getOrDefault(slot, List.of()) : List.of();
+                for (CookLog log : logs) {
+                    meals.add(new ScheduledMeal(
+                            offset, slot, MealStatus.COOKED, log.getPlanEntryId(), plansById.get(log.getPlanId()),
+                            log.getDish(), 0, log.isLeftovers(), List.of(), log));
+                    if (slot == MealSlot.DINNER && log.isLeftovers()) {
+                        leftoverForTomorrow = log.getDish();
                     }
+                }
+                if (logs.stream().anyMatch(CookLog::fillsSlot)) {
                     continue;
                 }
                 if (slot == MealSlot.LUNCH && pendingLeftover != null) {
                     meals.add(new ScheduledMeal(
-                            offset, slot, MealStatus.LEFTOVERS, null, null, pendingLeftover, 0, false, List.of()));
+                            offset, slot, MealStatus.LEFTOVERS, null, null, pendingLeftover, 0, false, List.of(), null));
                     pendingLeftover = null;
                     continue;
                 }
@@ -233,7 +246,7 @@ public class ScheduleService {
                         pantryLeft,
                         listLeft);
                 meals.add(new ScheduledMeal(
-                        offset, slot, MealStatus.PLANNED, entry.getId(), plan, entry.getDish(), portions, cooksLeftovers, needs));
+                        offset, slot, MealStatus.PLANNED, entry.getId(), plan, entry.getDish(), portions, cooksLeftovers, needs, null));
                 if (cooksLeftovers) {
                     leftoverForTomorrow = entry.getDish();
                 }
@@ -243,7 +256,8 @@ public class ScheduleService {
         List<CookLog> cookedToday = recentLogs.stream()
                 .filter(log -> !log.getCookedAt().isBefore(startOfToday))
                 .toList();
-        return new Schedule(today, days, meals, pantryLeft, listLeft, pantryItems, shoppingItems, cookedToday);
+        return new Schedule(
+                today, days, meals, pantryLeft, listLeft, pantryItems, shoppingItems, cookedToday, ingredientsByDish);
     }
 
     /** Without an explicitly active plan the oldest plan with dishes is used, matching the previous behaviour. */
@@ -365,8 +379,13 @@ public class ScheduleService {
         return value < EPSILON ? 0 : value;
     }
 
-    private static ScheduledMealDto toDto(ScheduledMeal meal, boolean nextToCook) {
+    private static ScheduledMealDto toDto(
+            ScheduledMeal meal, boolean nextToCook, Schedule schedule, ProfileDto profile) {
         Dish dish = meal.dish();
+        CookLog log = meal.log();
+        List<DishIngredient> ingredients = schedule.ingredientsByDish().getOrDefault(dish.getId(), List.of());
+        boolean quick = ContentTagResolver.usualSlot(dish).isSnack()
+                || dish.getPrepMinutes() != null && dish.getPrepMinutes() <= QUICK_MINUTES;
         String ingredientStatus = null;
         if (meal.status() == MealStatus.PLANNED) {
             if (meal.needs().isEmpty()) {
@@ -399,7 +418,13 @@ public class ScheduleService {
                         .filter(need -> need.missing() > 0)
                         .map(need -> new MissingIngredientDto(
                                 need.ingredientName(), need.unit(), need.missing(), need.uncovered()))
-                        .toList());
+                        .toList(),
+                DishNutritionCalculator.caloriesPerServing(dish, ingredients),
+                DishNutritionCalculator.proteinPerServing(dish, ingredients),
+                log == null ? profile.defaultPortionSize() : log.portionsOr(profile.defaultPortionSize()),
+                quick,
+                log == null ? null : log.getClientId(),
+                log == null ? null : log.getCookedAt());
     }
 
     private static final class SlotQueue {

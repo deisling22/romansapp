@@ -7,12 +7,16 @@ export interface MealPlan {
   costEur?: number | null;
 }
 
-export type MealSlot = 'BREAKFAST' | 'LUNCH' | 'DINNER';
+export type MealSlot = 'BREAKFAST' | 'MORNING_SNACK' | 'LUNCH' | 'AFTERNOON_SNACK' | 'DINNER' | 'EVENING_SNACK';
 
+/** In the order of the day. */
 export const MEAL_SLOT_LABELS: Record<MealSlot, string> = {
   BREAKFAST: 'Frühstück',
+  MORNING_SNACK: 'Snack vormittags',
   LUNCH: 'Mittagessen',
+  AFTERNOON_SNACK: 'Snack nachmittags',
   DINNER: 'Abendessen',
+  EVENING_SNACK: 'Snack abends',
 };
 
 export interface MissingIngredient {
@@ -39,6 +43,16 @@ export interface ScheduledMeal {
   cooksLeftovers: boolean;
   ingredientStatus: 'AVAILABLE' | 'ON_LIST' | 'MISSING' | 'UNKNOWN' | null;
   missingIngredients: MissingIngredient[];
+  /** Per portion, like `protein` (in grams). */
+  calories: number;
+  protein: number;
+  /** What one person eats or has eaten. */
+  personPortions: number;
+  /** Put together rather than cooked. */
+  quick: boolean;
+  /** Both exist once the meal was eaten; the id takes it back or changes its portions. */
+  logId: string | null;
+  eatenAt: string | null;
 }
 
 export interface ScheduleDay {
@@ -91,6 +105,18 @@ export interface ReplacementSuggestion {
   ingredientCount: number;
   missingCount: number;
   coveragePercent: number;
+  /** Per portion, like `protein` (in grams). */
+  calories: number;
+  protein: number;
+}
+
+/** Something small to eat between meals; values per portion. */
+export interface Snack {
+  dishId: number;
+  name: string;
+  imageUrl: string;
+  calories: number;
+  protein: number;
 }
 
 export interface StapleItem {
@@ -246,7 +272,11 @@ export interface Home {
   dashboard: DashboardData;
   schedule: Schedule;
   useSoon: UseSoon;
+  /** Only with nutrition tracking, like `snacks`. */
   week: WeekNutrition | null;
+  snacks: Snack[] | null;
+  /** Server time of this state; a cached answer may arrive after a newer one. */
+  asOf: string;
 }
 
 export interface WeekNutritionDay {
@@ -319,6 +349,8 @@ export interface Profile {
   bodyHeightCm: number | null;
   nutritionTrackingEnabled: boolean;
   calorieGoal: number | null;
+  /** Grams per day; null derives it from the body weight. */
+  proteinGoal?: number | null;
   age: number | null;
   sex: 'MALE' | 'FEMALE' | null;
   activityLevel: number | null;

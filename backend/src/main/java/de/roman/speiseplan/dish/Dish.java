@@ -39,6 +39,12 @@ public class Dish {
     @Column(name = "advance_prep_note", length = 500)
     private String advancePrepNote;
 
+    /** Per serving, entered by hand; only used while the dish has no ingredients. */
+    private Double calories;
+
+    @Column(name = "protein_grams")
+    private Double proteinGrams;
+
     @Column(name = "carbs_grams")
     private Double carbsGrams;
 
@@ -164,6 +170,19 @@ public class Dish {
 
     public void setAdvancePrepNote(String advancePrepNote) {
         this.advancePrepNote = advancePrepNote;
+    }
+
+    public Double getCalories() {
+        return calories;
+    }
+
+    public Double getProteinGrams() {
+        return proteinGrams;
+    }
+
+    public void enterEnergy(Double calories, Double proteinGrams) {
+        this.calories = calories;
+        this.proteinGrams = proteinGrams;
     }
 
     public Double getCarbsGrams() {

@@ -11,7 +11,11 @@ public final class PortionCalculator {
         return slot == MealSlot.DINNER && plan.isLeftoversForLunch();
     }
 
+    /** A snack is for one person; all other meals are cooked for the household. */
     public static double mealPortions(ProfileDto profile, MealPlan plan, MealSlot slot) {
+        if (slot.isSnack()) {
+            return profile.defaultPortionSize();
+        }
         double portions = householdPortions(profile);
         return cooksLeftovers(plan, slot) ? portions * 2 : portions;
     }

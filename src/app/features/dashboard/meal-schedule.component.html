@@ -179,33 +179,12 @@
   }
 
   @if (hasMeals) {
-    <section class="next-shopping" data-flip="next-shopping" aria-labelledby="next-shopping-title">
-      <h3 id="next-shopping-title">Nächster Einkauf für</h3>
-      <app-stepper
-        label="Einkaufszeitraum"
-        singular="Tag"
-        plural="Tage"
-        decreaseLabel="Einen Tag weniger"
-        increaseLabel="Einen Tag mehr"
-        [max]="7"
-        [value]="shoppingDays"
-        (valueChange)="setShoppingDays($event)" />
-      <p class="hint" aria-live="polite">
-        {{ shoppingMeals.length }} {{ shoppingMeals.length === 1 ? 'Gericht' : 'Gerichte' }} bis {{ dayLabel(schedule!.days[shoppingDays - 1]) }} ·
-        @if (shoppingMissingCount) {
-          {{ shoppingMissingCount }} {{ shoppingMissingCount === 1 ? 'Zutat fehlt' : 'Zutaten fehlen' }}
-        } @else {
-          alles da oder auf der Liste
-        }
-      </p>
-      @if (shoppingMissingCount) {
-        <button type="button" class="shopping-button" [disabled]="generatingList" (click)="generateShoppingList()">
-          {{ generatingList ? 'Wird erstellt ...' : 'Einkaufsliste erstellen' }}
-        </button>
-      } @else {
-        <a class="shopping-button" routerLink="/shopping-list">Zur Einkaufsliste</a>
-      }
-    </section>
+    <app-next-shopping
+      class="next-shopping"
+      data-flip="next-shopping"
+      [schedule]="schedule!"
+      [days]="shoppingDays"
+      (daysChange)="setShoppingDays($event)" />
   }
 </section>
 

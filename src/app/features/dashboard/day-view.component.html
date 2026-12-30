@@ -1,0 +1,140 @@
+@let next = this.next();
+@let dashboard = home().dashboard;
+
+@if (meals().length) {
+  <app-day-goal [meals]="meals()" [proteinGoal]="dashboard.proteinGoal" [calorieGoal]="dashboard.calorieGoal" />
+} @else {
+  <div class="empty">
+    <p>Noch nichts geplant. Zwei Fragen, und dein Essensplan steht.</p>
+    <button type="button" class="start-button" (click)="onboarding.restart()">Plan erstellen</button>
+  </div>
+}
+
+<ol class="day" [class.settling]="settling()" aria-label="Mahlzeiten heute">
+  @if (folded().length) {
+    <li class="row eaten" data-flip="folded">
+      <button type="button" class="check" aria-label="Alle gegessenen Mahlzeiten zeigen" (click)="unfolded.set(true)"><span class="circle">✓</span></button>
+      <button type="button" class="open" (click)="unfolded.set(true)">
+        <span class="photos" aria-hidden="true">
+          @for (meal of folded().slice(-4); track meal.key) { <img [src]="imageUrl(meal.imageUrl, meal.dishName)" alt="" /> }
+        </span>
+        <span class="copy"><strong>{{ folded().length }} gegessen</strong></span>
+      </button>
+    </li>
+  }
+
+  @for (meal of visible(); track meal.key) {
+    @if (meal === next) {
+      <li class="meal-card" [attr.data-flip]="meal.key" data-testid="next-meal">
+        <button type="button" class="open" (click)="open(meal)">
+          <img [src]="imageUrl(meal.imageUrl, meal.dishName)" alt="" draggable="false" fetchpriority="high" />
+          <span class="copy">
+            <span class="slot">Als Nächstes · {{ slotLabels[meal.mealSlot] }}{{ meal.status === 'LEFTOVERS' ? ' · Reste' : '' }}</span>
+            <strong>{{ meal.dishName }}</strong>
+            <span class="facts">
+              <b>{{ nutrition(meal, 'protein') }} g</b> Protein · {{ nutrition(meal, 'calories') }} kcal
+              @if (meal.personPortions !== 1) { <br />{{ meal.personPortions.toLocaleString('de-DE') }} Portionen }
+            </span>
+          </span>
+        </button>
+        @if (choices().length) {
+          <div class="choices" role="group" aria-label="Was isst du?">
+            @for (dish of choices(); track dish.planEntryId) {
+              <button type="button" [attr.aria-pressed]="dish.planEntryId === meal.planEntryId" (click)="pick(dish)">{{ dish.dishName }}</button>
+            }
+          </div>
+        }
+        @if (missing(meal); as text) {
+          <p class="missing">{{ text }}. <button type="button" (click)="shopFor(meal)">Auf die Liste</button></p>
+        } @else if (meal.ingredientStatus === 'ON_LIST') {
+          <p class="missing">Fehlendes steht auf der Liste. <a routerLink="/shopping-list">Zum Einkauf</a></p>
+        }
+        <div class="actions">
+          <button type="button" class="primary" [attr.aria-label]="'Gegessen: ' + meal.dishName" (click)="eat(meal)"><span aria-hidden="true">✓</span> Gegessen</button>
+          @if (!meal.quick && meal.status === 'PLANNED') {
+            <a
+              class="secondary"
+              appGrowPhoto
+              [routerLink]="['/dishes', meal.dishId]"
+              [queryParams]="{ cook: 1 }"
+              [state]="{ preview: { name: meal.dishName, imageUrl: meal.imageUrl } }">Kochen{{ meal.prepMinutes ? ' · ' + meal.prepMinutes + ' Min.' : '' }}</a>
+          }
+        </div>
+      </li>
+    } @else {
+      <li class="row" [class.eaten]="isEaten(meal)" [class.skipped]="meal.skipped" [attr.data-flip]="meal.key">
+        <button
+          type="button"
+          class="check"
+          [attr.aria-pressed]="isEaten(meal)"
+          [attr.aria-label]="meal.dishName + ' gegessen'"
+          (click)="toggle(meal)"><span class="circle">✓</span></button>
+        <button type="button" class="open" (click)="open(meal)">
+          <img [src]="imageUrl(meal.imageUrl, meal.dishName)" alt="" draggable="false" />
+          <span class="copy">
+            <span class="slot">
+              {{ slotLabels[meal.mealSlot] }}
+              @if (isEaten(meal)) {
+                · {{ meal.eatenAt | date:'HH:mm' }}@if (isDelayed(meal)) { · wird noch übertragen }
+              } @else if (detail(meal)) {
+                · {{ detail(meal) }}
+              }
+            </span>
+            <strong>{{ meal.dishName }}</strong>
+          </span>
+          <span class="figures"><b>{{ nutrition(meal, 'protein') }} g</b>{{ nutrition(meal, 'calories') }} kcal</span>
+        </button>
+      </li>
+    }
+  }
+
+  @if (preparation(); as meal) {
+    <li class="meal-card" data-flip="preparation" data-testid="preparation">
+      <div class="open">
+        <img [src]="imageUrl(meal.imageUrl, meal.dishName)" alt="" />
+        <span class="copy">
+          <span class="slot">Für morgen vorbereiten</span>
+          <strong>{{ meal.dishName }}</strong>
+          <span class="facts">{{ meal.advancePrepNote }}</span>
+        </span>
+      </div>
+      <div class="actions">
+        <button type="button" [class]="next ? 'secondary' : 'primary'" (click)="prepared(meal)"><span aria-hidden="true">✓</span> Vorbereitet</button>
+      </div>
+    </li>
+  }
+
+  <li class="row add" data-flip="add">
+    <button type="button" class="open" (click)="snackSheet.set(true)">
+      <span class="check" aria-hidden="true"><span class="circle">+</span></span>
+      <span class="copy">
+        <strong>Snack eintragen</strong>
+        @if (suggestion(); as snack) {
+          <span class="facts">z. B. {{ snack.name }}, {{ roundUp(snack.protein) }} g Protein</span>
+        }
+      </span>
+    </button>
+  </li>
+</ol>
+
+@if (schedule().days.length > 1 && meals().length) {
+  <app-days-ahead [days]="schedule().days.slice(1)" [proteinGoal]="dashboard.proteinGoal" (opened)="openAhead($event)" />
+}
+
+<!-- Loaded after the start, so the day itself appears sooner -->
+@defer (when sheetMeal(); prefetch on idle) {
+  @if (sheetMeal(); as meal) {
+    <app-meal-sheet
+      [meal]="meal"
+      [schedule]="schedule()"
+      [slotOpen]="sheetSlotOpen()"
+      (portionsChange)="setPortions(meal, $event)"
+      (action)="act(meal, $event)"
+      (closed)="closeSheet()" />
+  }
+}
+@defer (when snackSheet(); prefetch on idle) {
+  @if (snackSheet()) {
+    <app-snack-sheet [snacks]="home().snacks ?? []" [gap]="gap()" (chosen)="addSnack($event)" (closed)="snackSheet.set(false)" />
+  }
+}

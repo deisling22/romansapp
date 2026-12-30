@@ -1,4 +1,4 @@
-import { ElementRef, Injector, afterNextRender, inject } from '@angular/core';
+import { DestroyRef, ElementRef, Injector, afterNextRender, inject } from '@angular/core';
 
 const EASE_OUT = 'cubic-bezier(0.2, 0.8, 0.2, 1)';
 
@@ -41,7 +41,13 @@ export function recordFlip(container: HTMLElement): () => void {
 export function injectGlide(): () => void {
   const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   const injector = inject(Injector);
-  return () => afterNextRender(recordFlip(host), { injector });
+  const destroyRef = inject(DestroyRef);
+  return () => {
+    // "Rückgängig" stays on the screen when its page is left, and then there is nothing to move
+    if (!destroyRef.destroyed) {
+      afterNextRender(recordFlip(host), { injector });
+    }
+  };
 }
 
 /** Scrolls just far enough to show what a tap has opened; `scroll-margin` in `styles.scss` clears the tab bar. */

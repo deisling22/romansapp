@@ -14,7 +14,7 @@ const WEEKDAY = new Intl.DateTimeFormat('de-DE', { weekday: 'short' });
       <h2 id="week-title">Diese Woche</h2>
       <div class="bars" role="img" [attr.aria-label]="chartLabel()">
         @if (goalLine() !== null) {
-          <span class="goal" [style.bottom.%]="goalLine()"></span>
+          <span class="goal" [style.bottom.px]="goalLine()"></span>
         }
         @for (bar of bars(); track bar.date) {
           <span class="bar" [class.today]="bar.today">
@@ -40,9 +40,9 @@ const WEEKDAY = new Intl.DateTimeFormat('de-DE', { weekday: 'short' });
           <div><dt>Ø Kohlenhydrate</dt><dd>{{ w.averageCarbs | number:'1.0-0' }} g</dd></div>
           <div><dt>Ø Fett</dt><dd>{{ w.averageFat | number:'1.0-0' }} g</dd></div>
         </dl>
-        <p class="hint">Durchschnitt über {{ w.trackedDays }} von 7 Tagen mit gekochten Gerichten.</p>
+        <p class="hint">Durchschnitt über {{ w.trackedDays }} von 7 Tagen mit eingetragenen Mahlzeiten.</p>
       } @else {
-        <p class="hint">In den letzten 7 Tagen wurde noch nichts als gekocht markiert.</p>
+        <p class="hint">In den letzten 7 Tagen wurde noch nichts eingetragen.</p>
       }
     </section>
   `,
@@ -51,7 +51,7 @@ const WEEKDAY = new Intl.DateTimeFormat('de-DE', { weekday: 'short' });
     .week { @include ios.card; padding: 14px 16px; }
     h2 { margin: 0 0 12px; font: var(--text-headline); }
     .bars { position: relative; display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; height: 96px; padding-bottom: 18px; }
-    .goal { position: absolute; left: 0; right: 0; border-top: 1px dashed var(--label-2); margin-bottom: 18px; }
+    .goal { position: absolute; left: 0; right: 0; border-top: 1px dashed var(--label-2); }
     .bar { position: relative; display: flex; align-items: flex-end; justify-content: center; }
     .fill { width: 100%; max-width: 28px; min-height: 2px; border-radius: 4px 4px 0 0; background: var(--tint); opacity: .55; }
     .bar.today .fill { opacity: 1; }
@@ -73,7 +73,8 @@ export class WeekNutritionComponent {
 
   readonly goalLine = computed(() => {
     const goal = this.week().calorieGoal;
-    return goal ? (goal / this.scale()) * 100 : null;
+    // The bars are 96 px high and stand above their labels
+    return goal ? 18 + (goal / this.scale()) * 96 : null;
   });
 
   readonly bars = computed(() => {

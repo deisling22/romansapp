@@ -1,0 +1,111 @@
+@use '../../../styles/ios';
+
+h2 {
+  margin: 0;
+  font: var(--text-title2);
+}
+
+.when {
+  @include ios.segments;
+}
+
+.hint {
+  margin: 0;
+  padding: 0 4px;
+  color: var(--label-2);
+  font: var(--text-footnote);
+}
+
+ul {
+  display: grid;
+  margin: -8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+li + li {
+  border-top: 0.5px solid var(--separator);
+}
+
+li button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 60px;
+  padding: 6px 4px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  text-align: left;
+}
+
+li button:active {
+  opacity: 0.6;
+}
+
+li .new {
+  color: var(--tint-text);
+  font: var(--text-headline);
+}
+
+img {
+  @include ios.thumb(44px);
+}
+
+strong {
+  flex: 1;
+  min-width: 0;
+  font: var(--text-headline);
+  overflow-wrap: anywhere;
+}
+
+.figures {
+  display: grid;
+  justify-items: end;
+  color: var(--label-2);
+  font: var(--text-caption);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.figures b {
+  color: var(--label);
+  font: var(--text-headline);
+}
+
+.plus {
+  display: grid;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--surface-2);
+  color: var(--tint-text);
+  font: var(--text-title3);
+  line-height: 1;
+}
+
+form {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+form .hint,
+form .save {
+  grid-column: 1 / -1;
+}
+
+label {
+  display: grid;
+  gap: 4px;
+  color: var(--label-2);
+  font: var(--text-footnote);
+}
+
+.save {
+  @include ios.button-filled;
+}

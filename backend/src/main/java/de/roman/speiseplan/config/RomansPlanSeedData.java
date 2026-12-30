@@ -53,6 +53,7 @@ final class RomansPlanSeedData {
         n("Zimt", 247, 4); n("Zitrone", 29, 1); n("Zucchini", 17, 1.2); n("Zucker", 400, 0);
         n("Zwiebel", 40, 1.1); n("Balsamico", 90, 0.5); n("Öl", 884, 0);
         n("Kichererbsen (Dose)", 125, 7); n("Rote Linsen", 340, 24);
+        n("Banane", 89, 1.1); n("Mandeln", 600, 21); n("Proteinriegel", 350, 33);
     }
 
     static final List<RecipeData> RECIPES = List.of(
@@ -592,6 +593,34 @@ final class RomansPlanSeedData {
                 s("Schafskäse würfeln, mit Oregano bestreuen und zuletzt auf den Salat geben.")))
     );
 
+    /** Öffentliche kleine Mahlzeiten; der erste Tag ordnet sie im Tag ein (siehe MealSlot). */
+    static final List<RecipeData> SMALL_MEALS = List.of(
+        new RecipeData("Overnight Oats", "1497888329096-51c27beff665", 5, 1, "frühstück,vegetarisch",
+            "Haferflocken mit Quark und Beeren, über Nacht im Kühlschrank gezogen.",
+            List.of(i("Haferflocken", 70), i("Milch", 150, "ml"), i("Magerquark", 125), i("Beeren (TK)", 100),
+                i("Honig", 1, "TL")),
+            List.of(s("Haferflocken, Milch, Quark und Honig in einem Glas verrühren."),
+                s("Beeren daraufgeben und über Nacht abgedeckt in den Kühlschrank stellen.")),
+            "Overnight Oats ansetzen und in den Kühlschrank stellen"),
+        new RecipeData("Protein-Shake", "1502741224143-90386d7f8c82", 2, 1, "snack,vegetarisch",
+            "Milch, Proteinpulver und Beeren, in zwei Minuten gemixt.",
+            List.of(i("Proteinpulver", 30), i("Milch", 300, "ml"), i("Beeren (TK)", 50)),
+            List.of(s("Alle Zutaten in den Mixer geben und cremig mixen.")), null),
+        new RecipeData("Quark mit Obst", "1488477181946-6428a0291777", 3, 1, "snack,vegetarisch",
+            "Magerquark mit Beeren und etwas Honig.",
+            List.of(i("Magerquark", 250), i("Beeren (TK)", 100), i("Honig", 1, "TL")),
+            List.of(s("Quark mit Honig glatt rühren und die Beeren darübergeben.")), null),
+        new RecipeData("Zwei gekochte Eier", "1587486913049-53fc88980cfc", 10, 1, "snack,vegetarisch",
+            "Hart gekocht halten sie sich mehrere Tage im Kühlschrank.",
+            List.of(i("Eier", 2, "Stk.")),
+            List.of(s("Eier in kochendes Wasser geben und hart kochen.", 9), s("Kalt abschrecken und pellen.")), null),
+        new RecipeData("Proteinriegel", null, 0, 1, "snack,vegetarisch", "Für unterwegs.",
+            List.of(i("Proteinriegel", 1, "Stk.")), List.of(), null),
+        new RecipeData("Banane", "1481349518771-20055b2a7b24", 0, 1, "snack,vegan,vegetarisch",
+            "Schnelle Energie vor dem Training.", List.of(i("Banane", 1, "Stk.")), List.of(), null),
+        new RecipeData("Handvoll Mandeln", "1508061253366-f7da158b6d46", 0, 1, "snack,vegan,vegetarisch",
+            "30 Gramm, ungesalzen.", List.of(i("Mandeln", 30)), List.of(), null));
+
     /** Öffentliche Katalogrezepte, damit eine vegane Auswahl genug Abwechslung hat. */
     static final List<RecipeData> VEGAN_RECIPES = List.of(
         new RecipeData("Linsen-Bolognese", "1551183053-bf91a1d81141", 30, 4, "vegan,vegetarisch,italienisch,familie",
@@ -718,9 +747,15 @@ final class RomansPlanSeedData {
 
     record RecipeData(
             String name, String photoId, int prepMinutes, int servings, String tags, String description,
-            List<IngredientData> ingredients, List<StepData> steps) {
+            List<IngredientData> ingredients, List<StepData> steps, String advancePrepNote) {
+        RecipeData(
+                String name, String photoId, int prepMinutes, int servings, String tags, String description,
+                List<IngredientData> ingredients, List<StepData> steps) {
+            this(name, photoId, prepMinutes, servings, tags, description, ingredients, steps, null);
+        }
+
         String imageUrl() {
-            return "https://images.unsplash.com/photo-" + photoId + "?auto=format&fit=crop&w=900&q=80";
+            return photoId == null ? "" : "https://images.unsplash.com/photo-" + photoId + "?auto=format&fit=crop&w=900&q=80";
         }
     }
 

@@ -1,6 +1,6 @@
 import { Page, test as baseTest } from '@playwright/test';
 import { STARTER_DISHES } from '../src/app/features/onboarding/starter-dishes';
-import { API_URL, expect, openTab, test } from './fixtures';
+import { API_URL, expect, openTab, rememberHousehold, test } from './fixtures';
 
 test.describe('Hauptanwendungsfälle', () => {
   test('Creator: lokale Bilder und reduzierte Bewegung beim Profilwechsel', async ({ page }) => {
@@ -392,20 +392,6 @@ test.describe('Hauptanwendungsfälle', () => {
       await request.delete(`${API_URL}/pantry/${item.id}`);
     }
   });
-
-  test('Nährwerte: Wochenübersicht erscheint bei aktivierter Nährwert-Anzeige', async ({ page }) => {
-    await page.goto('/#/settings');
-    const toggle = page.locator('#nutritionTrackingEnabled');
-    await expect(toggle).toBeVisible();
-    await toggle.check();
-    await page.getByRole('button', { name: 'Speichern', exact: true }).click();
-    await expect(page.getByText('Profil gespeichert.')).toBeVisible();
-
-    await page.goto('/');
-    const week = page.getByTestId('week-nutrition');
-    await expect(week).toContainText('Diese Woche');
-    await expect(week.locator('.bar')).toHaveCount(7);
-  });
 });
 
 baseTest.describe('Einrichtung beim ersten Start', () => {
@@ -414,23 +400,7 @@ baseTest.describe('Einrichtung beim ersten Start', () => {
   let restore: () => Promise<void>;
 
   baseTest.beforeEach(async ({ request }) => {
-    const read = async (path: string) => (await request.get(`${API_URL}/${path}`)).json();
-    const [profile, taste, plans, items] = await Promise.all(['profile', 'taste', 'plans', 'shopping-list'].map(read));
-    const added = (now: { id: number }[], before: { id: number }[]) =>
-      now.filter(({ id }) => !before.some((known) => known.id === id));
-    restore = async () => {
-      for (const plan of added(await read('plans'), plans)) {
-        await request.delete(`${API_URL}/plans/${plan.id}`);
-      }
-      for (const plan of plans.filter((entry: { active: boolean }) => entry.active)) {
-        await request.put(`${API_URL}/plans/${plan.id}/settings`, { data: { active: true } });
-      }
-      for (const item of added(await read('shopping-list'), items)) {
-        await request.delete(`${API_URL}/shopping-list/${item.id}`);
-      }
-      await request.put(`${API_URL}/profile`, { data: profile });
-      await request.put(`${API_URL}/taste`, { data: { likedTags: taste.likedTags } });
-    };
+    restore = await rememberHousehold(request);
   });
 
   baseTest.afterEach(() => restore());

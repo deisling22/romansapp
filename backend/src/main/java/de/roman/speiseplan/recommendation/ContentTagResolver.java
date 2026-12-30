@@ -1,7 +1,9 @@
 package de.roman.speiseplan.recommendation;
 
+import de.roman.speiseplan.dish.Dish;
 import de.roman.speiseplan.plan.MealPlan;
 import de.roman.speiseplan.plan.MealPlanRepository;
+import de.roman.speiseplan.plan.MealSlot;
 import de.roman.speiseplan.plan.PlanEntry;
 import de.roman.speiseplan.plan.PlanEntryRepository;
 import java.util.Arrays;
@@ -33,6 +35,11 @@ public class ContentTagResolver {
                 .flatMap(planId -> planTags(planId).stream())
                 .distinct()
                 .toList();
+    }
+
+    /** Where the dish belongs in the day; {@code DINNER} stands for every main meal. */
+    public static MealSlot usualSlot(Dish dish) {
+        return MealSlot.forTags(splitTags(dish.getTags()));
     }
 
     public static List<String> splitTags(String tags) {

@@ -17,6 +17,7 @@ import de.roman.speiseplan.gamification.GamificationEventRepository;
 import de.roman.speiseplan.gamification.GamificationEventType;
 import de.roman.speiseplan.plan.MealPlan;
 import de.roman.speiseplan.plan.MealPlanRepository;
+import de.roman.speiseplan.plan.MealSlot;
 import de.roman.speiseplan.plan.PlanEntry;
 import de.roman.speiseplan.plan.PlanEntryRepository;
 import java.time.Duration;
@@ -240,6 +241,7 @@ public class RecommendationService {
     private List<DishCatalogEntryDto> recommendDishes(String ownerEmail, Map<String, Double> tasteProfile) {
         List<Dish> dishes = dishRepository.findAll().stream()
                 .filter(tasteService.suggestible())
+                .filter(dish -> ContentTagResolver.usualSlot(dish) == MealSlot.DINNER)
                 .toList();
         if (dishes.isEmpty()) {
             return List.of();

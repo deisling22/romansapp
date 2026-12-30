@@ -1,0 +1,48 @@
+<app-bottom-sheet label="Snack eintragen" (closed)="closed.emit()">
+  <h2>Snack eintragen</h2>
+  <div class="when" role="group" aria-label="Wann">
+    <button type="button" [attr.aria-pressed]="!later()" (click)="later.set(false)">Gegessen</button>
+    <button type="button" [attr.aria-pressed]="later()" (click)="later.set(true)">Für später</button>
+  </div>
+  <input
+    type="search"
+    aria-label="Snack suchen oder neu eintragen"
+    placeholder="Suchen oder neu eintragen"
+    autocomplete="off"
+    maxlength="120"
+    enterkeyhint="search"
+    [ngModel]="query()"
+    (ngModelChange)="search($event)" />
+
+  @if (name() && (creating() || !results().length)) {
+    <form (ngSubmit)="create()">
+      <p class="hint">„{{ name() }}“ ist neu. Die Angaben je Portion stehen auf der Packung.</p>
+      <label>Protein in g
+        <input name="protein" type="number" inputmode="decimal" min="0" max="1000" step="any" required [(ngModel)]="protein" />
+      </label>
+      <label>Kalorien
+        <input name="calories" type="number" inputmode="decimal" min="0" max="10000" step="any" required [(ngModel)]="calories" />
+      </label>
+      <button type="submit" class="save" [disabled]="protein === null || calories === null">Eintragen und merken</button>
+    </form>
+  } @else {
+    <p class="hint">
+      @if (name()) { Gefunden } @else if (gap()) { Passt zu den {{ gap() }} g Protein, die noch fehlen } @else { Häufig gegessen }
+    </p>
+    <ul>
+      @for (snack of results(); track snack.dishId) {
+        <li>
+          <button type="button" (click)="choose(snack)">
+            <img [src]="imageUrl(snack.imageUrl, snack.name)" alt="" />
+            <strong>{{ snack.name }}</strong>
+            <span class="figures"><b>{{ roundUp(snack.protein) }} g</b>{{ roundUp(snack.calories) }} kcal</span>
+            <span class="plus" aria-hidden="true">+</span>
+          </button>
+        </li>
+      }
+      @if (name() && !isKnown()) {
+        <li><button type="button" class="new" (click)="creating.set(true)">„{{ name() }}“ neu eintragen</button></li>
+      }
+    </ul>
+  }
+</app-bottom-sheet>

@@ -44,6 +44,12 @@ die H2-Daten (Neustart = frisch geseedete Datenbank).
   `-XX:TieredStopAtLevel=1`. Lokal als CPU-Sekunden bis zur ersten Antwort gemessen:
   12,9 s -> 5,5 s; CPU je Request in den ersten Minuten 12,5 ms -> 5,4 ms. Diese
   Einstellungen nicht ohne neue Messung aendern.
+- **Zeitzone:** Der Container laeuft in UTC, die App rechnet Tage in `Europe/Berlin`
+  (`-Duser.timezone` im Dockerfile). Ohne die Angabe zaehlt ein spaeter Snack zum falschen Tag.
+- **Tracken braucht eine dauerhafte Datenbank.** Mit H2 im Speicher sind nach jedem Einschlafen
+  alle Haekchen, eigenen Snacks und Einstellungen weg. Fuer den echten Einsatz
+  `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME` und `SPRING_DATASOURCE_PASSWORD` auf
+  eine PostgreSQL-Datenbank setzen; Flyway legt das Schema an.
 - **Netzwerk:** jeder Roundtrip kostet ca. 0,28 s, auch fuer `/` ohne Datenbank (Render
   legt Free-Services standardmaessig in Oregon an). `region: frankfurt` in `render.yaml`
   wirkt nur beim Neuanlegen des Services und wuerde diesen Sockel fast entfernen.

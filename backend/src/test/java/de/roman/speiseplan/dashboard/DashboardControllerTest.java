@@ -36,7 +36,7 @@ class DashboardControllerTest {
     void markingADishCookedAddsItsNutritionToTodaysDashboardTotals() throws Exception {
         mockMvc.perform(put("/api/profile")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(new ProfileUpdateRequest(1.0, 100.0, 180.0, false, null, null, null, null, 1, null, null, null))))
+                        .content(objectMapper.writeValueAsString(new ProfileUpdateRequest(1.0, 100.0, 180.0, false, null, null, null, null, 1, null, null, null, null))))
                 .andExpect(status().isOk());
 
         long planId = createPlan("Dashboard-Test-Plan");
@@ -78,7 +78,7 @@ class DashboardControllerTest {
     void markingADishCookedAddsOptionalNutritionWhenTrackingIsEnabled() throws Exception {
         mockMvc.perform(put("/api/profile")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(new ProfileUpdateRequest(1.0, 100.0, 180.0, true, null, null, null, null, 1, null, null, null))))
+                        .content(objectMapper.writeValueAsString(new ProfileUpdateRequest(1.0, 100.0, 180.0, true, null, null, null, null, 1, null, null, null, null))))
                 .andExpect(status().isOk());
 
         long planId = createPlan("Naehrwert-Test-Plan");
@@ -86,7 +86,7 @@ class DashboardControllerTest {
         mockMvc.perform(put("/api/dishes/{dishId}/nutrition", dishId)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(
-                                new NutritionUpdateRequest(40.0, 10.0, 500.0, 60.0, 5.0, 20.0, 1.2, 150.0))))
+                                new NutritionUpdateRequest(40.0, 10.0, 500.0, 60.0, 5.0, 20.0, 1.2, 150.0, null, null))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.carbsGrams").value(40.0));
 
@@ -136,7 +136,7 @@ class DashboardControllerTest {
     void markingADishCookedConsumesMatchingPantryStock() throws Exception {
         mockMvc.perform(put("/api/profile")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(new ProfileUpdateRequest(1.0, null, null, false, null, null, null, null, 1, null, null, null))))
+                        .content(objectMapper.writeValueAsString(new ProfileUpdateRequest(1.0, null, null, false, null, null, null, null, 1, null, null, null, null))))
                 .andExpect(status().isOk());
         String ingredientName = "Vorratsverbrauch-Zutat";
         String cartResponse = mockMvc.perform(post("/api/shopping-list")

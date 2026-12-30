@@ -105,8 +105,8 @@ public class DishService {
                 dish.getPrepMinutes(),
                 dish.getServings(),
                 splitTags(dish.getTags()),
-                DishNutritionCalculator.caloriesPerServing(dishIngredients, dish.getServings()),
-                DishNutritionCalculator.proteinPerServing(dishIngredients, dish.getServings()),
+                DishNutritionCalculator.caloriesPerServing(dish, dishIngredients),
+                DishNutritionCalculator.proteinPerServing(dish, dishIngredients),
                 dish.getCarbsGrams(),
                 dish.getFatGrams(),
                 dish.getVitaminAMcg(),
@@ -171,6 +171,7 @@ public class DishService {
                 request.vitaminKMcg(),
                 request.vitaminB12Mcg(),
                 request.folateMcg());
+        dish.enterEnergy(request.calories(), request.proteinGrams());
         return new NutritionDto(
                 dish.getCarbsGrams(),
                 dish.getFatGrams(),
@@ -179,7 +180,9 @@ public class DishService {
                 dish.getVitaminDMcg(),
                 dish.getVitaminKMcg(),
                 dish.getVitaminB12Mcg(),
-                dish.getFolateMcg());
+                dish.getFolateMcg(),
+                dish.getCalories(),
+                dish.getProteinGrams());
     }
 
     @Transactional

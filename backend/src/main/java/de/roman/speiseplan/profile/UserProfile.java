@@ -28,6 +28,10 @@ public class UserProfile {
     @Column(name = "calorie_goal")
     private Double calorieGoal;
 
+    /** In grams per day; null derives it from the body weight. */
+    @Column(name = "protein_goal")
+    private Double proteinGoal;
+
     @Column(name = "age")
     private Integer age;
 
@@ -119,6 +123,14 @@ public class UserProfile {
 
     public void setCalorieGoal(Double calorieGoal) {
         this.calorieGoal = calorieGoal;
+    }
+
+    public Double getProteinGoal() {
+        return proteinGoal;
+    }
+
+    public void setProteinGoal(Double proteinGoal) {
+        this.proteinGoal = proteinGoal;
     }
 
     public Integer getAge() {

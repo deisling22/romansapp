@@ -14,6 +14,8 @@ import { injectGlide } from '../../shared/motion';
 
 const CATALOG_SNAPSHOT = 'dishes';
 const TAG_LIMIT = 12;
+/** Few dishes carry them, but they are what somebody looks for who plans more than dinner. */
+const SLOT_TAGS = ['frühstück', 'snack'];
 
 @Component({
     selector: 'app-dish-catalog',
@@ -24,7 +26,7 @@ const TAG_LIMIT = 12;
 })
 export class DishCatalogComponent implements OnInit {
   dishes: DishCatalogEntry[] = [];
-  /** Most common tags of the whole catalog. */
+  /** Most common tags of the whole catalog, plus breakfast and snacks. */
   tags: string[] = [];
   // Kept in the history entry, so the way back from a dish leads to the same selection.
   search: string = history.state?.filter?.search ?? '';
@@ -115,6 +117,7 @@ export class DishCatalogComponent implements OnInit {
     for (const tag of dishes.flatMap((dish) => dish.tags)) {
       counts.set(tag, (counts.get(tag) ?? 0) + 1);
     }
-    this.tags = [...counts].sort((a, b) => b[1] - a[1]).slice(0, TAG_LIMIT).map(([tag]) => tag);
+    const common = [...counts].sort((a, b) => b[1] - a[1]).slice(0, TAG_LIMIT).map(([tag]) => tag);
+    this.tags = [...new Set([...common, ...SLOT_TAGS.filter((tag) => counts.has(tag))])];
   }
 }

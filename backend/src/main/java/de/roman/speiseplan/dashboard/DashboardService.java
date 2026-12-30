@@ -66,8 +66,7 @@ public class DashboardService {
         long expiringSoon = schedule.pantryItems().stream()
                 .filter(item -> item.getExpiresOn() != null && !item.getExpiresOn().isAfter(expiringLimit))
                 .count();
-        Map<Long, List<DishIngredient>> ingredientsByDish = loadIngredients(
-                cookedToday.stream().map(entry -> entry.getDish().getId()).distinct().toList());
+        Map<Long, List<DishIngredient>> ingredientsByDish = schedule.ingredientsByDish();
 
         double caloriesToday = 0;
         double proteinToday = 0;
@@ -82,21 +81,20 @@ public class DashboardService {
         for (CookLog entry : cookedToday) {
             Dish dish = entry.getDish();
             List<DishIngredient> ingredients = ingredientsByDish.getOrDefault(dish.getId(), List.of());
-            double perServingCalories = DishNutritionCalculator.caloriesPerServing(ingredients, dish.getServings());
-            double perServingProtein = DishNutritionCalculator.proteinPerServing(ingredients, dish.getServings());
-            caloriesToday += perServingCalories * profile.defaultPortionSize();
-            proteinToday += perServingProtein * profile.defaultPortionSize();
-            carbsToday += orZero(dish.getCarbsGrams()) * profile.defaultPortionSize();
-            fatToday += orZero(dish.getFatGrams()) * profile.defaultPortionSize();
-            vitaminAToday += orZero(dish.getVitaminAMcg()) * profile.defaultPortionSize();
-            vitaminCToday += orZero(dish.getVitaminCMg()) * profile.defaultPortionSize();
-            vitaminDToday += orZero(dish.getVitaminDMcg()) * profile.defaultPortionSize();
-            vitaminKToday += orZero(dish.getVitaminKMcg()) * profile.defaultPortionSize();
-            vitaminB12Today += orZero(dish.getVitaminB12Mcg()) * profile.defaultPortionSize();
-            folateToday += orZero(dish.getFolateMcg()) * profile.defaultPortionSize();
+            double portions = entry.portionsOr(profile.defaultPortionSize());
+            caloriesToday += DishNutritionCalculator.caloriesPerServing(dish, ingredients) * portions;
+            proteinToday += DishNutritionCalculator.proteinPerServing(dish, ingredients) * portions;
+            carbsToday += orZero(dish.getCarbsGrams()) * portions;
+            fatToday += orZero(dish.getFatGrams()) * portions;
+            vitaminAToday += orZero(dish.getVitaminAMcg()) * portions;
+            vitaminCToday += orZero(dish.getVitaminCMg()) * portions;
+            vitaminDToday += orZero(dish.getVitaminDMcg()) * portions;
+            vitaminKToday += orZero(dish.getVitaminKMcg()) * portions;
+            vitaminB12Today += orZero(dish.getVitaminB12Mcg()) * portions;
+            folateToday += orZero(dish.getFolateMcg()) * portions;
         }
 
-        Double proteinGoal = profile.bodyWeightKg() == null ? null : profile.bodyWeightKg() * 2;
+        Double proteinGoal = profile.dailyProteinGoal();
         Integer proteinPercent = proteinGoal == null || proteinGoal == 0
                 ? null
                 : (int) Math.round(proteinToday / proteinGoal * 100);
@@ -165,7 +163,6 @@ public class DashboardService {
         Map<LocalDate, List<CookLog>> byDay = logs.stream()
                 .collect(Collectors.groupingBy(entry -> LocalDate.ofInstant(entry.getCookedAt(), zone)));
 
-        double portion = profile.defaultPortionSize();
         List<WeekNutritionDto.Day> days = new java.util.ArrayList<>();
         for (LocalDate day = first; !day.isAfter(today); day = day.plusDays(1)) {
             double calories = 0;
@@ -176,16 +173,16 @@ public class DashboardService {
             for (CookLog entry : dayLogs) {
                 Dish dish = entry.getDish();
                 List<DishIngredient> ingredients = ingredientsByDish.getOrDefault(dish.getId(), List.of());
-                calories += DishNutritionCalculator.caloriesPerServing(ingredients, dish.getServings()) * portion;
-                protein += DishNutritionCalculator.proteinPerServing(ingredients, dish.getServings()) * portion;
-                carbs += orZero(dish.getCarbsGrams()) * portion;
-                fat += orZero(dish.getFatGrams()) * portion;
+                double portions = entry.portionsOr(profile.defaultPortionSize());
+                calories += DishNutritionCalculator.caloriesPerServing(dish, ingredients) * portions;
+                protein += DishNutritionCalculator.proteinPerServing(dish, ingredients) * portions;
+                carbs += orZero(dish.getCarbsGrams()) * portions;
+                fat += orZero(dish.getFatGrams()) * portions;
             }
             days.add(new WeekNutritionDto.Day(day, dayLogs.size(), calories, protein, carbs, fat));
         }
 
         List<WeekNutritionDto.Day> tracked = days.stream().filter(day -> day.meals() > 0).toList();
-        Double proteinGoal = profile.bodyWeightKg() == null ? null : profile.bodyWeightKg() * 2;
         return new WeekNutritionDto(
                 days,
                 tracked.size(),
@@ -194,7 +191,7 @@ public class DashboardService {
                 average(tracked, WeekNutritionDto.Day::carbs),
                 average(tracked, WeekNutritionDto.Day::fat),
                 profile.calorieGoal(),
-                proteinGoal);
+                profile.dailyProteinGoal());
     }
 
     private static double average(

@@ -6,6 +6,7 @@ import { AuthService, AuthenticatedUser } from '../../core/auth.service';
 import { MealPlanApiService } from '../../core/meal-plan-api.service';
 import { DishAvailability, DishDetail, DishIngredientEntry, Ingredient, IngredientAvailability, MealPlan, PrepStep } from '../../core/models';
 import { NotificationService } from '../../core/notification.service';
+import { roundUp } from '../../core/round-up';
 import { ShareService } from '../../core/share.service';
 import { GamificationService } from '../../core/gamification.service';
 import { keepScreenOn } from '../../shared/keep-screen-on';
@@ -22,7 +23,7 @@ import { CookingTimersService, clock } from './cooking-timers.service';
     imports: [RouterLink, StarRatingComponent, StepperComponent, FormsModule, ReactiveFormsModule, DecimalPipe]
 })
 export class DishDetailComponent implements OnInit, OnDestroy {
-  readonly ceil = Math.ceil;
+  readonly roundUp = roundUp;
   readonly clock = clock;
   readonly timers = inject(CookingTimersService);
   /** Name and photo from the tapped link: on screen at once while the recipe is still loading. */
@@ -36,6 +37,8 @@ export class DishDetailComponent implements OnInit, OnDestroy {
   });
 
   readonly nutritionForm = this.formBuilder.group({
+    calories: this.formBuilder.control<number | null>(null),
+    proteinGrams: this.formBuilder.control<number | null>(null),
     carbsGrams: this.formBuilder.control<number | null>(null),
     fatGrams: this.formBuilder.control<number | null>(null),
     vitaminAMcg: this.formBuilder.control<number | null>(null),
@@ -210,20 +213,20 @@ export class DishDetailComponent implements OnInit, OnDestroy {
     if (!this.dish || this.cooking) {
       return;
     }
-    const name = this.dish.name;
+    const { name, steps } = this.dish;
     this.cooking = true;
     this.actionMessage = '';
     this.dishApi.cook(this.dishId, this.selectedServings).subscribe({
       next: () => {
         this.cooking = false;
         this.closeCookingMode();
-        this.actionMessage = `${name} ist als gekocht gespeichert – der Vorrat wurde angepasst.`;
+        this.actionMessage = `${name} ist als ${steps.length ? 'gekocht' : 'gegessen'} gespeichert – der Vorrat wurde angepasst.`;
         void this.gamification.record('COOK_DISH', String(this.dishId));
         this.loadAvailability();
       },
       error: () => {
         this.cooking = false;
-        this.fail('Das Gericht konnte nicht als gekocht gespeichert werden.');
+        this.fail('Das Gericht konnte nicht gespeichert werden.');
       },
     });
   }
@@ -277,7 +280,10 @@ export class DishDetailComponent implements OnInit, OnDestroy {
         this.selectedServings = dish.servings;
         this.advancePrepNote = dish.advancePrepNote ?? '';
         this.costEur = dish.costEur ?? null;
+        const computed = dish.ingredients.length > 0;
         this.nutritionForm.setValue({
+          calories: computed ? null : dish.caloriesPerServing,
+          proteinGrams: computed ? null : dish.proteinPerServing,
           carbsGrams: dish.carbsGrams,
           fatGrams: dish.fatGrams,
           vitaminAMcg: dish.vitaminAMcg,
@@ -404,9 +410,13 @@ export class DishDetailComponent implements OnInit, OnDestroy {
     }
     this.savingNutrition = true;
     this.dishApi.updateNutrition(this.dishId, this.nutritionForm.getRawValue()).subscribe({
-      next: (nutrition) => {
+      next: ({ calories, proteinGrams, ...nutrition }) => {
         if (this.dish) {
           Object.assign(this.dish, nutrition);
+          if (!this.dish.ingredients.length) {
+            this.dish.caloriesPerServing = calories ?? 0;
+            this.dish.proteinPerServing = proteinGrams ?? 0;
+          }
         }
         this.savingNutrition = false;
       },

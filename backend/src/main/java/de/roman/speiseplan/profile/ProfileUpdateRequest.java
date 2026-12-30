@@ -17,5 +17,6 @@ public record ProfileUpdateRequest(
         @Min(1) @Max(20) Integer householdSize,
         @Min(1) @Max(7) Integer shoppingTripsPerWeek,
         Boolean costTrackingEnabled,
-        @DecimalMin(value = "0") Double weeklyBudgetEur) {
+        @DecimalMin(value = "0") Double weeklyBudgetEur,
+        @DecimalMin(value = "1") Double proteinGoal) {
 }

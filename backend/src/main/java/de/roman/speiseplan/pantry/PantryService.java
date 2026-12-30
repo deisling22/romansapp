@@ -147,10 +147,11 @@ public class PantryService {
 
     /** Takes the recipe quantities from matching stock, whatever its unit, soonest-expiring first. */
     @Transactional
-    public void consume(List<DishIngredient> ingredients, double factor) {
+    public List<UsedStock> consume(List<DishIngredient> ingredients, double factor) {
         List<PantryItem> stock = new ArrayList<>(pantryItemRepository.findAll());
         stock.sort(BY_EXPIRY.thenComparing(PantryItem::getPurchasedAt));
         List<PantryItem> depleted = new ArrayList<>();
+        List<UsedStock> used = new ArrayList<>();
         for (DishIngredient ingredient : ingredients) {
             IngredientMatcher.Amount need = IngredientMatcher.normalize(
                     ingredient.getIngredient().getName(),
@@ -169,12 +170,32 @@ public class PantryService {
                 double consumed = Math.min(item.getQuantity() * toBase, remaining);
                 item.setQuantity(item.getQuantity() - consumed / toBase);
                 remaining -= consumed;
+                used.add(new UsedStock(
+                        item.getId(), item.getIngredientName(), consumed / toBase, item.getUnit(),
+                        item.getPurchasedAt(), item.getExpiresOn()));
                 if (item.getQuantity() <= 1e-6) {
                     depleted.add(item);
                 }
             }
         }
         pantryItemRepository.deleteAll(depleted);
+        return used;
+    }
+
+    /** Reverses {@link #consume}; stock that was used up returns with its old dates. */
+    @Transactional
+    public void putBack(List<UsedStock> used) {
+        Map<Long, PantryItem> items = pantryItemRepository
+                .findAllById(used.stream().map(UsedStock::pantryItemId).distinct().toList()).stream()
+                .collect(java.util.stream.Collectors.toMap(PantryItem::getId, item -> item));
+        for (UsedStock stock : used) {
+            PantryItem item = items.computeIfAbsent(stock.pantryItemId(), id -> {
+                PantryItem returned = new PantryItem(stock.ingredientName(), 0, stock.unit(), stock.purchasedAt());
+                returned.setExpiresOn(stock.expiresOn());
+                return pantryItemRepository.save(returned);
+            });
+            item.setQuantity(item.getQuantity() + stock.quantity());
+        }
     }
 
     private PantryItem requireItem(Long itemId) {

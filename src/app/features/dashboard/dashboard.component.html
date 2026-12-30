@@ -1,17 +1,28 @@
 <main class="screen">
   <header class="page-header">
-    <p class="eyebrow">{{ todayLabel }}</p>
+    <p class="eyebrow">{{ todayLabel }}@if (tracking && refreshing) { <span role="status"> · wird aktualisiert</span> }</p>
     <h1>Heute</h1>
+    @if (tracking) { <a routerLink="/plans">Meine Pläne</a> }
   </header>
 
   <div class="dashboard">
-    <!-- What to cook comes first; the figures follow below. -->
-    <app-meal-schedule
-      [schedule]="schedule"
-      [loading]="loading"
-      [refreshing]="refreshing"
-      [loadError]="errorMessage"
-      (changed)="onScheduleChanged($event)"></app-meal-schedule>
+    @if (tracking && home) {
+      <app-day-view [home]="home" [now]="now()" />
+      @if (hasMeals) {
+        <app-next-shopping
+          [schedule]="home.schedule"
+          [days]="shoppingDays ?? home.schedule.shoppingWindowDays"
+          (daysChange)="shoppingDays = $event" />
+      }
+    } @else {
+      <!-- What to cook comes first; the figures follow below. -->
+      <app-meal-schedule
+        [schedule]="schedule"
+        [loading]="loading"
+        [refreshing]="refreshing"
+        [loadError]="errorMessage"
+        (changed)="onScheduleChanged($event)"></app-meal-schedule>
+    }
 
     <app-use-soon-card [useSoon]="useSoon" [limit]="3" (changed)="load()" />
 
@@ -42,9 +53,8 @@
         </a>
       </nav>
 
-
-
       <section class="figures" aria-labelledby="figures-title">
+        @if (!tracking) {
         <h2 id="figures-title">Heute gegessen</h2>
         <div class="stat-grid">
           <div class="stat-card">
@@ -80,18 +90,15 @@
             </span>
           </div>
         </div>
-
-        @if (dashboard.nutritionTrackingEnabled) {
-          <dl class="nutrition-list" aria-label="Weitere Nährwerte heute">
-            <div><dt>Kohlenhydrate</dt><dd>{{ displayInteger(dashboard.carbsToday) }} g</dd></div>
-            <div><dt>Fett</dt><dd>{{ displayInteger(dashboard.fatToday) }} g</dd></div>
-            <div><dt>Vitamin A</dt><dd>{{ displayInteger(dashboard.vitaminAToday) }} µg</dd></div>
-            <div><dt>Vitamin C</dt><dd>{{ displayInteger(dashboard.vitaminCToday) }} mg</dd></div>
-            <div><dt>Vitamin D</dt><dd>{{ displayInteger(dashboard.vitaminDToday) }} µg</dd></div>
-            <div><dt>Vitamin K</dt><dd>{{ displayInteger(dashboard.vitaminKToday) }} µg</dd></div>
-            <div><dt>Vitamin B12</dt><dd>{{ displayInteger(dashboard.vitaminB12Today) }} µg</dd></div>
-            <div><dt>Folat</dt><dd>{{ displayInteger(dashboard.folateToday) }} µg</dd></div>
-          </dl>
+        } @else {
+          <h2 id="figures-title" [class.visually-hidden]="!nutrients.length">Weitere Nährwerte heute</h2>
+          @if (nutrients.length) {
+            <dl class="nutrition-list">
+              @for (nutrient of nutrients; track nutrient.label) {
+                <div><dt>{{ nutrient.label }}</dt><dd>{{ displayInteger(nutrient.value) }} {{ nutrient.unit }}</dd></div>
+              }
+            </dl>
+          }
           @if (week) {
             <app-week-nutrition [week]="week" />
           }

@@ -32,9 +32,11 @@ Ziel ist eine mobile-first Web-App fuer wiederkehrende Speiseplaene:
 Diese Regeln gelten fuer jede neue Funktion; sie sind aus dem Workflow-Review entstanden.
 
 1. **Erst der Plan, dann die Zahlen.** "Heute" beantwortet zuerst "Was koche ich und habe ich
-   alles?". Naehrwerte und Kosten stehen darunter.
+   alles?". Naehrwerte und Kosten stehen darunter. Ausnahme: Wer Naehrwerte trackt, sieht
+   zuerst sein Tagesziel (`10-sportler-tag.md`).
 2. **Eine Hauptaktion pro Karte.** Mahlzeit-Karten zeigen "Jetzt kochen" (plus "Fehlende auf
-   Liste", wenn etwas fehlt); alles Weitere liegt hinter "Mehr".
+   Liste", wenn etwas fehlt); alles Weitere liegt hinter "Mehr". Wer Naehrwerte trackt, bekommt
+   stattdessen "Gegessen".
 3. **Keine Sackgassen.** Jedes Gericht laesst sich von seiner Detailseite kochen
    (`POST /api/dishes/{id}/cook`) und in einen Plan uebernehmen
    (`POST /api/plans/{id}/entries`). Der Kochmodus endet mit "Fertig – gekocht" und bucht ab.
@@ -91,6 +93,7 @@ Dish     1---n DishImage
 Dish     1---n PrepStep
 MealPlan 1---n ShoppingListItem
 CookLog n---1 Dish            (Kochprotokoll, ueberlebt Plan-Rotation; ohne Plan = spontan gekocht)
+CookLog 1---n UsedStock       (was dafuer aus dem Vorrat abging, zum Zuruecknehmen)
 StapleItem                    (Grundbedarf)
 PantryItem                    (Vorrat mit Ablaufdatum)
 PantryRemoval                 (aufgebraucht / weggeworfen)
@@ -101,27 +104,29 @@ UserProfile (je Haushalt)
 | Entity | Felder |
 |---|---|
 | `MealPlan` | id, name, createdAt, active, leftoversForLunch |
-| `Dish` | id, name, imageUrl, description, prepMinutes, servings, tags, advancePrepNote, createdAt |
-| `PlanEntry` | id, plan, dish, sortOrder, mealSlot (BREAKFAST/LUNCH/DINNER), cooked, cookedAt |
+| `Dish` | id, name, imageUrl (leer = ohne Foto), description, prepMinutes, servings, tags, advancePrepNote, calories?, proteinGrams? (nur ohne Zutaten), createdAt |
+| `PlanEntry` | id, plan, dish, sortOrder, mealSlot (BREAKFAST/MORNING_SNACK/LUNCH/AFTERNOON_SNACK/DINNER/EVENING_SNACK), cooked, cookedAt |
 | `Ingredient` | id, name, kcalPer100, proteinPer100, unit |
 | `DishIngredient` | id, dish, ingredient, quantityGrams |
 | `DishImage` | id, dish, imageUrl, sortOrder |
 | `PrepStep` | id, dish, stepOrder, text, timerSeconds |
 | `ShoppingListItem` | id, plan, ingredientName, quantity, unit, checked |
-| `CookLog` | id, planEntryId?, planId?, dish, mealSlot, leftovers, cookedAt |
+| `CookLog` | id, clientId (vom Browser vergeben), planEntryId?, planId?, dish, mealSlot, leftovers, portions?, cookedPortions?, cookedAt |
 | `StapleItem` | id, ingredientName, quantity, unit |
 | `PantryItem` | id, ingredientName, quantity, unit, purchasedAt, expiresOn |
 | `PantryRemoval` | id, ingredientName, quantity, unit, reason (USED/WASTED), removedAt |
 | `TastePreference` | id, tag, liked, penalty |
 | `DishFeedback` | id, dishId, createdAt |
-| `UserProfile` | id (immer 1), defaultPortionSize, bodyWeightKg, bodyHeightCm, householdSize, shoppingTripsPerWeek |
+| `UserProfile` | id (immer 1), defaultPortionSize, bodyWeightKg, bodyHeightCm, householdSize, shoppingTripsPerWeek, proteinGoal? |
 
 Naehrwerte pro Portion eines Gerichts ergeben sich aus der Summe der
 `DishIngredient`-Mengen multipliziert mit den `Ingredient`-Werten pro 100 g,
-geteilt durch `Dish.servings`. Beim Abhaken eines Gerichts als "gekocht" wird
-`caloriesPerServing`/`proteinPerServing` multipliziert mit
-`UserProfile.defaultPortionSize` den Tageswerten zugerechnet. Das Eiweissziel
-betraegt $2\,g \times \text{Koerpergewicht in kg}$ pro Tag.
+geteilt durch `Dish.servings`. Stueck und Packung werden dafuer in Gramm umgerechnet
+(`IngredientMatcher.baseFactor`). Beim Abhaken eines Gerichts wird
+`caloriesPerServing`/`proteinPerServing` multipliziert mit den gegessenen Portionen
+(`CookLog.portions`, sonst `UserProfile.defaultPortionSize`) den Tageswerten zugerechnet.
+Das Eiweissziel ist einstellbar und betraegt sonst
+$2\,g \times \text{Koerpergewicht in kg}$ pro Tag.
 
 ## Koch- und Einkaufs-Workflow
 
@@ -134,11 +139,13 @@ betraegt $2\,g \times \text{Koerpergewicht in kg}$ pro Tag.
   Doppeltes Antippen am selben Tag bleibt wirkungslos.
 - **Mehrere Plaene je Mahlzeit** wechseln sich ab; der Plan, der am laengsten nicht dran
   war (`CookLog`), beginnt.
-- **Mahlzeiten-Slots:** Jeder Planeintrag hat einen Slot (Standard Abendessen). Ein Slot
-  erscheint nur, wenn ein aktiver Plan Eintraege dafuer hat.
+- **Mahlzeiten-Slots:** Jeder Planeintrag hat einen Slot (Standard Abendessen; die Tags
+  `snack` und `frühstück` legen einen anderen fest). Ein Slot erscheint nur, wenn ein aktiver
+  Plan Eintraege dafuer hat. Ein ungeplanter Snack belegt seinen Slot nicht.
 - **Reste:** `MealPlan.leftoversForLunch` kocht Abendessen doppelt; am Folgetag erscheint
   das Gericht als Mittagessen mit Status `LEFTOVERS` und verbraucht keinen Mittags-Eintrag.
 - **Portionen:** gekochte Portionen = `householdSize x defaultPortionSize` (x2 bei Resten);
+  ein Snack zaehlt fuer eine Person.
   Rezeptmengen werden mit `Portionen / Dish.servings` skaliert – fuer Einkaufsliste,
   Vorratsverbrauch und Zutaten-Ampel gleichermassen. Naehrwerte im Dashboard bleiben
   pro Person (`defaultPortionSize`) und kommen aus dem `CookLog`.
@@ -151,6 +158,9 @@ betraegt $2\,g \times \text{Koerpergewicht in kg}$ pro Tag.
   7 Tagen im Plan, wird dieser Eintrag abgehakt; sonst entsteht ein `CookLog` ohne Plan
   (Standard-Slot Abendessen) und der heutige Plan rueckt einen Tag weiter. In beiden
   Faellen wird der Vorrat reduziert – zuerst der Bestand, der am fruehesten ablaeuft.
+- **Gegessen:** `PUT /api/meal-log/{id}` bucht eine Mahlzeit unter einer ID, die der Browser
+  vergibt, und darf beliebig oft wiederholt werden; `DELETE` nimmt sie zurueck und stellt
+  Vorrat, Planposition und Werte wieder her. Regeln: `10-sportler-tag.md`.
 - **Einkauf abschliessen:** `POST /api/shopping-list/checkout { itemIds }` bucht genau diese
   Artikel in einer Transaktion in den Vorrat; verpackte Ware wird auf ganze Packungen
   aufgerundet, frische Lebensmittel bekommen ein geschaetztes Ablaufdatum (`ShelfLife`).
@@ -166,10 +176,12 @@ betraegt $2\,g \times \text{Koerpergewicht in kg}$ pro Tag.
 - **Tauschen** tauscht die Gerichte zweier Eintraege (Positionen bleiben), **Ans Ende**
   und **Als Naechstes** verschieben einen Eintrag in seinem Plan (Antwort: alte Position fuer
   "Rueckgaengig"), **Ersetzen** setzt ein Katalog-Gericht
-  ausserhalb der aktiven Plaene ein (sortiert nach Vorratsabdeckung).
+  ausserhalb der aktiven Plaene ein (sortiert nach Vorratsabdeckung; wer Naehrwerte trackt,
+  sieht zuerst Gerichte, die mindestens 80 % des Eiweisses halten).
 - **Erinnerungen:** Bis echte Push-Nachrichten (siehe `07-push-benachrichtigungen.md`)
   umgesetzt sind, zeigt das Dashboard einmal pro Tag einen In-App-Hinweis zu
-  Vorbereitungen fuer morgen (`Dish.advancePrepNote`) und fehlenden Zutaten.
+  Vorbereitungen fuer morgen (`Dish.advancePrepNote`) und fehlenden Zutaten. Wer Naehrwerte
+  trackt, bekommt die Vorbereitung stattdessen als Karte nach der letzten Mahlzeit.
 
 ## API-Vertrag
 
@@ -215,8 +227,12 @@ POST   /api/dishes/{dishId}/cook             { servings?, mealSlot? }
 GET    /api/ingredients
 POST   /api/ingredients
 
-GET    /api/home?days=7                      (Startscreen: dashboard + schedule + useSoon + week in einem Request)
+GET    /api/home?days=7                      (Startscreen: dashboard + schedule + useSoon + week + snacks in einem Request)
 GET    /api/dashboard
+
+PUT    /api/meal-log/{id}                    { planEntryId?, dishId?, snack?: { name, calories, protein }, mealSlot?, leftovers?, portions?, eatenAt? }
+DELETE /api/meal-log/{id}                    (beide wiederholbar; ?view=home: Antwort wie /api/home)
+GET    /api/snacks?search=                   (bis zu 8 Treffer aus dem Katalog, Snacks zuerst)
 
 GET    /api/profile
 PUT    /api/profile

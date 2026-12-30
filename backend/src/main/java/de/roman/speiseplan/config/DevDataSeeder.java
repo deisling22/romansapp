@@ -5,6 +5,7 @@ import de.roman.speiseplan.creator.CreatorRepository;
 import de.roman.speiseplan.dish.Dish;
 import de.roman.speiseplan.dish.DishIngredient;
 import de.roman.speiseplan.dish.DishIngredientRepository;
+import de.roman.speiseplan.dish.DishNutritionCalculator;
 import de.roman.speiseplan.dish.DishRepository;
 import de.roman.speiseplan.dish.Ingredient;
 import de.roman.speiseplan.dish.IngredientRepository;
@@ -65,7 +66,7 @@ public class DevDataSeeder {
             if (mealPlanRepository.count() > 0) {
                 seedRomansPlanIfMissing(mealPlanRepository, dishRepository, planEntryRepository,
                     ingredientRepository, dishIngredientRepository, prepStepRepository);
-                seedVeganRecipesIfMissing(ingredientRepository, repositories);
+                seedPublicRecipesIfMissing(ingredientRepository, repositories);
                 seedAdditionalCreatorPlans(creatorRepository, repositories);
                 transactions.executeWithoutResult(status -> seedGigaRoman(creatorRepository, repositories));
                 return;
@@ -194,7 +195,7 @@ public class DevDataSeeder {
                     repositories);
                 seedRomansPlanIfMissing(mealPlanRepository, dishRepository, planEntryRepository,
                     ingredientRepository, dishIngredientRepository, prepStepRepository);
-                seedVeganRecipesIfMissing(ingredientRepository, repositories);
+                seedPublicRecipesIfMissing(ingredientRepository, repositories);
                 seedAdditionalCreatorPlans(creatorRepository, repositories);
                 transactions.executeWithoutResult(status -> seedGigaRoman(creatorRepository, repositories));
         };
@@ -246,7 +247,7 @@ public class DevDataSeeder {
             }
             }
 
-            private void seedVeganRecipesIfMissing(
+            private void seedPublicRecipesIfMissing(
                 IngredientRepository ingredientRepository,
                 SeedRepositories repositories) {
             Set<String> publicDishNames = repositories.dishes().findAll().stream()
@@ -254,7 +255,9 @@ public class DevDataSeeder {
                 .map(Dish::getName)
                 .collect(Collectors.toSet());
             Map<String, Ingredient> ingredientsByNameAndUnit = new HashMap<>();
-            for (RomansPlanSeedData.RecipeData recipe : RomansPlanSeedData.VEGAN_RECIPES) {
+            List<RomansPlanSeedData.RecipeData> recipes = Stream.concat(
+                RomansPlanSeedData.VEGAN_RECIPES.stream(), RomansPlanSeedData.SMALL_MEALS.stream()).toList();
+            for (RomansPlanSeedData.RecipeData recipe : recipes) {
                 if (!publicDishNames.contains(recipe.name())) {
                     Dish dish = new Dish(recipe.name(), recipe.imageUrl());
                     dish.makePublic();
@@ -275,8 +278,10 @@ public class DevDataSeeder {
             newDish.setDescription(recipe.description());
             newDish.setPrepMinutes(recipe.prepMinutes());
             newDish.setServings(recipe.servings());
+            newDish.setAdvancePrepNote(recipe.advancePrepNote());
             double protein = recipe.ingredients().stream()
-                .mapToDouble(entry -> entry.quantity() * entry.proteinPer100() / 100).sum() / recipe.servings();
+                .mapToDouble(entry -> DishNutritionCalculator.amount(
+                    entry.name(), entry.unit(), entry.quantity(), entry.proteinPer100())).sum() / recipe.servings();
             newDish.setTags(withProteinTag(recipe.tags(), protein));
             Dish dish = dishRepository.save(newDish);
 
@@ -363,7 +368,8 @@ public class DevDataSeeder {
                 dish.setPrepMinutes(seed.prepMinutes());
                 dish.setServings(4);
                 double protein = seed.ingredients().stream()
-                    .mapToDouble(entry -> entry.quantity() * entry.proteinPer100() / 100).sum() / dish.getServings();
+                    .mapToDouble(entry -> DishNutritionCalculator.amount(
+                    entry.name(), entry.unit(), entry.quantity(), entry.proteinPer100())).sum() / dish.getServings();
                 dish.setTags(withProteinTag(
                     "familie,schnell,beliebt" + DIET_TAGS.getOrDefault(seed.name(), ""), protein));
                 dish = dishRepository.save(dish);

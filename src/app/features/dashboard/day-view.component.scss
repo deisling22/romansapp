@@ -1,0 +1,305 @@
+@use '../../../styles/ios';
+
+:host {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+
+.day {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.settling {
+  pointer-events: none;
+}
+
+button {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  text-align: left;
+}
+
+.open:active,
+.check:active {
+  opacity: 0.6;
+}
+
+.row {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+/* The line through the day connects the circles. */
+.row::before {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 16px;
+  width: 2px;
+  background: var(--separator);
+  content: '';
+}
+
+.row:first-child::before {
+  top: 50%;
+}
+
+.row:last-child::before {
+  bottom: 50%;
+}
+
+.check {
+  position: relative;
+  display: grid;
+  flex: none;
+  width: 44px;
+  height: 52px;
+  margin-left: -5px;
+  place-items: center;
+}
+
+.circle {
+  display: grid;
+  box-sizing: border-box;
+  width: 26px;
+  height: 26px;
+  place-items: center;
+  border: 1.5px solid var(--label-3);
+  border-radius: 50%;
+  background: var(--bg);
+  color: transparent;
+  font: var(--text-caption-strong);
+}
+
+.eaten .circle {
+  border-color: var(--label);
+  background: var(--label);
+  color: var(--bg);
+  animation: tick 420ms cubic-bezier(0.2, 0.9, 0.3, 1.5);
+}
+
+@keyframes tick {
+  from { opacity: 0; transform: scale(0.3) rotate(-12deg); }
+}
+
+.open {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.row .open {
+  gap: 10px;
+  padding: 7px 4px 7px 5px;
+}
+
+.open img {
+  @include ios.thumb(48px);
+  border-radius: 12px;
+}
+
+.copy {
+  display: grid;
+  flex: 1;
+  gap: 1px;
+  min-width: 0;
+}
+
+.copy strong {
+  font: var(--text-headline);
+  overflow-wrap: anywhere;
+}
+
+.slot {
+  color: var(--tint-text);
+  font: var(--text-caption-strong);
+}
+
+.facts {
+  color: var(--label-2);
+  font: var(--text-footnote);
+}
+
+.facts b {
+  color: var(--label);
+}
+
+.figures {
+  display: grid;
+  justify-items: end;
+  color: var(--label-2);
+  font: var(--text-caption);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.figures b {
+  color: var(--label);
+  font: var(--text-headline);
+}
+
+.eaten .open {
+  padding-block: 5px;
+}
+
+.eaten .open > img {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+}
+
+.eaten .slot,
+.eaten strong,
+.skipped .slot,
+.skipped strong,
+.skipped .figures b {
+  color: var(--label-2);
+}
+
+.eaten strong {
+  font: var(--text-subhead-strong);
+}
+
+.eaten .figures b {
+  color: var(--tint-text);
+  font: var(--text-subhead-strong);
+}
+
+.skipped strong {
+  text-decoration: line-through;
+}
+
+.photos {
+  display: flex;
+}
+
+.photos img {
+  @include ios.thumb(34px);
+  box-sizing: border-box;
+  border: 2px solid var(--bg);
+  border-radius: 50%;
+}
+
+.photos img + img {
+  margin-left: -10px;
+}
+
+.meal-card {
+  display: grid;
+  gap: 12px;
+  margin: 6px 0;
+  padding: 14px;
+  border-radius: 20px;
+  background: var(--surface-2);
+}
+
+.meal-card .open {
+  gap: 14px;
+}
+
+.meal-card .open img {
+  width: 88px;
+  height: 88px;
+  border-radius: var(--radius-m);
+}
+
+.meal-card .copy {
+  gap: 3px;
+}
+
+.meal-card strong {
+  font: var(--text-title2);
+}
+
+.meal-card .facts {
+  font: var(--text-subhead);
+  font-variant-numeric: tabular-nums;
+}
+
+.choices {
+  @include ios.segments;
+
+  button {
+    text-align: center;
+  }
+}
+
+.missing {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+  margin: -8px 2px;
+  font: var(--text-subhead);
+}
+
+.missing button,
+.missing a {
+  flex: none;
+  padding-block: 12px;
+  color: var(--tint-text);
+  font: var(--text-subhead-strong);
+  text-decoration: none;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.primary {
+  @include ios.button-filled;
+  flex: 1 1 auto;
+}
+
+.secondary {
+  @include ios.button-gray;
+  background: var(--bg);
+}
+
+.add .open {
+  gap: 0;
+  padding: 2px 4px 2px 0;
+}
+
+.add .check {
+  margin-right: 5px;
+}
+
+.add .circle {
+  border-style: dashed;
+  border-color: var(--tint-text);
+  color: var(--tint-text);
+  font: var(--text-headline);
+}
+
+.add strong {
+  color: var(--tint-text);
+}
+
+.empty {
+  display: grid;
+  gap: 16px;
+  padding: 24px 4px 8px;
+}
+
+.empty p {
+  margin: 0;
+  color: var(--label-2);
+}
+
+.start-button {
+  @include ios.button-filled;
+}

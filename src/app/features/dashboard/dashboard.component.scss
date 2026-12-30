@@ -4,6 +4,25 @@
   display: block;
 }
 
+.page-header {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: end;
+  column-gap: 12px;
+}
+
+.page-header .eyebrow {
+  grid-column: 1 / -1;
+}
+
+.page-header a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-bottom: -6px;
+  text-decoration: none;
+}
+
 .dashboard {
   display: grid;
   gap: 24px;
@@ -108,15 +127,14 @@
   justify-content: space-between;
   gap: 8px;
   padding: 10px 0;
-  border-bottom: 0.5px solid var(--separator);
 }
 
 .nutrition-list div:nth-child(odd) {
   margin-right: 12px;
 }
 
-.nutrition-list div:nth-last-child(-n + 2) {
-  border-bottom: 0;
+.nutrition-list div:nth-child(n + 3) {
+  border-top: 0.5px solid var(--separator);
 }
 
 .nutrition-list dt {

@@ -56,6 +56,10 @@ Massgeblich sind die "Leitlinien fuer den Kreislauf" in `00-projekt-uebersicht.m
   (`shared/swipe-actions.directive.ts`), jeweils sofort sichtbar und mit "Rueckgaengig".
   "Naechster Einkauf fuer": Stepper mit der zuletzt genutzten Anzahl Tage; die Linie
   "Einkauf bis hier" zeigt in der Liste, welche Gerichte dazugehoeren.
+- **Heute mit Naehrwerten:** Wer in den Einstellungen das Abhaken einschaltet, bekommt statt
+  der Mahlzeit-Karten das Tagesziel und eine Checkliste (`day-view.component.ts`), siehe
+  `10-sportler-tag.md`. Vollstaendige Daten entscheiden mit (`tracksMeals`): Ein gespeicherter
+  Stand einer aelteren Version zeigt bis zur ersten Antwort die bisherige Ansicht.
 - **Gericht (`/dishes/:id`):** "Jetzt kochen" / "Als gekocht markieren", "Zum Plan hinzufuegen"
   (Planauswahl; `?plan=<id>` waehlt vor), Vorratsabgleich vom Server
   (`/availability`), Kochmodus endet mit "Fertig – gekocht". Timer laufen im naechsten Schritt
@@ -107,6 +111,9 @@ Massgeblich sind die "Leitlinien fuer den Kreislauf" in `00-projekt-uebersicht.m
   und `GET /api/recommendations`. Nach jeder Aktion auf dem Screen wird nur `/home` neu
   geladen; `MealScheduleComponent` bekommt den Plan als Input. "Als gekocht markieren"
   bekommt den neuen Zustand direkt mit der Antwort (`?view=home`), also ein Roundtrip.
+- Wer Naehrwerte trackt: "Gegessen" wirkt sofort und wird ueber `MealLogService` gesendet; die
+  Antwort ist der frische Startscreen. Nach 5 Minuten im Hintergrund oder an einem neuen Tag
+  laedt "Heute" beim Zurueckkehren neu.
 - Planliste, Gerichtkatalog (ungefiltert), Einkaufsliste, Vorrat und Zutatenvorschlaege
   haben ebenfalls einen Snapshot; die Anmeldung wird pro Sitzung nur einmal abgefragt.
 - Aufwachendes Backend (ca. 100 s, siehe `05-deployment.md`): `ResilienceInterceptor`
@@ -121,6 +128,11 @@ Massgeblich sind die "Leitlinien fuer den Kreislauf" in `00-projekt-uebersicht.m
 - Lade-, Leer- und Fehlerzustand fuer Plan- und Gerichtsliste darstellen.
 - Waehrend Upload: Submit deaktivieren und Fortschritts-/Ladetext zeigen.
 - Fehlermeldungen des Backends nahe am Formular anzeigen, ohne die Eingabe zu verlieren.
+
+- Naehrwerte eines Gerichts als ganze Zahl und immer aufgerundet anzeigen (`core/round-up.ts`).
+- Bottom Sheets: `shared/bottom-sheet.component.ts` (natives `<dialog>`, bleibt ueber der
+  Bildschirmtastatur). Klick-Ausdruecke im Template duerfen nie `false` ergeben, sonst bricht
+  Angular die Standardaktion ab (Links, `<details>`, Formulare).
 
 ## Designsystem (Stand 22.10.2026, angelehnt an iOS 27)
 

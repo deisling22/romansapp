@@ -1,0 +1,95 @@
+<app-bottom-sheet [label]="meal().dishName" (closed)="closed.emit()">
+  <header>
+    <img [src]="imageUrl(meal().imageUrl, meal().dishName)" alt="" />
+    <div>
+      <small>{{ when() }}{{ slotLabels[meal().mealSlot] }}</small>
+      <h2>{{ meal().dishName }}</h2>
+    </div>
+  </header>
+
+  @if (today()) {
+    <app-stepper
+      label="Portionen"
+      singular="Portion"
+      plural="Portionen"
+      decreaseLabel="Halbe Portion weniger"
+      increaseLabel="Halbe Portion mehr"
+      [min]="0.5"
+      [max]="10"
+      [step]="0.5"
+      [value]="meal().personPortions"
+      (valueChange)="portionsChange.emit($event)" />
+  }
+  <p class="facts">
+    <b>{{ nutrition(meal(), 'protein') }} g</b> Protein · {{ nutrition(meal(), 'calories') | number }} kcal
+  </p>
+
+  @if (today() && others().length && !meal().skipped) {
+    <section aria-labelledby="others-title">
+      <h3 id="others-title">Stattdessen heute</h3>
+      <ul>
+        @for (other of others(); track other.meal.planEntryId) {
+          <li>
+            <button type="button" (click)="choose({ type: 'pick', meal: other.meal })">
+              <img [src]="imageUrl(other.meal.imageUrl, other.meal.dishName)" alt="" />
+              <span class="copy"><strong>{{ other.meal.dishName }}</strong><small>{{ other.day }} geplant</small></span>
+              @let figures = protein(other.meal);
+              <span class="figures"><b>{{ figures.value }} g</b>{{ figures.difference }}</span>
+            </button>
+          </li>
+        }
+      </ul>
+    </section>
+  }
+
+  @if (meal().status === 'PLANNED' && meal().planEntryId !== null) {
+    <details (toggle)="loadSuggestions()">
+      <summary>Im Plan ersetzen</summary>
+      @if (failed()) {
+        <p class="hint" role="alert">Vorschläge gibt es erst wieder mit Verbindung.</p>
+      } @else if (suggestions(); as dishes) {
+        <ul>
+          @for (dish of dishes; track dish.dishId) {
+            <li>
+              <button type="button" (click)="choose({ type: 'replace', dish })">
+                <img [src]="imageUrl(dish.imageUrl, dish.name)" alt="" />
+                <span class="copy">
+                  <strong>{{ dish.name }}</strong>
+                  <small>{{ dish.missingCount ? dish.coveragePercent + ' % im Vorrat' : 'alles da' }}</small>
+                </span>
+                @let figures = protein(dish);
+                <span class="figures"><b>{{ figures.value }} g</b>{{ figures.difference }}</span>
+              </button>
+            </li>
+          } @empty {
+            <li class="hint">Keine weiteren Gerichte im Katalog.</li>
+          }
+        </ul>
+      } @else {
+        <p class="hint">Vorschläge werden geladen ...</p>
+      }
+    </details>
+  }
+
+  <div class="options">
+    @if (missing().length) {
+      <button type="button" (click)="choose({ type: 'shop' })">
+        {{ missing().length === 1 ? missing()[0] : missing().length + ' fehlende Zutaten' }} auf die Einkaufsliste
+      </button>
+    }
+    @if (!today() && others().length) {
+      <button type="button" (click)="choose({ type: 'pick', meal: meal() })">{{ slotOpen() ? 'Schon heute essen' : 'Als Nächstes essen' }}</button>
+      <button type="button" (click)="choose({ type: 'toEnd' })">Ans Ende verschieben</button>
+    }
+    @if (meal().dishId) {
+      <a [routerLink]="['/dishes', meal().dishId]" [state]="{ preview: { name: meal().dishName, imageUrl: meal().imageUrl } }">Rezept ansehen</a>
+    }
+    @if (eaten()) {
+      <button type="button" (click)="choose({ type: 'takeBack' })">Doch nicht gegessen</button>
+    } @else if (today()) {
+      <button type="button" (click)="choose({ type: meal().skipped ? 'unskip' : 'skip' })">
+        {{ meal().skipped ? 'Doch essen' : 'Heute auslassen' }}
+      </button>
+    }
+  </div>
+</app-bottom-sheet>

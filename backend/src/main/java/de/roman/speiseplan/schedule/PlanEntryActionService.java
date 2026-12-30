@@ -3,6 +3,7 @@ package de.roman.speiseplan.schedule;
 import de.roman.speiseplan.dish.Dish;
 import de.roman.speiseplan.dish.DishIngredient;
 import de.roman.speiseplan.dish.DishIngredientRepository;
+import de.roman.speiseplan.dish.DishNutritionCalculator;
 import de.roman.speiseplan.dish.DishRepository;
 import de.roman.speiseplan.ingredient.IngredientMatcher;
 import de.roman.speiseplan.pantry.PantryItemRepository;
@@ -11,7 +12,9 @@ import de.roman.speiseplan.plan.MealSlot;
 import de.roman.speiseplan.plan.PlanEntry;
 import de.roman.speiseplan.plan.PlanEntryRepository;
 import de.roman.speiseplan.plan.PortionCalculator;
+import de.roman.speiseplan.profile.ProfileDto;
 import de.roman.speiseplan.profile.ProfileService;
+import de.roman.speiseplan.recommendation.ContentTagResolver;
 import de.roman.speiseplan.recommendation.TasteService;
 import de.roman.speiseplan.schedule.ScheduleDtos.EntryPositionDto;
 import de.roman.speiseplan.schedule.ScheduleDtos.ReplacementSuggestionDto;
@@ -31,6 +34,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -39,6 +43,8 @@ import org.springframework.web.server.ResponseStatusException;
 @Service
 public class PlanEntryActionService {
     private static final int MAX_SUGGESTIONS = 12;
+    /** Share of the protein a replacement should keep for people who track it. */
+    private static final double KEPT_PROTEIN = 0.8;
 
     private final PlanEntryRepository planEntryRepository;
     private final DishRepository dishRepository;
@@ -148,7 +154,8 @@ public class PlanEntryActionService {
     @Transactional(readOnly = true)
     public List<ReplacementSuggestionDto> replacementSuggestions(Long entryId) {
         PlanEntry entry = requireOwnEntry(entryId);
-        double portions = PortionCalculator.mealPortions(profileService.getProfile(), entry.getPlan(), entry.getMealSlot());
+        ProfileDto profile = profileService.getProfile();
+        double portions = PortionCalculator.mealPortions(profile, entry.getPlan(), entry.getMealSlot());
         List<Dish> catalog = dishRepository.search(null, null);
         List<MealPlan> activePlans = scheduleService.activePlans();
         // Copied plans bring the same dish several times, so names decide
@@ -159,16 +166,22 @@ public class PlanEntryActionService {
         }
         List<Dish> candidates = catalog.stream()
                 .filter(tasteService.suggestible())
+                // A snack is replaced by a snack, breakfast by breakfast
+                .filter(dish -> ContentTagResolver.usualSlot(dish) == ContentTagResolver.usualSlot(entry.getDish()))
                 .filter(dish -> names.add(nameKey(dish)))
                 .toList();
         if (candidates.isEmpty()) {
             return List.of();
         }
         Map<Long, List<DishIngredient>> ingredientsByDish = dishIngredientRepository
-                .findByDishIdIn(candidates.stream().map(Dish::getId).toList())
+                .findByDishIdIn(Stream.concat(Stream.of(entry.getDish()), candidates.stream()).map(Dish::getId).toList())
                 .stream()
                 .collect(Collectors.groupingBy(ingredient -> ingredient.getDish().getId()));
         Map<String, Double> pantry = ScheduleService.pantryStock(pantryItemRepository.findAll());
+        double wantedProtein = profile.nutritionTrackingEnabled()
+                ? KEPT_PROTEIN * DishNutritionCalculator.proteinPerServing(
+                        entry.getDish(), ingredientsByDish.getOrDefault(entry.getDish().getId(), List.of()))
+                : 0;
 
         return candidates.stream()
                 .map(dish -> {
@@ -180,10 +193,13 @@ public class PlanEntryActionService {
                             : (int) Math.round(100.0 * (ingredients.size() - missing) / ingredients.size());
                     return new ReplacementSuggestionDto(
                             dish.getId(), dish.getName(), dish.getImageUrl(), dish.getPrepMinutes(),
-                            ingredients.size(), missing, coverage);
+                            ingredients.size(), missing, coverage,
+                            DishNutritionCalculator.caloriesPerServing(dish, ingredients),
+                            DishNutritionCalculator.proteinPerServing(dish, ingredients));
                 })
                 .sorted(Comparator
                         .comparing((ReplacementSuggestionDto suggestion) -> suggestion.ingredientCount() == 0)
+                        .thenComparing(suggestion -> suggestion.protein() < wantedProtein)
                         .thenComparing(ReplacementSuggestionDto::coveragePercent, Comparator.reverseOrder())
                         .thenComparing(ReplacementSuggestionDto::missingCount)
                         .thenComparing(ReplacementSuggestionDto::name, String.CASE_INSENSITIVE_ORDER))

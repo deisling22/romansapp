@@ -66,8 +66,15 @@
 
       <label for="calorieGoal">Zielkalorien pro Tag (optional)</label>
       <input id="calorieGoal" type="number" min="0" placeholder="z. B. 2200" formControlName="calorieGoal" />
+      <label for="proteinGoal">Proteinziel pro Tag in g (optional)</label>
+      <input
+        id="proteinGoal"
+        type="number"
+        min="1"
+        [placeholder]="usualProteinGoal ? usualProteinGoal + ' (2 g je kg Körpergewicht)' : 'z. B. 160'"
+        formControlName="proteinGoal" />
       <label class="checkbox-label" for="nutritionTrackingEnabled">
-        <span>Vitamine &amp; weitere Makronährstoffe (Kohlenhydrate, Fett) zusätzlich verfolgen</span>
+        <span>Mahlzeiten und Snacks einzeln abhaken, mit Tagesziel auf „Heute“</span>
         <input id="nutritionTrackingEnabled" type="checkbox" class="switch" formControlName="nutritionTrackingEnabled" />
       </label>
       <label class="checkbox-label" for="costTrackingEnabled">

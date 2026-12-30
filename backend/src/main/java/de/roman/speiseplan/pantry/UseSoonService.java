@@ -10,6 +10,7 @@ import de.roman.speiseplan.ingredient.IngredientMatcher;
 import de.roman.speiseplan.plan.MealSlot;
 import de.roman.speiseplan.plan.PortionCalculator;
 import de.roman.speiseplan.profile.ProfileService;
+import de.roman.speiseplan.recommendation.ContentTagResolver;
 import de.roman.speiseplan.recommendation.RecommendationService;
 import de.roman.speiseplan.recommendation.TasteService;
 import de.roman.speiseplan.schedule.ScheduleService;
@@ -161,6 +162,8 @@ public class UseSoonService {
                 .stream()
                 .filter(dish -> !excluded.contains(dish.getId()))
                 .filter(tasteService.suggestible())
+                // Suggestions take the place of a main meal
+                .filter(dish -> ContentTagResolver.usualSlot(dish) == MealSlot.DINNER)
                 .toList();
         if (dishes.isEmpty()) {
             return List.of();
@@ -217,11 +220,12 @@ public class UseSoonService {
 
     /** The meal a suggestion would replace: on the earliest day with an open meal, dinner if planned. */
     private static UseSoonDto.TodayEntry todayEntry(List<ScheduledMeal> planned) {
-        if (planned.isEmpty()) {
+        List<ScheduledMeal> mainMeals = planned.stream().filter(meal -> !meal.slot().isSnack()).toList();
+        if (mainMeals.isEmpty()) {
             return null;
         }
-        int firstDay = planned.getFirst().dayOffset();
-        List<ScheduledMeal> sameDay = planned.stream().filter(meal -> meal.dayOffset() == firstDay).toList();
+        int firstDay = mainMeals.getFirst().dayOffset();
+        List<ScheduledMeal> sameDay = mainMeals.stream().filter(meal -> meal.dayOffset() == firstDay).toList();
         ScheduledMeal target = sameDay.stream()
                 .filter(meal -> meal.slot() == MealSlot.DINNER)
                 .findFirst()

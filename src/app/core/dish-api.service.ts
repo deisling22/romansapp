@@ -23,6 +23,9 @@ export interface NutritionUpdate {
   vitaminKMcg: number | null;
   vitaminB12Mcg: number | null;
   folateMcg: number | null;
+  /** Only for dishes without ingredients; otherwise both are computed. */
+  calories?: number | null;
+  proteinGrams?: number | null;
 }
 
 export interface DishDetailsUpdate {

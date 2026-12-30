@@ -40,6 +40,8 @@
   --tint-text: var(--amber);
   --on-tint: #ffffff;
   --tint-soft: #fff5c5;
+  /* Part of a goal that the plan still covers. */
+  --planned: var(--yuzu);
   --focus-ring: var(--tint-text);
 
   --green: #1a7a43;
@@ -73,6 +75,7 @@
     --tint-text: var(--tint);
     --on-tint: var(--ink);
     --tint-soft: #3b3426;
+    --planned: #6f6a3c;
 
     --green: #30d158;
     --green-soft: rgba(48, 209, 88, 0.2);
@@ -161,6 +164,11 @@
  */
 ::view-transition {
   pointer-events: none;
+}
+
+/* The page behind a sheet stays where it is. */
+:root:has(app-bottom-sheet dialog:modal) {
+  overflow: hidden;
 }
 
 /* With a name of its own the tab bar would be drawn above an open dialog. */

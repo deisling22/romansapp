@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, EventEmitter, Input, OnChanges, Output, SimpleChanges } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { RouterLink } from '@angular/router';
 import { EMPTY, Observable, Subject, catchError, concatMap, defer, finalize, tap } from 'rxjs';
 import { DashboardApiService } from '../../core/dashboard-api.service';
 import { GamificationService } from '../../core/gamification.service';
@@ -10,9 +10,10 @@ import { OnboardingService } from '../../core/onboarding.service';
 import { ScheduleApiService } from '../../core/schedule-api.service';
 import { GrowPhotoDirective } from '../../shared/grow-photo.directive';
 import { injectGlide, injectReveal } from '../../shared/motion';
-import { StepperComponent } from '../../shared/stepper.component';
 import { SwipeActionsDirective } from '../../shared/swipe-actions.directive';
 import { DatePipe, DecimalPipe, NgTemplateOutlet } from '@angular/common';
+import { dayLabel, missingIngredients } from './day';
+import { NextShoppingComponent } from './next-shopping.component';
 
 const REMINDER_STORAGE_KEY = 'mealSchedule.lastReminderDate';
 const SWIPED_STORAGE_KEY = 'mealSchedule.swiped';
@@ -30,7 +31,7 @@ type MealRow = { key: string; day: ScheduleDay; meal: ScheduledMeal };
         DatePipe,
         DecimalPipe,
         NgTemplateOutlet,
-        StepperComponent,
+        NextShoppingComponent,
         SwipeActionsDirective,
         GrowPhotoDirective,
     ],
@@ -50,7 +51,6 @@ export class MealScheduleComponent implements OnChanges {
 
   readonly slotLabels = MEAL_SLOT_LABELS;
   busyKey: string | null = null;
-  generatingList = false;
   panel: Panel | null = null;
   /** Meal card whose secondary actions are open. */
   menuKey: string | null = null;
@@ -72,7 +72,6 @@ export class MealScheduleComponent implements OnChanges {
     private readonly dashboardApi: DashboardApiService,
     private readonly gamification: GamificationService,
     private readonly notifications: NotificationService,
-    private readonly router: Router,
     readonly onboarding: OnboardingService,
   ) {
     this.moves.pipe(concatMap((move) => move)).subscribe();
@@ -114,15 +113,6 @@ export class MealScheduleComponent implements OnChanges {
     return this.laterRows.filter((row) => row.day.dayOffset < this.shoppingDays).length;
   }
 
-  get shoppingMeals(): ScheduledMeal[] {
-    return this.schedule?.days.slice(0, this.shoppingDays)
-      .flatMap((day) => day.meals.filter((meal) => meal.status === 'PLANNED')) ?? [];
-  }
-
-  get shoppingMissingCount(): number {
-    return new Set(this.shoppingMeals.flatMap((meal) => this.missing(meal))).size;
-  }
-
   setShoppingDays(days: number): void {
     this.shoppingDaysTouched = true;
     this.shoppingDays = days;
@@ -136,19 +126,6 @@ export class MealScheduleComponent implements OnChanges {
       && planned.some((entry) => entry.planEntryId !== meal.planEntryId);
   }
 
-  dayLabel(day: ScheduleDay): string {
-    switch (day.dayOffset) {
-      case 0:
-        return 'Heute';
-      case 1:
-        return 'Morgen';
-      case 2:
-        return 'Übermorgen';
-      default:
-        return new Intl.DateTimeFormat('de-DE', { weekday: 'long' }).format(new Date(`${day.date}T12:00`));
-    }
-  }
-
   /** Stays the same while a dish moves through the days, so it can glide to its new place. */
   mealKey(meal: ScheduledMeal, index: number): string {
     const occurrence = this.plannedMeals(meal).filter((entry) => entry.planEntryId === meal.planEntryId).indexOf(meal);
@@ -156,12 +133,8 @@ export class MealScheduleComponent implements OnChanges {
   }
 
   readonly imageUrl = toAbsoluteImageUrl;
-
-  missing(meal: ScheduledMeal): string[] {
-    return meal.missingIngredients
-      .filter((ingredient) => ingredient.uncoveredQuantity > 0)
-      .map((ingredient) => ingredient.ingredientName);
-  }
+  readonly dayLabel = dayLabel;
+  readonly missing = missingIngredients;
 
   missingNames(meal: ScheduledMeal): string {
     const names = this.missing(meal);
@@ -311,23 +284,6 @@ export class MealScheduleComponent implements OnChanges {
         `Fehlende Zutaten für ${meal.dishName} stehen auf der Einkaufsliste.`,
       );
     }
-  }
-
-  generateShoppingList(): void {
-    if (this.generatingList) {
-      return;
-    }
-    this.generatingList = true;
-    this.scheduleApi.generateUpcomingShoppingList(this.shoppingDays).subscribe({
-      next: () => {
-        this.generatingList = false;
-        void this.router.navigate(['/shopping-list']);
-      },
-      error: () => {
-        this.generatingList = false;
-        this.notifications.show('Die Einkaufsliste konnte nicht erstellt werden.');
-      },
-    });
   }
 
   private enqueue(entryId: number, request: Observable<unknown>, rollback?: () => void): void {

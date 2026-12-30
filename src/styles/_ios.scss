@@ -141,6 +141,33 @@
   overflow-wrap: anywhere;
 }
 
+/// Two or more choices side by side; the pressed button is the current one.
+@mixin segments {
+  display: grid;
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
+  gap: 3px;
+  padding: 3px;
+  border-radius: 13px;
+  background: var(--fill-strong);
+
+  button {
+    min-height: 44px;
+    padding: 0 8px;
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--label);
+    cursor: pointer;
+    font: var(--text-subhead-strong);
+  }
+
+  button[aria-pressed='true'] {
+    background: var(--bg);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.14);
+  }
+}
+
 @mixin chip {
   display: inline-flex;
   flex: none;

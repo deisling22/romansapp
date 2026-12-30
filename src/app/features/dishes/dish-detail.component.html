@@ -51,8 +51,8 @@
       </div>
       <details class="nutrition">
         <summary>Nährwerte{{ dish.costEur != null ? ' und Kosten' : '' }}</summary>
-        <span>{{ ceil(dish.caloriesPerServing) }} kcal / Portion</span>
-        <span>{{ ceil(dish.proteinPerServing) }} g Protein / Portion</span>
+        <span>{{ roundUp(dish.caloriesPerServing) }} kcal / Portion</span>
+        <span>{{ roundUp(dish.proteinPerServing) }} g Protein / Portion</span>
         @if (dish.carbsGrams !== null) {
           <span>{{ dish.carbsGrams }} g Kohlenhydrate / Portion</span>
         }
@@ -85,7 +85,7 @@
         [class]="dish.steps.length ? 'secondary-cook' : 'cook-action'"
         [disabled]="cooking"
         (click)="cook()">
-        {{ cooking ? 'Wird gespeichert ...' : 'Als gekocht markieren' }}
+        {{ cooking ? 'Wird gespeichert ...' : dish.steps.length ? 'Als gekocht markieren' : 'Als gegessen markieren' }}
       </button>
       <details class="plan-picker" [open]="planPickerOpen" (toggle)="onPlanPickerToggle($event)">
         <summary>Zum Plan hinzufügen</summary>
@@ -123,24 +123,26 @@
         }
       </section>
     }
-    <section class="steps" aria-label="Zubereitungsschritte">
-      <h2>Zubereitung</h2>
-      <ol>
-        @for (step of dish.steps; track step.id; let index = $index) {
-          <li>
-            <p>{{ step.text }}</p>
-            @if (timers.remaining(step.id); as remaining) {
-              <p class="timer" role="timer">
-                {{ remaining }}
-                <button type="button" (click)="timers.stop(step.id)">Stoppen</button>
-              </p>
-            } @else if (step.timerSeconds) {
-              <button type="button" (click)="startTimer(step, index)">Timer starten · {{ clock(step.timerSeconds) }}</button>
-            }
-          </li>
-        }
-      </ol>
-    </section>
+    @if (dish.steps.length) {
+      <section class="steps" aria-label="Zubereitungsschritte">
+        <h2>Zubereitung</h2>
+        <ol>
+          @for (step of dish.steps; track step.id; let index = $index) {
+            <li>
+              <p>{{ step.text }}</p>
+              @if (timers.remaining(step.id); as remaining) {
+                <p class="timer" role="timer">
+                  {{ remaining }}
+                  <button type="button" (click)="timers.stop(step.id)">Stoppen</button>
+                </p>
+              } @else if (step.timerSeconds) {
+                <button type="button" (click)="startTimer(step, index)">Timer starten · {{ clock(step.timerSeconds) }}</button>
+              }
+            </li>
+          }
+        </ol>
+      </section>
+    }
     <section class="ingredients" aria-label="Zutaten">
       <div class="section-heading">
         <h2>Zutaten</h2>
@@ -230,6 +232,12 @@
 
         <form class="nutrition-form" [formGroup]="nutritionForm" (ngSubmit)="saveNutrition()" novalidate>
           <p class="nutrition-hint">Optionale Angaben pro Portion, für Vitamin- und Nährwert-Tracking im Dashboard.</p>
+          @if (!dish.ingredients.length) {
+            <label for="calories">Kalorien</label>
+            <input id="calories" type="number" min="0" step="any" formControlName="calories" />
+            <label for="proteinGrams">Protein (g)</label>
+            <input id="proteinGrams" type="number" min="0" step="any" formControlName="proteinGrams" />
+          }
           <label for="carbsGrams">Kohlenhydrate (g)</label>
           <input id="carbsGrams" type="number" min="0" step="0.1" formControlName="carbsGrams" />
           <label for="fatGrams">Fett (g)</label>

@@ -2,6 +2,7 @@ package de.roman.speiseplan.schedule;
 
 import de.roman.speiseplan.plan.MealSlot;
 import jakarta.validation.constraints.NotNull;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 
@@ -15,6 +16,11 @@ public final class ScheduleDtos {
     public record ScheduleDayDto(int dayOffset, LocalDate date, List<ScheduledMealDto> meals) {
     }
 
+    /**
+     * {@code calories} and {@code protein} are per portion; {@code personPortions} is what one person eats or
+     * has eaten. {@code quick} dishes need no cooking. {@code logId} and {@code eatenAt} exist once the meal
+     * was eaten.
+     */
     public record ScheduledMealDto(
             int dayOffset,
             String mealSlot,
@@ -31,12 +37,19 @@ public final class ScheduleDtos {
             double portions,
             boolean cooksLeftovers,
             String ingredientStatus,
-            List<MissingIngredientDto> missingIngredients) {
+            List<MissingIngredientDto> missingIngredients,
+            double calories,
+            double protein,
+            double personPortions,
+            boolean quick,
+            String logId,
+            Instant eatenAt) {
     }
 
     public record MissingIngredientDto(String ingredientName, String unit, double missingQuantity, double uncoveredQuantity) {
     }
 
+    /** {@code calories} and {@code protein} are per portion. */
     public record ReplacementSuggestionDto(
             Long dishId,
             String name,
@@ -44,7 +57,9 @@ public final class ScheduleDtos {
             Integer prepMinutes,
             int ingredientCount,
             int missingCount,
-            int coveragePercent) {
+            int coveragePercent,
+            double calories,
+            double protein) {
     }
 
     public record SwapEntryRequest(@NotNull Long otherEntryId) {

@@ -3,6 +3,7 @@ package de.roman.speiseplan.plan;
 import de.roman.speiseplan.dish.Dish;
 import de.roman.speiseplan.dish.DishDto;
 import de.roman.speiseplan.dish.DishRepository;
+import de.roman.speiseplan.recommendation.ContentTagResolver;
 import de.roman.speiseplan.storage.LocalImageStorage;
 import java.util.List;
 import org.springframework.http.HttpStatus;
@@ -101,7 +102,7 @@ public class MealPlanService {
         return toDto(entry);
     }
 
-    /** Puts an existing catalog dish at the end of the plan. */
+    /** Puts an existing catalog dish at the end of the plan; without a slot its tags decide. */
     @Transactional
     public DishDto addEntry(Long planId, Long dishId, MealSlot mealSlot) {
         MealPlan plan = requireOwnPlan(planId);
@@ -111,9 +112,7 @@ public class MealPlanService {
                 .map(entry -> entry.getSortOrder() + 1)
                 .orElse(0);
         PlanEntry entry = new PlanEntry(plan, dish, nextSortOrder);
-        if (mealSlot != null) {
-            entry.setMealSlot(mealSlot);
-        }
+        entry.setMealSlot(mealSlot == null ? ContentTagResolver.usualSlot(dish) : mealSlot);
         return toDto(planEntryRepository.save(entry));
     }
 

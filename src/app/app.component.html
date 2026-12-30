@@ -37,6 +37,9 @@
   <button type="button" class="menu-backdrop" aria-label="Menü schließen" (click)="closeMenu()" animate.leave="backdrop-leave"></button>
   <div id="quick-menu" class="quick-menu" role="menu" aria-label="Weitere Bereiche" animate.leave="menu-leave">
     <p class="menu-section">Hinzufügen</p>
+    @if (tracking) {
+      <a routerLink="/" role="menuitem" (click)="mealLog.snackSheet.set(true); closeMenu()">Snack eintragen</a>
+    }
     <a routerLink="/recipe-scan" role="menuitem" (click)="closeMenu()">Rezept scannen</a>
     <a routerLink="/recipe-scan" [queryParams]="{ link: 1 }" role="menuitem" (click)="closeMenu()">Rezept per Link</a>
     <a routerLink="/receipts" role="menuitem" (click)="closeMenu()">Beleg erfassen</a>

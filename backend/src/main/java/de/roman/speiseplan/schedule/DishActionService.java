@@ -5,14 +5,10 @@ import de.roman.speiseplan.dish.DishIngredient;
 import de.roman.speiseplan.dish.DishIngredientRepository;
 import de.roman.speiseplan.dish.DishRepository;
 import de.roman.speiseplan.pantry.PantryItemRepository;
-import de.roman.speiseplan.pantry.PantryService;
-import de.roman.speiseplan.plan.CookLog;
-import de.roman.speiseplan.plan.CookLogRepository;
 import de.roman.speiseplan.plan.MealSlot;
 import de.roman.speiseplan.plan.PortionCalculator;
 import de.roman.speiseplan.profile.ProfileService;
-import de.roman.speiseplan.recommendation.ContentType;
-import de.roman.speiseplan.recommendation.TrendScoringService;
+import de.roman.speiseplan.recommendation.ContentTagResolver;
 import de.roman.speiseplan.schedule.DishActionDtos.CookDishRequest;
 import de.roman.speiseplan.schedule.DishActionDtos.CookedDto;
 import de.roman.speiseplan.schedule.DishActionDtos.DishAvailabilityDto;
@@ -21,7 +17,7 @@ import de.roman.speiseplan.schedule.ScheduleService.IngredientNeed;
 import de.roman.speiseplan.schedule.ScheduleService.MealStatus;
 import de.roman.speiseplan.shopping.ShoppingListItemDto;
 import de.roman.speiseplan.shopping.ShoppingListItemRepository;
-import java.time.Instant;
+import java.time.LocalTime;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -40,37 +36,28 @@ public class DishActionService {
     private final DishIngredientRepository dishIngredientRepository;
     private final PantryItemRepository pantryItemRepository;
     private final ShoppingListItemRepository shoppingListItemRepository;
-    private final CookLogRepository cookLogRepository;
-    private final PantryService pantryService;
     private final CookingService cookingService;
     private final ScheduleService scheduleService;
     private final PlanEntryActionService planEntryActionService;
     private final ProfileService profileService;
-    private final TrendScoringService trendScoringService;
 
     public DishActionService(
             DishRepository dishRepository,
             DishIngredientRepository dishIngredientRepository,
             PantryItemRepository pantryItemRepository,
             ShoppingListItemRepository shoppingListItemRepository,
-            CookLogRepository cookLogRepository,
-            PantryService pantryService,
             CookingService cookingService,
             ScheduleService scheduleService,
             PlanEntryActionService planEntryActionService,
-            ProfileService profileService,
-            TrendScoringService trendScoringService) {
+            ProfileService profileService) {
         this.dishRepository = dishRepository;
         this.dishIngredientRepository = dishIngredientRepository;
         this.pantryItemRepository = pantryItemRepository;
         this.shoppingListItemRepository = shoppingListItemRepository;
-        this.cookLogRepository = cookLogRepository;
-        this.pantryService = pantryService;
         this.cookingService = cookingService;
         this.scheduleService = scheduleService;
         this.planEntryActionService = planEntryActionService;
         this.profileService = profileService;
-        this.trendScoringService = trendScoringService;
     }
 
     @Transactional(readOnly = true)
@@ -96,11 +83,14 @@ public class DishActionService {
     /**
      * Cooks a dish from anywhere in the app. If it is coming up in an active plan, that entry is ticked
      * off so the rotation moves on; otherwise it is logged as a spontaneous meal and today's plan shifts.
+     * A snack only ticks off today's entry and otherwise comes on top.
      */
     @Transactional
     public CookedDto cook(Long dishId, CookDishRequest request) {
         Dish dish = requireDish(dishId);
-        Optional<Long> dueEntryId = scheduleService.compute(DUE_WINDOW_DAYS).meals().stream()
+        MealSlot usual = ContentTagResolver.usualSlot(dish);
+        int window = usual.isSnack() ? 1 : DUE_WINDOW_DAYS;
+        Optional<Long> dueEntryId = scheduleService.compute(window).meals().stream()
                 .filter(meal -> meal.status() == MealStatus.PLANNED && meal.dish().getId().equals(dishId))
                 .map(ScheduleService.ScheduledMeal::planEntryId)
                 .findFirst();
@@ -109,12 +99,11 @@ public class DishActionService {
             return new CookedDto(dishId, dueEntryId.get());
         }
 
-        double portions = portions(request == null ? null : request.servings());
-        MealSlot slot = request == null || request.mealSlot() == null ? MealSlot.DINNER : request.mealSlot();
-        pantryService.consume(
-                dishIngredientRepository.findByDishId(dishId), PortionCalculator.ingredientFactor(dish, portions));
-        cookLogRepository.save(new CookLog(dish, slot, Instant.now()));
-        trendScoringService.bump(ContentType.DISH, dishId, 4);
+        MealSlot slot = request != null && request.mealSlot() != null
+                ? request.mealSlot()
+                : usual.isSnack() ? MealSlot.snackAt(LocalTime.now()) : usual;
+        cookingService.cookSpontaneously(
+                dish, slot, portions(request == null ? null : request.servings()), cookingService.eatenNow());
         return new CookedDto(dishId, null);
     }
 

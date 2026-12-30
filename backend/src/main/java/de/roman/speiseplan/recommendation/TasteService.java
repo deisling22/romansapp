@@ -4,6 +4,7 @@ import de.roman.speiseplan.dish.Dish;
 import de.roman.speiseplan.dish.DishRepository;
 import de.roman.speiseplan.plan.CookLog;
 import de.roman.speiseplan.plan.CookLogRepository;
+import de.roman.speiseplan.plan.MealSlot;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Comparator;
@@ -32,7 +33,9 @@ public class TasteService {
     private static final double COOK_HALF_LIFE_DAYS = 30;
     private static final int MAX_AVAILABLE_TAGS = 18;
     /** Labels that mark where a dish comes from, not what it tastes like. */
-    private static final Set<String> NON_TASTE_TAGS = Set.of("romansplan", "beliebt", "neu");
+    private static final Set<String> NON_TASTE_TAGS =
+            Set.of("romansplan", "beliebt", "neu", MealSlot.SNACK_TAG, MealSlot.BREAKFAST_TAG);
+    private static final Set<String> SLOT_TAGS = Set.of(MealSlot.SNACK_TAG, MealSlot.BREAKFAST_TAG);
     private static final String VEGAN = "vegan";
     private static final String VEGETARIAN = "vegetarisch";
     private static final String FISH = "fisch";
@@ -72,9 +75,14 @@ public class TasteService {
             List<CookLog> logs = cookLogRepository.findByCookedAtGreaterThanEqualAndCookedAtLessThanOrderByCookedAtAsc(
                     now.minus(Duration.ofDays(COOK_HISTORY_DAYS)), now.plusSeconds(1));
             for (CookLog log : logs) {
+                List<String> tags = ContentTagResolver.splitTags(log.getDish().getTags());
+                // The daily shake says nothing about which dinners to suggest
+                if (tags.contains(MealSlot.SNACK_TAG)) {
+                    continue;
+                }
                 double days = Duration.between(log.getCookedAt(), now).toHours() / 24.0;
                 double weight = COOKED_WEIGHT * Math.pow(0.5, days / COOK_HALF_LIFE_DAYS);
-                for (String tag : ContentTagResolver.splitTags(log.getDish().getTags())) {
+                for (String tag : tags) {
                     profile.merge(tag, weight, Double::sum);
                 }
             }
@@ -107,8 +115,8 @@ public class TasteService {
 
     /** A diet is a promise, so the dish must carry the tag; "vegetarisch" together with "fisch" means no meat. */
     private static boolean fitsDiet(List<String> dishTags, List<String> liked) {
-        // Dishes added by hand usually have no tags at all
-        if (dishTags.isEmpty()) {
+        // Dishes added by hand usually have no tags at all, snacks only the one that marks them
+        if (SLOT_TAGS.containsAll(dishTags)) {
             return true;
         }
         if (liked.contains(VEGAN)) {

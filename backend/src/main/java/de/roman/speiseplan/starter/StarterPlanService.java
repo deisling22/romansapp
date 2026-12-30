@@ -8,6 +8,7 @@ import de.roman.speiseplan.dish.DishRepository;
 import de.roman.speiseplan.dish.IngredientRepository;
 import de.roman.speiseplan.plan.MealPlan;
 import de.roman.speiseplan.plan.MealPlanRepository;
+import de.roman.speiseplan.plan.MealSlot;
 import de.roman.speiseplan.plan.PlanEntry;
 import de.roman.speiseplan.plan.PlanEntryRepository;
 import de.roman.speiseplan.profile.ProfileService;
@@ -64,7 +65,7 @@ public class StarterPlanService {
         this.tasteService = tasteService;
     }
 
-    /** Every dish name once; dishes without ingredients are useless for the shopping list. */
+    /** Every main dish once by name; dishes without ingredients are useless for the shopping list. */
     @Transactional(readOnly = true)
     public StarterKitDto getStarterKit() {
         // Loading dishes and ingredients first keeps the entries below from fetching them one by one
@@ -79,11 +80,11 @@ public class StarterPlanService {
                 .map(StarterPlanService::key)
                 .collect(Collectors.toCollection(HashSet::new));
         List<StarterDishDto> pool = dishes.stream()
+                .filter(dish -> ContentTagResolver.usualSlot(dish) == MealSlot.DINNER)
                 .filter(dish -> ingredients.containsKey(dish.getId()) && skippedNames.add(key(dish)))
                 .map(dish -> new StarterDishDto(
                         dish.getId(), dish.getName(), dish.getImageUrl(), dish.getPrepMinutes(),
-                        (int) Math.round(DishNutritionCalculator.proteinPerServing(
-                                ingredients.get(dish.getId()), dish.getServings())),
+                        (int) Math.round(DishNutritionCalculator.proteinPerServing(dish, ingredients.get(dish.getId()))),
                         ContentTagResolver.splitTags(dish.getTags())))
                 .toList();
         List<String> activePlanNames = mealPlanRepository.findAllByCreatorIsNullOrderByCreatedAtAsc().stream()

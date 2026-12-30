@@ -38,6 +38,7 @@ public final class IngredientMatcher {
             Map.entry("kiwis", "kiwi"),
             Map.entry("jogurt", "joghurt"),
             Map.entry("broccoli", "brokkoli"),
+            Map.entry("bratwuerste", "bratwurst"),
             Map.entry("oel", "speiseoel"));
 
     private static final Map<String, Double> MASS_FACTORS = Map.ofEntries(
@@ -78,9 +79,15 @@ public final class IngredientMatcher {
         know(meat, 125, 250, "Lachs");
         know(meat, 0, 400, "Hähnchen", "Huhn", "Pute", "Geflügel", "Schwein", "Fleisch", "Fisch");
         know(meat, 0, 225, "Garnelen");
+        know(meat, 100, 400, "Bratwurst");
+        know(meat, 50, 200, "Würstchen");
+        know(meat, 10, 100, "Bacon");
         know(meat, 0, 125, "Speck", "Schinken", "Salami", "Wurst", "Aufschnitt");
 
         know(produce, 15, 250, "Cherrytomaten", "Cocktailtomaten");
+        know(staples, 40, 0, "Gewürzgurke");
+        know(produce, 300, 0, "Kohlrabi");
+        know(produce, 30, 0, "Schalotte");
         know(produce, 100, 0, "Tomate", "Zitrone");
         know(produce, 15, 150, "Frühlingszwiebel");
         know(produce, 80, 0, "Zwiebel", "Möhre");
@@ -111,7 +118,8 @@ public final class IngredientMatcher {
         know(chilled, 0, 100, "Parmesan");
         know(chilled, 0, 42, "Hefe");
 
-        know(bakery, 0, 500, "Brot", "Toast");
+        know(bakery, 25, 500, "Toast");
+        know(bakery, 0, 500, "Brot");
         know(bakery, 60, 0, "Brötchen", "Wrap", "Tortilla");
 
         know(staples, 0, 500, "Nudeln", "Spaghetti", "Penne", "Pasta", "Reis", "Linsen", "Couscous", "Bulgur",
@@ -119,6 +127,8 @@ public final class IngredientMatcher {
         know(staples, 0, 1000, "Mehl", "Zucker");
         know(staples, 0, 400, "Bohnen", "Mais");
         know(staples, 0, 200, "Nuss", "Mandeln");
+        know(staples, 0, 1000, "Proteinpulver");
+        know(staples, 60, 0, "Proteinriegel");
         know(staples, 0, 0, "Salz", "Pfeffer", "Gewürz", "Brühe", "Honig", "Senf", "Ketchup", "Sojasauce",
                 "Backpulver", "Paprikapulver", "Curry", "Zimt");
 

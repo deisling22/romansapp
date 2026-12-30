@@ -45,6 +45,13 @@ volumes:
     `pantry_removal` an (jeweils mit `household_id`).
   - `V21__shopping_days.sql` ergaenzt `user_profile.shopping_days` (zuletzt gewaehlter
     Einkaufszeitraum).
+  - `V22__meal_log.sql` macht Mahlzeiten wiederholbar und zuruecknehmbar: `cook_log.client_id`
+    (eindeutig je Haushalt, Altbestand `log-<id>`), `portions`, `cooked_portions`,
+    `priority_order`, `previous_cooked_at` und die Tabelle `cook_log_stock` (abgebuchter Vorrat). Dazu
+    `user_profile.protein_goal` sowie `dish.calories` und `dish.protein_grams` fuer Gerichte
+    ohne Zutaten.
+- Abfragen immer auch gegen PostgreSQL pruefen, H2 ist grosszuegiger: `lower(:param)` mit
+  `null` scheitert dort mit `lower(bytea) does not exist`; `cast(:param as string)` hilft.
 - Seed-Daten ausschliesslich ueber einen `dev`-Profil-Runner anlegen.
 
 ## Akzeptanzkriterien

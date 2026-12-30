@@ -401,21 +401,6 @@ a {
   content: '';
 }
 
-.next-shopping {
-  display: grid;
-  gap: 8px;
-  padding: 0 4px;
-}
-
-.next-shopping h3 {
-  margin: 12px 0 0;
-}
-
-.shopping-button {
-  @include ios.button-tinted;
-  width: 100%;
-}
-
 .empty-plan {
   display: grid;
   gap: 16px;

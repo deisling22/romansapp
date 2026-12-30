@@ -1,4 +1,4 @@
-import { test as base, expect, Page } from '@playwright/test';
+import { APIRequestContext, test as base, expect, Page } from '@playwright/test';
 
 export const API_URL = 'http://localhost:8080/api';
 
@@ -41,6 +41,34 @@ export const test = base.extend<Fixtures>({
 });
 
 export { expect };
+
+/** The tests share one household: the returned function takes back what a test changes about it. */
+export async function rememberHousehold(request: APIRequestContext): Promise<() => Promise<void>> {
+  const read = async (path: string) => (await request.get(`${API_URL}/${path}`)).json();
+  const eatenToday = async () => (await read('home')).schedule.days[0].meals
+    .filter(({ logId }: { logId: string | null }) => logId)
+    .map(({ logId }: { logId: string }) => ({ id: logId }));
+  const [profile, taste, plans, items, meals] = await Promise.all(
+    [read('profile'), read('taste'), read('plans'), read('shopping-list'), eatenToday()]);
+  const added = <T extends { id: number | string }>(now: T[], before: T[]) =>
+    now.filter(({ id }) => !before.some((known) => known.id === id));
+  return async () => {
+    for (const meal of added(await eatenToday(), meals)) {
+      await request.delete(`${API_URL}/meal-log/${meal.id}`);
+    }
+    for (const plan of added(await read('plans'), plans)) {
+      await request.delete(`${API_URL}/plans/${plan.id}`);
+    }
+    for (const plan of plans.filter((entry: { active: boolean }) => entry.active)) {
+      await request.put(`${API_URL}/plans/${plan.id}/settings`, { data: { active: true } });
+    }
+    for (const item of added(await read('shopping-list'), items)) {
+      await request.delete(`${API_URL}/shopping-list/${item.id}`);
+    }
+    await request.put(`${API_URL}/profile`, { data: profile });
+    await request.put(`${API_URL}/taste`, { data: { likedTags: taste.likedTags } });
+  };
+}
 
 export type TabName = 'Heute' | 'Gerichte' | 'Einkauf' | 'Vorrat';
 
